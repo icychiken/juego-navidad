@@ -59,6 +59,11 @@ export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
           <button className="btn" onClick={() => navigator.clipboard.writeText(share).then(() => flash('Mensaje copiado'))}>Copiar mensaje para WhatsApp</button>
           <a className="btn ghost" style={{ color: 'var(--snow)', textDecoration: 'none' }} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
           <button className="btn ghost" onClick={() => host.setSurveyOpen(pin, !g.survey_open)}>{g.survey_open ? 'Cerrar encuesta' : 'Volver a abrir'}</button>
+          <button className="btn ghost small" onClick={async () => {
+            if (!confirm('¿Vaciar todas las respuestas? Úsalo solo si has cambiado las preguntas o para quitar pruebas. Los tableros guardados no se tocan.')) return;
+            await host.clearSurvey(pin);
+            const { r, it } = await load(); regroup(r, it, idx); flash('Respuestas vaciadas');
+          }}>Vaciar respuestas</button>
           {msg && <span className="gold">{msg}</span>}
         </div>
         <div>

@@ -48,6 +48,7 @@ export const host = {
   survey: (p: string) => rpc<SurveyResp[]>('host_survey', { p }),
   setBoard: (p: string, idx: number, board: BoardSlot[]) => rpc<void>('host_set_board', { p, p_idx: idx, p_board: board }),
   setSurveyOpen: (p: string, open: boolean) => rpc<void>('host_set_survey_open', { p, p_open: open }),
+  clearSurvey: (p: string) => rpc<void>('host_clear_survey', { p }),
 };
 
 /** Friendly Spanish text for RPC refusals. */
