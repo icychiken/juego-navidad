@@ -11,6 +11,7 @@ import { PinGate } from '../../components/PinGate';
 import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
+import { SurveyTab } from './survey';
 
 export default function Panel() {
   const [pin, setPinS] = useState(getPin());
@@ -18,7 +19,7 @@ export default function Panel() {
   const g = live.game;
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
-  const [tab, setTab] = useState<'live' | 'pairs' | 'settings'>('live');
+  const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings'>('live');
   const [bots, setBots] = useState(false);
   useAutoScore(pin, g, live, data);
   useBots(bots, g, hostPairs, data);
@@ -32,7 +33,8 @@ export default function Panel() {
           <h1 className="display" style={{ margin: 0, fontSize: '1.6em' }}>Panel</h1>
           <nav className="tabs">
             <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Directo</button>
-            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>Parejas</button>
+            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>Equipos</button>
+            <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>Encuesta</button>
             <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
           </nav>
           <span className="spacer" />
@@ -42,6 +44,8 @@ export default function Panel() {
           <Live_ g={g} live={live} data={data} pin={pin} hostPairs={hostPairs} bots={bots} setBots={setBots} />
         ) : tab === 'pairs' ? (
           <Pairs pin={pin} hostPairs={hostPairs} reload={reloadPairs} g={g} />
+        ) : tab === 'survey' ? (
+          <SurveyTab pin={pin} g={g} />
         ) : (
           <Settings pin={pin} onLogout={() => { setPin(''); setPinS(''); }} />
         )}
@@ -249,6 +253,7 @@ function Settings({ pin, onLogout }: { pin: string; onLogout: () => void }) {
         <h3 style={{ marginTop: 0 }}>Enlaces</h3>
         <p>TV: <a className="gold" href={`${base}#/tv`} target="_blank">{base}#/tv</a></p>
         <p>Jugadores: <a className="gold" href={`${base}#/jugar`} target="_blank">{base}#/jugar</a></p>
+        <p>Encuesta: <a className="gold" href={`${base}#/encuesta`} target="_blank">{base}#/encuesta</a></p>
       </div>
       <form className="rowx" onSubmit={async (e) => {
         e.preventDefault();

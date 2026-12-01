@@ -1,4 +1,6 @@
 import { rpc } from './supabase';
+import type { SurveyResp } from '../logic/survey';
+import type { BoardSlot } from '../logic/scoring';
 import type { Answer, Game, HostPair, Item, Patch, ScoreEvent, Vote } from '../logic/types';
 
 export type Result = { ok: boolean; reason?: string; [k: string]: any };
@@ -19,6 +21,14 @@ export const phone = {
   answerQr: (t: string, code: string, answer: string) => rpc<Result>('answer_qr', { p_token: t, p_code: code, p_answer: answer }),
 };
 
+/** Family survey for round 3 (anyone with the link; each device keeps its own id). */
+export const survey = {
+  questions: () => rpc<{ open: boolean; questions: { idx: number; prompt: { es: string; en?: string; ca?: string } }[] }>('survey_questions'),
+  mine: (id: string) => rpc<{ name: string | null; answers: { idx: number; answer: string }[] }>('my_survey', { p_respondent: id }),
+  submit: (id: string, name: string, answers: { idx: number; answer: string }[]) =>
+    rpc<Result>('submit_survey', { p_respondent: id, p_name: name, p_answers: answers }),
+};
+
 /** Host side: every call carries the presenter PIN. */
 export const host = {
   check: (p: string) => rpc<boolean>('host_check', { p }),
@@ -35,6 +45,9 @@ export const host = {
     rpc<void>('host_patch_answer', { p, p_id: id, p_patch: patch }),
   undo: (p: string) => rpc<void>('host_undo_score', { p }),
   reset: (p: string) => rpc<void>('host_reset', { p }),
+  survey: (p: string) => rpc<SurveyResp[]>('host_survey', { p }),
+  setBoard: (p: string, idx: number, board: BoardSlot[]) => rpc<void>('host_set_board', { p, p_idx: idx, p_board: board }),
+  setSurveyOpen: (p: string, open: boolean) => rpc<void>('host_set_survey_open', { p, p_open: open }),
 };
 
 /** Friendly Spanish text for RPC refusals. */

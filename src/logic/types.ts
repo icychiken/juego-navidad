@@ -14,6 +14,7 @@ export interface Game {
   drawer_pair: string | null;
   skipped: number[];
   lobby_stage: 'qr' | 'draw' | 'ready';
+  survey_open: boolean;
   updated_at: string;
 }
 

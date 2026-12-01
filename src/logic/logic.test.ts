@@ -108,7 +108,7 @@ describe('scoring', () => {
 
 const g = (over: Partial<Game>): Game => ({
   id: 1, round: 0, phase: 'intro', item: 0, step: 0, item_started_at: null, timer_ends_at: null,
-  scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', updated_at: T0, ...over,
+  scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: true, updated_at: T0, ...over,
 });
 const ctx: FlowCtx = { itemsCount: (r) => (r === 4 ? 3 : r === 7 ? 1 : 2), boardSize: () => 2, pairIds: ['p1', 'p2', 'p3'] };
 

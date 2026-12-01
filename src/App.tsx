@@ -4,6 +4,7 @@ import { Knit, Snow } from './components/common';
 const Tv = lazy(() => import('./screens/tv/Tv'));
 const Phone = lazy(() => import('./screens/phone/Phone'));
 const Panel = lazy(() => import('./screens/panel/Panel'));
+const Survey = lazy(() => import('./screens/survey/Survey'));
 
 const route = () => location.hash.replace(/^#\/?/, '').split('?')[0];
 
@@ -16,7 +17,7 @@ export default function App() {
   }, []);
   return (
     <Suspense fallback={null}>
-      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : <Home />}
+      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : r === 'encuesta' ? <Survey /> : <Home />}
     </Suspense>
   );
 }
