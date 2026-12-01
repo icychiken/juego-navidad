@@ -26,7 +26,7 @@ export const ROUNDS: RoundCfg[] = [
       { es: 'En las preguntas del peque contesta el más joven de la pareja.', en: 'On "little one" questions the youngest answers.' },
     ],
     seconds: 20,
-    maxItems: 8,
+    maxItems: 11,
     usesPhone: true,
     color: '#e8b04b',
     icon: '❓',
