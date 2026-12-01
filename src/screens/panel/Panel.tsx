@@ -202,8 +202,8 @@ function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair
   const started = g.round > 0;
   return (
     <section className="card">
-      <h2 className="display" style={{ marginTop: 0 }}>Parejas ({list.length})</h2>
-      <p className="muted">Escribid los nombres de cada pareja, por ejemplo “Abuela y Marta”. El orden es el del sorteo en la tele. Para un trío, poned los tres nombres.</p>
+      <h2 className="display" style={{ marginTop: 0 }}>Equipos ({list.length})</h2>
+      <p className="muted">Escribe los miembros de cada equipo, por ejemplo “Nana, Fiona y Sergi”. El orden es el del sorteo en la tele.</p>
       {started && <p className="gold">El juego ya ha empezado: cambiar parejas ahora puede liar el marcador.</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
         {list.map((r, i) => (
@@ -224,10 +224,14 @@ function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair
       </div>
       <hr style={{ borderColor: 'var(--line)', margin: '1.5em 0' }} />
       <h3>Parejas de prueba</h3>
-      <p className="muted">Para ensayar sin gente: crean parejas que contestan solas cuando activas la casilla en Directo.</p>
+      <p className="muted">Para ensayar sin gente: se añaden junto a los equipos reales y contestan solas cuando activas la casilla en Directo. En la tele solo cuentan los equipos que se han unido desde un móvil, así que los reales no molestan. Quítalas antes del día del juego.</p>
       <div className="rowx">
-        <button className="btn ghost" onClick={() => save([...list.filter((r) => !r.is_bot), ...Array.from({ length: Math.max(0, 6 - list.filter((r) => !r.is_bot).length) }, (_, i) => ({ members: `Prueba ${i + 1}`, is_bot: true }))])}>
-          Rellenar con parejas de prueba
+        <button className="btn ghost" disabled={list.length >= 8} onClick={() => {
+          const bots = list.filter((r) => r.is_bot).length;
+          const add = Math.min(3, 8 - list.length);
+          save([...list, ...Array.from({ length: add }, (_, i) => ({ members: `Prueba ${bots + i + 1}`, is_bot: true }))]);
+        }}>
+          Añadir parejas de prueba
         </button>
         <button className="btn ghost" onClick={() => save(list.filter((r) => !r.is_bot))}>Quitar parejas de prueba</button>
       </div>
