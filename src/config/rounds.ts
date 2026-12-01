@@ -1,0 +1,123 @@
+import type { Tri } from '../logic/types';
+
+export interface RoundCfg {
+  n: number;
+  name: Tri;
+  tagline: Tri;
+  rules: Tri[];
+  /** Seconds for the main play timer (null = the host starts it by hand). */
+  seconds: number | null;
+  /** Extra timer for step 1 (R5 voting, R7 answering). */
+  seconds2?: number;
+  /** Max items played (null = all loaded). */
+  maxItems?: number;
+  usesPhone: boolean;
+  color: string;
+  icon: string;
+}
+
+export const ROUNDS: RoundCfg[] = [
+  {
+    n: 1,
+    name: { es: 'Quiz familiar', en: 'Family quiz', ca: 'Qüestionari familiar' },
+    tagline: { es: '¿Cuánto conocéis a la familia?', en: 'How well do you know the family?' },
+    rules: [
+      { es: '20 segundos por pregunta. 100 puntos por acertar y hasta 50 más por rapidez.', en: '20 seconds per question. 100 points if right, up to 50 more for speed.' },
+      { es: 'En las preguntas del peque contesta el más joven de la pareja.', en: 'On "little one" questions the youngest answers.' },
+    ],
+    seconds: 20,
+    maxItems: 8,
+    usesPhone: true,
+    color: '#e8b04b',
+    icon: '❓',
+  },
+  {
+    n: 2,
+    name: { es: 'Minuto para ganar', en: 'Minute to win it', ca: 'Un minut per guanyar' },
+    tagline: { es: 'Todas las parejas a la vez', en: 'All pairs at once' },
+    rules: [
+      { es: '1 minuto por reto. 1.º 300, 2.º 200, 3.º 150 y 100 si lo completas.', en: '1 minute each. 1st 300, 2nd 200, 3rd 150, 100 if you finish.' },
+      { es: 'Cada reto lo hace un miembro; los dos tenéis que hacer al menos uno.', en: 'One member per challenge; each of you must do at least one.' },
+    ],
+    seconds: null,
+    maxItems: 3,
+    usesPhone: false,
+    color: '#d9483b',
+    icon: '⏱️',
+  },
+  {
+    n: 3,
+    name: { es: 'Lo que dijo la familia', en: 'The family said…', ca: 'El que va dir la família' },
+    tagline: { es: 'Adivina lo que más respondió la familia', en: 'Guess the family’s top answers' },
+    rules: [
+      { es: 'Escribid hasta 3 respuestas. Cada familiar que dijo lo mismo vale 20 puntos.', en: 'Write up to 3 answers. Each relative who said the same is worth 20 points.' },
+    ],
+    seconds: 60,
+    maxItems: 6,
+    usesPhone: true,
+    color: '#3f9b6b',
+    icon: '👨‍👩‍👧‍👦',
+  },
+  {
+    n: 4,
+    name: { es: '¡Dibújalo!', en: 'Draw it!', ca: 'Dibuixa-ho!' },
+    tagline: { es: 'La ronda en catalán', en: 'The Catalan round', ca: 'La ronda en català' },
+    rules: [
+      { es: 'Una pareja dibuja en su móvil y el resto adivina. 1.º 150, resto 75.', en: 'One pair draws on their phone, the rest guess. 1st 150, others 75.' },
+      { es: 'Escribirlo en catalán: +25. Quien dibuja gana 25 por cada pareja que acierta.', en: 'Written in Catalan: +25. The drawers get 25 per pair that guesses.', ca: 'Escriure-ho en català: +25 punts!' },
+    ],
+    seconds: 60,
+    usesPhone: true,
+    color: '#f2c14e',
+    icon: '🎨',
+  },
+  {
+    n: 5,
+    name: { es: 'Respuestas locas', en: 'Crazy answers', ca: 'Respostes boges' },
+    tagline: { es: 'La más votada se lleva el premio', en: 'Most votes wins' },
+    rules: [
+      { es: 'Escribid la respuesta más graciosa. Luego votad la mejor (no la vuestra).', en: 'Write the funniest answer, then vote for the best (not yours).' },
+      { es: '30 puntos por voto y 100 extra a la más votada.', en: '30 points per vote, 100 extra for the top answer.' },
+    ],
+    seconds: 60,
+    seconds2: 30,
+    maxItems: 4,
+    usesPhone: true,
+    color: '#b05cc4',
+    icon: '😂',
+  },
+  {
+    n: 6,
+    name: { es: 'Búsqueda con QR', en: 'QR treasure hunt', ca: 'Cerca amb QR' },
+    tagline: { es: '5 códigos escondidos por la casa', en: '5 codes hidden around the house' },
+    rules: [
+      { es: 'Escanead cada QR desde la web, resolved la pregunta y seguid la pista.', en: 'Scan each QR in the web app, answer, follow the clue.' },
+      { es: '50 por QR y premio por orden de llegada: 400, 300, 200, 100, 50.', en: '50 per QR plus finish bonus: 400, 300, 200, 100, 50.' },
+    ],
+    seconds: 900,
+    usesPhone: true,
+    color: '#3b8fd9',
+    icon: '🔎',
+  },
+  {
+    n: 7,
+    name: { es: 'Todo o nada', en: 'All or nothing', ca: 'Tot o res' },
+    tagline: { es: 'La gran final', en: 'The grand final' },
+    rules: [
+      { es: 'Apostad hasta la mitad de vuestros puntos. Si acertáis los ganáis; si fallais, los perdéis.', en: 'Bet up to half your points. Right: win them. Wrong: lose them.' },
+    ],
+    seconds: 30,
+    seconds2: 45,
+    maxItems: 1,
+    usesPhone: true,
+    color: '#e8b04b',
+    icon: '🎲',
+  },
+];
+
+export const roundCfg = (n: number) => ROUNDS.find((r) => r.n === n);
+
+export const PAIR_COLORS = ['#e5484d', '#30a46c', '#3e8ef7', '#f5b83d', '#a06cd5', '#f76b15', '#e93d82', '#12a594'];
+export const pairColor = (slot: number) => PAIR_COLORS[((slot % PAIR_COLORS.length) + PAIR_COLORS.length) % PAIR_COLORS.length];
+
+export const EMOJIS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🔔', '⭐', '🧦', '🍫', '🐧'];

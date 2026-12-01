@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from './supabase';
+import { syncClock } from './clock';
+import type { Game, Pair, ScoreEvent } from '../logic/types';
+import { totals } from '../logic/scoring';
+
+export interface Count { round: number; idx: number; kind: string; n: number }
+
+export interface Live {
+  game: Game | null;
+  pairs: Pair[];
+  scores: ScoreEvent[];
+  counts: Count[];
+  online: boolean;
+  totals: Record<string, number>;
+  /** Answers received for the current round/item. */
+  answered: number;
+  votes: number;
+  /** Bumps whenever any answer changes (insert or edit) — use as a refetch key. */
+  answersVersion: number;
+}
+
+/** Public game state, kept live over Supabase Realtime with a periodic safety refetch. */
+export function useLive(): Live {
+  const [game, setGame] = useState<Game | null>(null);
+  const [pairs, setPairs] = useState<Pair[]>([]);
+  const [scores, setScores] = useState<ScoreEvent[]>([]);
+  const [counts, setCounts] = useState<Count[]>([]);
+  const [online, setOnline] = useState(false);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    const fetchGame = async () => {
+      const { data } = await supabase.from('game').select('*').eq('id', 1).single();
+      if (alive.current && data) setGame(data as Game);
+    };
+    const fetchPairs = async () => {
+      const { data } = await supabase.from('pairs').select('*').order('slot');
+      if (alive.current && data) setPairs(data as Pair[]);
+    };
+    const fetchScores = async () => {
+      const { data } = await supabase.from('score_events').select('*').order('id');
+      if (alive.current && data) setScores(data as ScoreEvent[]);
+    };
+    const fetchCounts = async () => {
+      const { data } = await supabase.from('answer_counts').select('*');
+      if (alive.current && data) setCounts(data as Count[]);
+    };
+    const all = () => Promise.all([fetchGame(), fetchPairs(), fetchScores(), fetchCounts()]);
+
+    syncClock();
+    all();
+    const ch = supabase
+      .channel('live-' + Math.random().toString(36).slice(2))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game' }, (p) => {
+        if (p.new && (p.new as Game).id) setGame(p.new as Game);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs' }, fetchPairs)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events' }, fetchScores)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts' }, fetchCounts)
+      .subscribe((status) => {
+        setOnline(status === 'SUBSCRIBED');
+        if (status === 'SUBSCRIBED') all();
+      });
+    const safety = setInterval(() => { fetchGame(); fetchCounts(); }, 8000);
+    const onVisible = () => { if (document.visibilityState === 'visible') { syncClock(); all(); } };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive.current = false;
+      clearInterval(safety);
+      document.removeEventListener('visibilitychange', onVisible);
+      supabase.removeChannel(ch);
+    };
+  }, []);
+
+  return useMemo(() => {
+    const cur = (kind: string) =>
+      game ? counts.find((c) => c.round === game.round && c.idx === game.item && c.kind === kind)?.n ?? 0 : 0;
+    return {
+      game, pairs, scores, counts, online,
+      totals: totals(scores, pairs.map((p) => p.id)),
+      answered: cur('a'),
+      votes: cur('v'),
+      answersVersion: counts.reduce((s, c) => s + c.n, 0),
+    };
+  }, [game, pairs, scores, counts, online]);
+}

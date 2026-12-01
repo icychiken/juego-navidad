@@ -1,0 +1,79 @@
+import { roundCfg } from '../config/rounds';
+import type { Game, Patch } from './types';
+
+export interface FlowCtx {
+  /** Items to play in a round (already capped by config / number of pairs). */
+  itemsCount: (round: number) => number;
+  /** R3: number of board slots of an item (reveal steps). */
+  boardSize: (idx: number) => number;
+  /** Pairs taking part (R4 drawer rotation and R7 reveal steps), ordered by slot. */
+  pairIds: string[];
+}
+
+const LAST = 7;
+
+export function nextRound(after: number, skipped: number[]): number {
+  for (let r = after + 1; r <= LAST; r++) if (!skipped.includes(r) ) return r;
+  return 8;
+}
+
+function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
+  const cfg = roundCfg(round)!;
+  const p: Patch = { phase: 'play', item: idx, step: 0 };
+  if (cfg.seconds) p.timer_seconds = cfg.seconds;
+  else p.timer_stop = true;
+  if (round === 4) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';
+  return p;
+}
+
+function enterRound(round: number): Patch {
+  if (round === 8) return { round: 8, phase: 'intro', item: 0, step: 0, timer_stop: true, scoreboard_hidden: false, drawer_pair: '' };
+  return {
+    round, phase: 'intro', item: 0, step: 0, timer_stop: true, drawer_pair: '',
+    ...(round >= 6 ? { scoreboard_hidden: true } : {}),
+  };
+}
+
+/** The single "next" step of the show. Null when the game is over. */
+export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
+  const expect = { round: g.round, phase: g.phase, item: g.item, step: g.step };
+  const with_ = (p: Patch): Patch => ({ expect, ...p });
+  const R = g.round;
+
+  if (R === 8) return null;
+  if (R === 0) return with_(enterRound(nextRound(0, g.skipped)));
+
+  switch (g.phase) {
+    case 'intro':
+      if (ctx.itemsCount(R) === 0) return with_({ phase: 'scores', step: 0, timer_stop: true });
+      return with_(startItem(R, 0, ctx));
+    case 'play': {
+      const cfg = roundCfg(R)!;
+      if ((R === 5 || R === 7) && g.step === 0) return with_({ step: 1, timer_seconds: cfg.seconds2 });
+      return with_({ phase: 'reveal', step: 0, timer_stop: true });
+    }
+    case 'reveal': {
+      if (R === 3 && g.step < ctx.boardSize(g.item)) return with_({ step: g.step + 1 });
+      if (R === 7 && g.step < ctx.pairIds.length) return with_({ step: g.step + 1 });
+      if (g.item + 1 < ctx.itemsCount(R)) return with_(startItem(R, g.item + 1, ctx));
+      if (R === 7) return with_(enterRound(8));
+      return with_({ phase: 'scores', step: 0, timer_stop: true });
+    }
+    case 'scores':
+      return with_(enterRound(nextRound(R, g.skipped)));
+  }
+}
+
+/** Human label of what "next" will do, for the host button. */
+export function nextLabel(g: Game, ctx: FlowCtx): string {
+  const p = nextPatch(g, ctx);
+  if (!p) return 'Fin del juego';
+  if (p.round !== undefined && p.round !== g.round) return p.round === 8 ? 'Ir al podio' : `Empezar ronda ${p.round}`;
+  if (p.phase === 'play' && g.phase === 'intro') return 'Empezar';
+  if (p.phase === 'play') return `Siguiente (${(p.item ?? 0) + 1}/${ctx.itemsCount(g.round)})`;
+  if (p.step !== undefined && p.phase === undefined && g.phase === 'play') return g.round === 5 ? 'Abrir votación' : 'Abrir respuestas';
+  if (p.phase === 'reveal') return 'Revelar';
+  if (p.step !== undefined && g.phase === 'reveal') return 'Destapar siguiente';
+  if (p.phase === 'scores') return 'Ver marcador';
+  return 'Siguiente';
+}

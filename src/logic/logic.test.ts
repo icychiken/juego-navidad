@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { matches, normalize } from './text';
+import {
+  applyTurron, autoMatchR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, totals,
+} from './scoring';
+import { nextPatch, nextRound, type FlowCtx } from './flow';
+import type { Game } from './types';
+
+const T0 = '2026-12-24T20:00:00.000Z';
+const at = (s: number) => new Date(Date.parse(T0) + s * 1000).toISOString();
+
+describe('text', () => {
+  it('normalizes accents, case and punctuation', () => {
+    expect(normalize('  Caga Tió! ')).toBe('cagatio');
+    expect(normalize('Pessebre·')).toBe('pessebre');
+  });
+  it('matches strict and loose', () => {
+    expect(matches('caga tio', ['Caga tió'])).toBe(true);
+    expect(matches('se quita los zapatos', ['zapatos'])).toBe(false);
+    expect(matches('se quita los zapatos', ['zapatos'], true)).toBe(true);
+    expect(matches('', ['x'])).toBe(false);
+  });
+});
+
+describe('scoring', () => {
+  it('R1: 100 + speed bonus up to 50, wrong = nothing', () => {
+    const evs = scoreR1(2, [
+      { pair_id: 'a', payload: { choice: 2 }, created_at: at(0) },
+      { pair_id: 'b', payload: { choice: 2 }, created_at: at(10) },
+      { pair_id: 'c', payload: { choice: 1 }, created_at: at(1) },
+      { pair_id: 'd', payload: { choice: 2 }, created_at: at(25) },
+    ], T0, 20, 0);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 150], ['b', 125], ['d', 100]]);
+  });
+
+  it('R2: 300/200/150 then 100 for completed', () => {
+    const evs = scoreR2(['a', 'b', 'c', 'd'], ['e', 'a'], 0);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 300], ['b', 200], ['c', 150], ['d', 100], ['e', 100]]);
+  });
+
+  it('R3: auto-match and 20 per relative, slot counted once', () => {
+    const board = [
+      { text: { es: 'Quitarse los zapatos' }, count: 5, aliases: ['zapatillas'] },
+      { text: { es: 'Pedir café' }, count: 3 },
+      { text: { es: 'Saludar al perro' }, count: 1 },
+    ];
+    expect(autoMatchR3(board, ['se quita las zapatillas', 'zapatos fuera', 'café'])).toEqual([0, 1]);
+    expect(autoMatchR3(board, ['pide cafe', 'quitarse los zapatos'])).toEqual([0]);
+    const evs = scoreR3(board, { a: [0, 1, 1], b: [], c: [2] }, 0);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 160], ['c', 20]]);
+  });
+
+  it('R4: first 150, others 75, catalan +25, drawer 25 each', () => {
+    const evs = scoreR4('d', [
+      { pair_id: 'b', at: at(9), correct: true, catalan: false },
+      { pair_id: 'a', at: at(5), correct: true, catalan: true },
+      { pair_id: 'a', at: at(20), correct: true, catalan: false },
+      { pair_id: 'c', at: at(3), correct: false, catalan: false },
+      { pair_id: 'd', at: at(1), correct: true, catalan: false },
+    ], 0);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 175], ['b', 75], ['d', 50]]);
+    expect(scoreR4('d', [], 0)).toEqual([]);
+  });
+
+  it('R5: 30 per vote, +100 to top (ties), self votes ignored', () => {
+    const answers = [{ id: 1, pair_id: 'a' }, { id: 2, pair_id: 'b' }, { id: 3, pair_id: 'c' }];
+    const votes = [
+      { voter: 'b', answer_id: 1 }, { voter: 'c', answer_id: 1 },
+      { voter: 'a', answer_id: 2 }, { voter: 'd', answer_id: 2 },
+      { voter: 'c', answer_id: 3 },
+    ];
+    const evs = scoreR5(answers, votes, 0);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 160], ['b', 160]]);
+  });
+
+  it('R6: 50 per QR + finish bonus by time', () => {
+    const evs = scoreR6([
+      { pair_id: 'a', solved: 5, finishedAt: at(300) },
+      { pair_id: 'b', solved: 5, finishedAt: at(200) },
+      { pair_id: 'c', solved: 3, finishedAt: null },
+      { pair_id: 'd', solved: 0, finishedAt: null },
+    ], 5);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 550], ['b', 650], ['c', 150]]);
+  });
+
+  it('R7: win or lose the bet', () => {
+    const evs = scoreR7([{ pair_id: 'a', bet: 300, correct: true }, { pair_id: 'b', bet: 200, correct: false }, { pair_id: 'c', bet: 0, correct: true }]);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 300], ['b', -200]]);
+  });
+
+  it('turrón doubles only its round (1–6) and positive points', () => {
+    const pairs = [{ id: 'a', turron_round: 2 }, { id: 'b', turron_round: null }];
+    const evs = applyTurron([
+      { pair_id: 'a', round: 2, points: 300, reason: 'x' },
+      { pair_id: 'a', round: 3, points: 40, reason: 'x' },
+      { pair_id: 'b', round: 2, points: 200, reason: 'x' },
+    ], pairs);
+    expect(evs.map((e) => e.points)).toEqual([600, 40, 200]);
+  });
+
+  it('totals and ranking with ties', () => {
+    const pairs = [{ id: 'a', slot: 0 }, { id: 'b', slot: 1 }, { id: 'c', slot: 2 }];
+    const t = totals([{ pair_id: 'a', points: 100 }, { pair_id: 'c', points: 300 }, { pair_id: 'b', points: 300 }, { pair_id: 'x', points: 9 }], ['a', 'b', 'c']);
+    expect(t).toEqual({ a: 100, b: 300, c: 300 });
+    expect(ranking(pairs, t).map((r) => [r.pair.id, r.place])).toEqual([['b', 1], ['c', 1], ['a', 3]]);
+  });
+});
+
+const g = (over: Partial<Game>): Game => ({
+  id: 1, round: 0, phase: 'intro', item: 0, step: 0, item_started_at: null, timer_ends_at: null,
+  scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', updated_at: T0, ...over,
+});
+const ctx: FlowCtx = { itemsCount: (r) => (r === 4 ? 3 : r === 7 ? 1 : 2), boardSize: () => 2, pairIds: ['p1', 'p2', 'p3'] };
+
+describe('flow', () => {
+  it('lobby → first round intro, skipping skipped rounds', () => {
+    expect(nextPatch(g({}), ctx)).toMatchObject({ round: 1, phase: 'intro' });
+    expect(nextPatch(g({ skipped: [1, 2] }), ctx)).toMatchObject({ round: 3 });
+    expect(nextRound(5, [6])).toBe(7);
+    expect(nextRound(7, [])).toBe(8);
+  });
+  it('intro → play with timer; R2 has no auto timer', () => {
+    expect(nextPatch(g({ round: 1 }), ctx)).toMatchObject({ phase: 'play', item: 0, timer_seconds: 20 });
+    expect(nextPatch(g({ round: 2 }), ctx)).toMatchObject({ phase: 'play', timer_stop: true });
+  });
+  it('carries expect for double-click protection', () => {
+    expect(nextPatch(g({ round: 1, phase: 'play', item: 1 }), ctx)!.expect).toEqual({ round: 1, phase: 'play', item: 1, step: 0 });
+  });
+  it('play → reveal → next item → scores → next round', () => {
+    expect(nextPatch(g({ round: 1, phase: 'play' }), ctx)).toMatchObject({ phase: 'reveal' });
+    expect(nextPatch(g({ round: 1, phase: 'reveal' }), ctx)).toMatchObject({ phase: 'play', item: 1 });
+    expect(nextPatch(g({ round: 1, phase: 'reveal', item: 1 }), ctx)).toMatchObject({ phase: 'scores' });
+    expect(nextPatch(g({ round: 1, phase: 'scores' }), ctx)).toMatchObject({ round: 2, phase: 'intro' });
+  });
+  it('R3 reveals slot by slot', () => {
+    expect(nextPatch(g({ round: 3, phase: 'reveal', step: 0 }), ctx)).toMatchObject({ step: 1 });
+    expect(nextPatch(g({ round: 3, phase: 'reveal', step: 2 }), ctx)).toMatchObject({ phase: 'play', item: 1 });
+  });
+  it('R4 rotates the drawer by item', () => {
+    expect(nextPatch(g({ round: 4 }), ctx)).toMatchObject({ drawer_pair: 'p1' });
+    expect(nextPatch(g({ round: 4, phase: 'reveal', item: 1 }), ctx)).toMatchObject({ item: 2, drawer_pair: 'p3' });
+  });
+  it('R5 write → vote; R7 bet → answer → reveal per pair → podium', () => {
+    expect(nextPatch(g({ round: 5, phase: 'play' }), ctx)).toMatchObject({ step: 1, timer_seconds: 30 });
+    expect(nextPatch(g({ round: 5, phase: 'play', step: 1 }), ctx)).toMatchObject({ phase: 'reveal' });
+    expect(nextPatch(g({ round: 7, phase: 'play' }), ctx)).toMatchObject({ step: 1, timer_seconds: 45 });
+    expect(nextPatch(g({ round: 7, phase: 'reveal', step: 2 }), ctx)).toMatchObject({ step: 3 });
+    expect(nextPatch(g({ round: 7, phase: 'reveal', step: 3 }), ctx)).toMatchObject({ round: 8 });
+    expect(nextPatch(g({ round: 8 }), ctx)).toBeNull();
+  });
+  it('rounds 6+ hide the scoreboard, podium shows it', () => {
+    expect(nextPatch(g({ round: 5, phase: 'scores' }), ctx)).toMatchObject({ round: 6, scoreboard_hidden: true });
+  });
+});

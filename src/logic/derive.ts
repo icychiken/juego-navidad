@@ -1,0 +1,47 @@
+import { autoMatchR3, type BoardSlot, type R4Guess } from './scoring';
+import { matches } from './text';
+import type { Answer, Item } from './types';
+
+/** R3: matched board slots per pair — the host's choice wins over the automatic match. */
+export function r3Matched(item: Item | undefined, answers: Answer[]): Record<string, number[]> {
+  const board: BoardSlot[] = item?.solution?.board ?? [];
+  const out: Record<string, number[]> = {};
+  for (const a of answers) {
+    if (item && a.idx !== item.idx) continue;
+    out[a.pair_id] = a.payload?.host?.slots ?? autoMatchR3(board, a.payload?.answers ?? []);
+  }
+  return out;
+}
+
+/** R4: one entry per guessing pair — first matching guess time, Catalan if it matched the Catalan word. */
+export function r4Guesses(item: Item | undefined, answers: Answer[]): (R4Guess & { answerId: number; texts: string[] })[] {
+  const accept: string[] = item?.solution?.accept ?? [];
+  const ca: string[] = [item?.solution?.word?.ca, ...(item?.solution?.accept_ca ?? [])].filter(Boolean);
+  return answers
+    .filter((a) => !item || a.idx === item.idx)
+    .map((a) => {
+      const gs: { text: string; at: string }[] = a.payload?.guesses ?? [];
+      const hit = gs.find((x) => matches(x.text, accept, true));
+      const h = a.payload?.host ?? {};
+      const correct = h.correct ?? !!hit;
+      const at = hit?.at ?? gs[gs.length - 1]?.at ?? a.created_at;
+      const catalan = h.catalan ?? (!!hit && matches(hit.text, ca, true));
+      return { pair_id: a.pair_id, at, correct, catalan, answerId: a.id, texts: gs.map((x) => x.text) };
+    });
+}
+
+/** R7: correct if the host marked it, otherwise automatic match. */
+export function r7Correct(item: Item | undefined, a: Answer | undefined): boolean {
+  if (!a) return false;
+  if (typeof a.payload?.host?.correct === 'boolean') return a.payload.host.correct;
+  return matches(a.payload?.text ?? '', item?.solution?.accept ?? [], true);
+}
+
+/** R6: solved QRs per pair and the time the last one was solved (when all are done). */
+export function r6Progress(pairIds: string[], answers: Answer[], total: number) {
+  return pairIds.map((pair_id) => {
+    const mine = answers.filter((a) => a.pair_id === pair_id && a.round === 6);
+    const last = mine.map((a) => a.created_at).sort().at(-1) ?? null;
+    return { pair_id, solved: mine.length, finishedAt: mine.length >= total && total > 0 ? last : null };
+  });
+}

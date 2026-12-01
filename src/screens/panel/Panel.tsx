@@ -1,0 +1,268 @@
+import { useMemo, useState } from 'react';
+import { useLive, type Live } from '../../lib/live';
+import { getPin, setPin, useHostPairs, useRoundData, type RoundData } from '../../lib/hostData';
+import { host } from '../../lib/api';
+import { useCountdown } from '../../lib/clock';
+import { ROUNDS, roundCfg } from '../../config/rounds';
+import { nextLabel, nextPatch, type FlowCtx } from '../../logic/flow';
+import type { Game, HostPair } from '../../logic/types';
+import { Knit, PairTag } from '../../components/common';
+import { PinGate } from '../../components/PinGate';
+import { useAutoScore } from './autoscore';
+import { useBots } from './bots';
+import { RoundHelper } from './helpers';
+
+export default function Panel() {
+  const [pin, setPinS] = useState(getPin());
+  const live = useLive();
+  const g = live.game;
+  const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
+  const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
+  const [tab, setTab] = useState<'live' | 'pairs' | 'settings'>('live');
+  const [bots, setBots] = useState(false);
+  useAutoScore(pin, g, live, data);
+  useBots(bots, g, hostPairs, data);
+
+  if (!pin) return <PinGate title="Panel del presentador" onOk={setPinS} />;
+  return (
+    <>
+      <Knit thin />
+      <div className="panel">
+        <div className="panel-top">
+          <h1 className="display" style={{ margin: 0, fontSize: '1.6em' }}>Panel</h1>
+          <nav className="tabs">
+            <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Directo</button>
+            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>Parejas</button>
+            <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
+          </nav>
+          <span className="spacer" />
+          <span className="muted">{live.online ? '● En directo' : '○ Reconectando…'}</span>
+        </div>
+        {!g ? <p>Conectando…</p> : tab === 'live' ? (
+          <Live_ g={g} live={live} data={data} pin={pin} hostPairs={hostPairs} bots={bots} setBots={setBots} />
+        ) : tab === 'pairs' ? (
+          <Pairs pin={pin} hostPairs={hostPairs} reload={reloadPairs} g={g} />
+        ) : (
+          <Settings pin={pin} onLogout={() => { setPin(''); setPinS(''); }} />
+        )}
+      </div>
+    </>
+  );
+}
+
+function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
+  return useMemo(() => {
+    const joined = live.pairs.filter((p) => p.joined).sort((a, b) => a.slot - b.slot);
+    return {
+      pairIds: joined.map((p) => p.id),
+      boardSize: (idx) => data.items.find((i) => i.idx === idx)?.solution?.board?.length ?? 0,
+      itemsCount: (r) => {
+        if (r !== g.round) return 1;
+        const n = data.items.length;
+        if (r === 4) return Math.min(n, Math.max(1, joined.length));
+        if (r === 6) return n > 0 ? 1 : 0;
+        if (r === 7) return Math.min(n, 1);
+        return Math.min(n, roundCfg(r)?.maxItems ?? n);
+      },
+    };
+  }, [g.round, live.pairs, data.items]);
+}
+
+function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
+  g: Game; live: Live; data: RoundData; pin: string; hostPairs: HostPair[]; bots: boolean; setBots: (b: boolean) => void;
+}) {
+  const ctx = useFlowCtx(g, live, data);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const left = useCountdown(g.timer_ends_at);
+  const cfg = roundCfg(g.round);
+  const set = async (patch: Parameters<typeof host.setGame>[1]) => {
+    setBusy(true); setErr('');
+    try { await host.setGame(pin, patch); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const next = nextPatch(g, ctx);
+  const needsItems = g.round >= 1 && g.round <= 7 && !data.loaded;
+  const joined = live.pairs.filter((p) => p.joined);
+  const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
+
+  return (
+    <div className="grid2">
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.9em' }}>
+        <div className="state-line">
+          {g.round === 0 ? <b>Bienvenida</b> : g.round === 8 ? <b>Podio final</b> : <b>Ronda {g.round}: {cfg?.name.es}</b>}
+          {g.round >= 1 && g.round <= 7 && <span className="muted"> · {phaseName}{g.phase === 'play' || g.phase === 'reveal' ? ` · ${g.item + 1}/${ctx.itemsCount(g.round)}` : ''}{g.step ? ` · paso ${g.step}` : ''}</span>}
+          {left !== null && <span className="gold"> · {Math.ceil(left)} s</span>}
+        </div>
+        {g.round === 0 && (
+          <div className="rowx">
+            <span className="muted">Pantalla de la TV:</span>
+            {(['qr', 'draw', 'ready'] as const).map((s) => (
+              <button key={s} className={'chip' + (g.lobby_stage === s ? ' on' : '')} onClick={() => set({ lobby_stage: s })}>
+                {{ qr: 'QR para unirse', draw: 'Sorteo de parejas', ready: '¡Listos!' }[s]}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className="btn next-btn" disabled={!next || busy || needsItems} onClick={() => next && set(next)}>
+          {needsItems ? 'Cargando preguntas…' : nextLabel(g, ctx)}
+        </button>
+        {err && <p role="alert" className="gold" style={{ margin: 0 }}>{err}</p>}
+        {g.round >= 1 && g.round <= 7 && g.phase === 'play' && (
+          <div className="rowx">
+            {g.round === 2 && <button className="btn red" onClick={() => set({ timer_seconds: 60 })}>Arrancar 60 s</button>}
+            <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_add: 15 })}>+15 s</button>
+            <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_stop: true })}>Parar reloj</button>
+          </div>
+        )}
+        <div className="rowx">
+          <button className="btn ghost small" onClick={() => set({ scoreboard_hidden: !g.scoreboard_hidden })}>
+            {g.scoreboard_hidden ? 'Enseñar marcador' : 'Ocultar marcador'}
+          </button>
+          <button className="btn ghost small" onClick={() => host.undo(pin)}>Deshacer último punto</button>
+        </div>
+        <div>
+          <div className="muted" style={{ fontSize: '0.9em', marginBottom: '0.3em' }}>Saltar rondas (versión corta):</div>
+          <div className="rowx">
+            {ROUNDS.map((r) => {
+              const on = g.skipped.includes(r.n);
+              return (
+                <button key={r.n} className={'chip' + (on ? ' on' : '')} aria-pressed={on} title={r.name.es}
+                  onClick={() => set({ skipped: on ? g.skipped.filter((x) => x !== r.n) : [...g.skipped, r.n] })}>
+                  {r.n} {on ? 'saltada' : ''}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <label className="rowx" style={{ fontSize: '0.9em' }}>
+          <input type="checkbox" checked={bots} onChange={(e) => setBots(e.target.checked)} />
+          Las parejas de prueba juegan solas (deja este panel abierto)
+        </label>
+        <div>
+          <div className="muted" style={{ fontSize: '0.9em', marginBottom: '0.3em' }}>Puntos del jurado:</div>
+          <table className="tbl"><tbody>
+            {joined.map((p) => (
+              <tr key={p.id}>
+                <td><PairTag pair={p} /></td>
+                <td style={{ textAlign: 'right' }}><b>{live.totals[p.id] ?? 0}</b></td>
+                <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                  <button className="btn ghost small" onClick={() => host.setScores(pin, `jury:${Date.now()}`, [{ pair_id: p.id, round: Math.max(0, g.round), points: -100, reason: 'Jurado' }])}>−100</button>{' '}
+                  <button className="btn small" onClick={() => host.setScores(pin, `jury:${Date.now()}`, [{ pair_id: p.id, round: Math.max(0, g.round), points: 100, reason: 'Jurado' }])}>+100</button>
+                </td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      </section>
+      <section className="card">
+        {g.round === 0 ? <LobbyHelp live={live} hostPairs={hostPairs} /> :
+          g.round === 8 ? <p>Fin del juego. ¡Feliz Navidad!</p> :
+            <RoundHelper g={g} live={live} data={data} pin={pin} ctx={ctx} />}
+      </section>
+    </div>
+  );
+}
+
+function LobbyHelp({ live, hostPairs }: { live: Live; hostPairs: HostPair[] }) {
+  return (
+    <>
+      <h2 className="display" style={{ marginTop: 0 }}>Parejas</h2>
+      <p className="muted">Si una pareja cambia de móvil, dadle su código de 4 letras.</p>
+      <table className="tbl"><tbody>
+        {hostPairs.map((p) => {
+          const lp = live.pairs.find((x) => x.id === p.id) ?? p;
+          return (
+            <tr key={p.id}>
+              <td>{lp.team_name ? <PairTag pair={lp} /> : p.members}</td>
+              <td className="muted">{p.members}</td>
+              <td>{lp.joined ? '✓ dentro' : 'esperando'}</td>
+              <td><code style={{ letterSpacing: '0.2em' }}>{p.join_code}</code></td>
+            </tr>
+          );
+        })}
+      </tbody></table>
+    </>
+  );
+}
+
+function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair[]; reload: () => void; g: Game }) {
+  const [rows, setRows] = useState<{ id?: string; members: string; is_bot?: boolean }[] | null>(null);
+  const list = rows ?? hostPairs.map((p) => ({ id: p.id, members: p.members, is_bot: p.is_bot }));
+  const [msg, setMsg] = useState('');
+  const save = async (l = list) => {
+    const clean = l.filter((r) => r.members.trim()).map((r, i) => ({ ...r, members: r.members.trim(), slot: i }));
+    await host.savePairs(pin, clean);
+    setRows(null); reload(); setMsg('Parejas guardadas'); setTimeout(() => setMsg(''), 2000);
+  };
+  const edit = (i: number, v: string) => setRows(list.map((r, j) => (j === i ? { ...r, members: v } : r)));
+  const move = (i: number, d: number) => {
+    const l = [...list]; const j = i + d; if (j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]]; setRows(l);
+  };
+  const started = g.round > 0;
+  return (
+    <section className="card">
+      <h2 className="display" style={{ marginTop: 0 }}>Parejas ({list.length})</h2>
+      <p className="muted">Escribid los nombres de cada pareja, por ejemplo “Abuela y Marta”. El orden es el del sorteo en la tele. Para un trío, poned los tres nombres.</p>
+      {started && <p className="gold">El juego ya ha empezado: cambiar parejas ahora puede liar el marcador.</p>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
+        {list.map((r, i) => (
+          <div key={r.id ?? `n${i}`} className="rowx">
+            <span className="order-badge">{i + 1}</span>
+            <input className="field" style={{ flex: 1 }} value={r.members} onChange={(e) => edit(i, e.target.value)} aria-label={`Pareja ${i + 1}`} />
+            {r.is_bot && <span className="chip">prueba</span>}
+            <button className="btn ghost small" onClick={() => move(i, -1)} aria-label="Subir">↑</button>
+            <button className="btn ghost small" onClick={() => move(i, 1)} aria-label="Bajar">↓</button>
+            <button className="btn ghost small" onClick={() => setRows(list.filter((_, j) => j !== i))} aria-label="Quitar">✕</button>
+          </div>
+        ))}
+      </div>
+      <div className="rowx" style={{ marginTop: '1em' }}>
+        <button className="btn ghost" disabled={list.length >= 8} onClick={() => setRows([...list, { members: '' }])}>Añadir pareja</button>
+        <button className="btn" onClick={() => save()}>Guardar parejas</button>
+        {msg && <span className="gold">{msg}</span>}
+      </div>
+      <hr style={{ borderColor: 'var(--line)', margin: '1.5em 0' }} />
+      <h3>Parejas de prueba</h3>
+      <p className="muted">Para ensayar sin gente: crean parejas que contestan solas cuando activas la casilla en Directo.</p>
+      <div className="rowx">
+        <button className="btn ghost" onClick={() => save([...list.filter((r) => !r.is_bot), ...Array.from({ length: Math.max(0, 6 - list.filter((r) => !r.is_bot).length) }, (_, i) => ({ members: `Prueba ${i + 1}`, is_bot: true }))])}>
+          Rellenar con parejas de prueba
+        </button>
+        <button className="btn ghost" onClick={() => save(list.filter((r) => !r.is_bot))}>Quitar parejas de prueba</button>
+      </div>
+    </section>
+  );
+}
+
+function Settings({ pin, onLogout }: { pin: string; onLogout: () => void }) {
+  const [np, setNp] = useState('');
+  const [msg, setMsg] = useState('');
+  const base = `${location.origin}${location.pathname}`;
+  return (
+    <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1em' }}>
+      <div>
+        <h3 style={{ marginTop: 0 }}>Enlaces</h3>
+        <p>TV: <a className="gold" href={`${base}#/tv`} target="_blank">{base}#/tv</a></p>
+        <p>Jugadores: <a className="gold" href={`${base}#/jugar`} target="_blank">{base}#/jugar</a></p>
+      </div>
+      <form className="rowx" onSubmit={async (e) => {
+        e.preventDefault();
+        try { await host.changePin(pin, np); setPin(np); setMsg('Clave cambiada. Los demás dispositivos tendrán que escribirla de nuevo.'); setNp(''); }
+        catch (er) { setMsg((er as Error).message); }
+      }}>
+        <input className="field" style={{ flex: 1 }} type="password" autoComplete="new-password" value={np} onChange={(e) => setNp(e.target.value)} placeholder="Nueva clave (mínimo 4 caracteres)" aria-label="Nueva clave" />
+        <button className="btn" disabled={np.length < 4}>Cambiar clave</button>
+      </form>
+      {msg && <p className="gold">{msg}</p>}
+      <div>
+        <h3>Empezar de cero</h3>
+        <p className="muted">Borra respuestas, votos y puntos, y vuelve a la bienvenida. Las parejas se mantienen pero tienen que volver a unirse.</p>
+        <button className="btn red" onClick={async () => {
+          if (confirm('¿Seguro? Se borran todas las respuestas y los puntos. No se puede deshacer.')) { await host.reset(pin); setMsg('Partida reiniciada'); }
+        }}>Reiniciar partida</button>
+      </div>
+      <button className="btn ghost" onClick={onLogout}>Cerrar sesión en este dispositivo</button>
+    </section>
+  );
+}
