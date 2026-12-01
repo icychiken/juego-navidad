@@ -53,7 +53,7 @@ export const ROUNDS: RoundCfg[] = [
       { es: 'Escribid hasta 3 respuestas. Cada familiar que dijo lo mismo vale 20 puntos.', en: 'Write up to 3 answers. Each relative who said the same is worth 20 points.' },
     ],
     seconds: 60,
-    maxItems: 6,
+    maxItems: 7,
     usesPhone: true,
     color: '#3f9b6b',
     icon: '👨‍👩‍👧‍👦',
