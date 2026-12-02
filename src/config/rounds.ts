@@ -37,7 +37,8 @@ export const ROUNDS: RoundCfg[] = [
     tagline: { es: 'Todas las parejas a la vez', en: 'All pairs at once' },
     rules: [
       { es: '1 minuto por reto. 1.º 300, 2.º 200, 3.º 150 y 100 si lo completas.', en: '1 minute each. 1st 300, 2nd 200, 3rd 150, 100 if you finish.' },
-      { es: 'Cada reto lo hace un miembro; los dos tenéis que hacer al menos uno.', en: 'One member per challenge; each of you must do at least one.' },
+      { es: 'Cada reto lo hace un miembro del equipo. Las abuelas pueden descansar.', en: 'One team member per challenge. Grandmas may sit this one out.' },
+      { es: 'Si nadie termina, gana quien haya llegado más lejos.', en: 'If nobody finishes, whoever got furthest wins.' },
     ],
     seconds: null,
     maxItems: 3,

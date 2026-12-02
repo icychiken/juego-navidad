@@ -85,7 +85,7 @@ function H2({ g, live, pin }: P) {
   };
   return (
     <div>
-      <p className="muted" style={{ marginTop: 0 }}>Toca las parejas en el orden en que terminan. Marca “completó” a las que acaben más tarde.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Toca los equipos en el orden en que terminan y marca “completó” a los que acaben más tarde. Si nadie termina, tócalos de mejor a peor según lo lejos que hayan llegado.</p>
       <table className="tbl"><tbody>
         {joinedPairs(live).map((p) => {
           const pos = order.indexOf(p.id);
