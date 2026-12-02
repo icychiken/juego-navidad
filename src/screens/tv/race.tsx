@@ -156,7 +156,7 @@ function Race({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
                 <div style={{ position: 'absolute', left: `${START}%`, top: 0, bottom: 0, width: 3, background: 'rgba(251,246,236,0.6)' }} />
                 <div style={{ position: 'absolute', left: `${FINISH}%`, top: 0, bottom: 0, width: 14, background: 'repeating-conic-gradient(#fbf6ec 0 25%, #102a20 0 50%) 0 0 / 14px 14px' }} />
                 <div style={{
-                  position: 'absolute', bottom: '4%', height: '92%', left: `calc(${START + p * (FINISH - START)}% - 12.5vh)`,
+                  position: 'absolute', bottom: '3%', height: '80%', left: `calc(${START + p * (FINISH - START)}% - 12.5vh)`,
                   display: 'flex', alignItems: 'flex-end', transition: reduce ? 'left 0.5s linear' : undefined,
                 }}>
                   <HorseFigure horse={h} phase={reduce ? 0 : phases.current[h.n]} width={0} number={h.n + 1} />
