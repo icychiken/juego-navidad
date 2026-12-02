@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
 import { phone, reasonText } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
 import { paint, useDrawChannel, type Stroke } from '../../lib/draw';
 import { SHAPES } from '../../components/common';
+import { HorseFigure } from '../../components/Horse';
+import { HORSES } from '../../config/horses';
 import { Center, type Ctx } from './Phone';
 
 export function PhoneRound({ ctx }: { ctx: Ctx }) {
@@ -244,115 +245,82 @@ function Q5({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ---------- R6: búsqueda con QR ---------- */
-interface QrQ { ok: boolean; idx: number; prompt: any; options: any[] | null; solved: boolean; reason?: string }
-
+/* ---------- R6: carrera de caballos ---------- */
 function Q6({ ctx }: { ctx: Ctx }) {
-  const { g, token } = ctx;
-  const [prog, setProg] = useState<{ solved: number; total: number; done: boolean; next_hint: any } | null>(null);
-  const [scan, setScan] = useState(false);
-  const [code, setCode] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('qr') ?? '');
-  const [q, setQ] = useState<(QrQ & { code: string }) | null>(null);
-  const [ans, setAns] = useState('');
-  const load = () => phone.qrNext(token).then(setProg).catch(() => {});
-  useEffect(() => { load(); }, [token, g.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { g, status, live, me } = ctx;
+  const [picks, setPicks] = useState<{ pair_id: string; horse: number; bet: boolean }[]>([]);
+  const mine: number | undefined = status?.answer?.horse;
+  const myBet: number | undefined = status?.answer?.bet;
+  const score = Math.max(0, status?.score ?? 0);
+  const min = Math.min(200, score);
+  const [bet, setBet] = useState(min);
+  const over = useTimeUp(g.timer_ends_at);
+  useEffect(() => { phone.racePicks().then(setPicks).catch(() => {}); }, [g.step, live.answersVersion]);
+  useEffect(() => { setBet((b) => Math.max(min, Math.min(b, score))); }, [min, score]);
 
-  const open = async (c: string) => {
-    setScan(false);
-    const clean = c.includes('qr=') ? c.split('qr=')[1].split('&')[0] : c;
-    const r = (await phone.scan(token, clean)) as QrQ;
-    if (!r.ok) { ctx.toast(reasonText(r.reason)); return; }
-    if (r.solved) { ctx.toast('Este QR ya lo resolvisteis'); return; }
-    setQ({ ...r, code: clean }); setAns('');
-  };
-  useEffect(() => { if (code && g.phase === 'play') { open(code); setCode(''); history.replaceState(null, '', '#/jugar'); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (g.phase === 'reveal' || g.step === 2) {
+    const h = mine !== undefined ? HORSES[mine] : undefined;
+    const pts = myPoints(ctx, 'r6');
+    if (g.phase === 'reveal') {
+      const place = mine !== undefined && g.race ? g.race.order.indexOf(mine) + 1 : 0;
+      return <Center big={pts > 0 ? '🏆' : pts < 0 ? '😩' : '🐴'} text={h ? `${h.name} ha quedado ${place}.º` : 'Mirad la tele'} sub={pts ? `${pts > 0 ? '+' : ''}${pts} puntos` : 'Ni ganáis ni perdéis'} />;
+    }
+    return (
+      <div className="wait">
+        {h && <HorseFigure horse={h} width={220} number={h.n + 1} />}
+        <h2 style={{ marginTop: '0.4em' }}>¡Mirad la tele!</h2>
+        <p className="sub">{h ? `Corréis con ${h.name}` : ''}{myBet !== undefined ? ` · apuesta ${myBet}` : ''}</p>
+      </div>
+    );
+  }
 
-  const answer = async (a: string) => {
-    if (!q) return;
-    const r = await phone.answerQr(token, q.code, a);
-    if (r.correct) { ctx.toast('¡Correcto! 🎁'); navigator.vibrate?.([50, 30, 50]); setQ(null); setProg(r as any); }
-    else ctx.toast(r.ok ? 'No es correcto, probad otra vez' : reasonText(r.reason));
-  };
-
-  if (g.phase !== 'play') return <Center big="🏁" text="¡Búsqueda terminada!" sub="Mirad la tele" />;
-  if (prog?.done) return <Center big="🏆" text="¡Habéis encontrado todos los QR!" sub="Volved al salón" />;
-  if (scan) return <Scanner onCode={open} onClose={() => setScan(false)} />;
-  if (q) {
+  if (g.step === 0) {
     return (
       <>
-        <div className="muted">QR encontrado</div>
-        <h2>{q.prompt?.es}</h2>
-        {q.prompt?.en && <p className="sub" style={{ margin: 0 }}>{q.prompt.en}</p>}
-        {q.options?.length ? (
-          <div className="pick-list">{q.options.map((o: any, i: number) => <button key={i} className="pick" onClick={() => answer(o.es)}>{o.es}</button>)}</div>
-        ) : (
-          <form className="rowx" onSubmit={(e) => { e.preventDefault(); answer(ans); }}>
-            <input className="field" style={{ flex: 1 }} value={ans} onChange={(e) => setAns(e.target.value)} aria-label="Respuesta" autoFocus />
-            <button className="btn" disabled={!ans.trim()}>Comprobar</button>
-          </form>
-        )}
-        <button className="btn ghost" onClick={() => setQ(null)}>Volver</button>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Elegid caballo · Pick a horse</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="pick-list">
+          {HORSES.map((h) => {
+            const taken = picks.find((x) => x.horse === h.n && x.pair_id !== me.id);
+            const on = mine === h.n;
+            return (
+              <button key={h.n} className={'pick' + (on ? ' on' : '')} disabled={!!taken || over}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.7em', opacity: taken ? 0.4 : 1, borderColor: on ? h.silk : undefined }}
+                onClick={() => send(ctx, { horse: h.n }, `¡${h.name} es vuestro!`)}>
+                <HorseFigure horse={h} width={84} number={h.n + 1} />
+                <span style={{ flex: 1 }}>
+                  <b>{h.name}</b>
+                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? 'Cogido por otro equipo' : on ? '¡Vuestro!' : h.jockey}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </>
     );
   }
-  const hint = prog?.next_hint;
+
+  const h = mine !== undefined ? HORSES[mine] : undefined;
   return (
     <>
-      <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">{prog ? `${prog.solved} de ${prog.total} QR` : ''}</span><Clock endsAt={g.timer_ends_at} />
-      </div>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡Apostad! · Place your bet</span><Clock endsAt={g.timer_ends_at} /></div>
+      {h ? (
+        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '0.8em' }}>
+          <HorseFigure horse={h} width={110} number={h.n + 1} />
+          <div><div className="muted" style={{ fontSize: '0.85em' }}>Vuestro caballo</div><h2>{h.name}</h2></div>
+        </div>
+      ) : <p className="gold">Aún no tenéis caballo: el presentador os dará uno libre.</p>}
       <div className="card">
-        <div className="muted" style={{ fontSize: '0.85em' }}>Siguiente pista · Next clue</div>
-        <h2 style={{ marginTop: '0.3em' }}>{hint?.es ?? '…'}</h2>
-        {hint?.en && <p className="sub" style={{ margin: 0 }}>{hint.en}</p>}
+        <p style={{ marginTop: 0 }}>Tenéis {score} puntos. Apuesta mínima: <b>{min}</b>{score < 200 ? ' (todo lo que tenéis)' : ''}.</p>
+        <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>
+        {score > min && (
+          <input type="range" min={min} max={score} step={10} value={bet} onChange={(e) => setBet(+e.target.value)} style={{ width: '100%' }} aria-label="Apuesta" disabled={over} />
+        )}
+        <p className="muted" style={{ marginBottom: 0, fontSize: '0.85em' }}>Si gana: +{bet * 3}. Si queda 2.º: +{bet}. 3.º: os quedáis igual. Del 4.º al 6.º: −{bet}.</p>
       </div>
-      <button className="btn" style={{ fontSize: '1.2em' }} onClick={() => setScan(true)}>📷 Escanear QR</button>
-      <ManualCode onCode={open} />
-    </>
-  );
-}
-
-function ManualCode({ onCode }: { onCode: (c: string) => void }) {
-  const [v, setV] = useState('');
-  return (
-    <form className="rowx" onSubmit={(e) => { e.preventDefault(); onCode(v); setV(''); }}>
-      <input className="field" style={{ flex: 1, textTransform: 'uppercase' }} value={v} onChange={(e) => setV(e.target.value)}
-        placeholder="O escribid el código del QR" aria-label="Código del QR" maxLength={8} />
-      <button className="btn ghost" disabled={!v.trim()}>Abrir</button>
-    </form>
-  );
-}
-
-function Scanner({ onCode, onClose }: { onCode: (c: string) => void; onClose: () => void }) {
-  const vid = useRef<HTMLVideoElement>(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    let stream: MediaStream | null = null; let stop = false;
-    const cv = document.createElement('canvas'); const c = cv.getContext('2d', { willReadFrequently: true })!;
-    (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        const v = vid.current!; v.srcObject = stream; await v.play();
-        const tick = () => {
-          if (stop) return;
-          if (v.readyState >= 2) {
-            cv.width = v.videoWidth; cv.height = v.videoHeight; c.drawImage(v, 0, 0);
-            const r = jsQR(c.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
-            if (r?.data) { navigator.vibrate?.(60); onCode(r.data); return; }
-          }
-          setTimeout(tick, 200);
-        };
-        tick();
-      } catch { setErr('No se puede abrir la cámara. Dad permiso a la cámara o escribid el código del QR.'); }
-    })();
-    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
-  }, [onCode]);
-  return (
-    <>
-      <h2>Apuntad al código QR</h2>
-      {err ? <p className="gold">{err}</p> : <div className="video-box"><video ref={vid} playsInline muted /><div className="aim" /></div>}
-      <ManualCode onCode={onCode} />
-      <button className="btn ghost" onClick={onClose}>Cancelar</button>
+      <button className="btn" disabled={over || !h} onClick={() => send(ctx, { bet }, `Apuesta de ${bet} guardada ✓`)}>
+        {myBet !== undefined ? 'Cambiar apuesta' : 'Apostar'}
+      </button>
+      {myBet !== undefined && <p className="muted" style={{ margin: 0 }}>Apuesta guardada: {myBet}</p>}
     </>
   );
 }

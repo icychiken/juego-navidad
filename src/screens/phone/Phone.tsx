@@ -37,7 +37,7 @@ export default function Phone() {
   }, [token, g?.round, g?.phase, g?.item, g?.step, live.scores.length, live.answersVersion, k]);
 
   useEffect(() => {
-    if (!g || g.round < 1 || g.round > 7 || g.round === 6) { setItem(null); return; }
+    if (!g || g.round < 1 || g.round > 7 || g.round === 6) { setItem(null); return; } // la carrera no usa preguntas
     if (g.phase !== 'play' && g.phase !== 'reveal') { setItem(null); return; }
     phone.item().then(setItem).catch(() => setItem(null));
     if (g.phase === 'play' && g.step === 0) navigator.vibrate?.(80);

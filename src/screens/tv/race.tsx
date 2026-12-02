@@ -1,0 +1,220 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import type { Live } from '../../lib/live';
+import type { RoundData } from '../../lib/hostData';
+import type { Game, Pair } from '../../logic/types';
+import { HORSES, RACE_PAYOUT, RACE_SECONDS } from '../../config/horses';
+import { roundCfg } from '../../config/rounds';
+import { buildRace, FINISH_TIMES } from '../../logic/race';
+import { raceEntries } from '../../logic/derive';
+import { serverNow } from '../../lib/clock';
+import { sfx } from '../../lib/sound';
+import { HorseFigure, JockeyHead } from '../../components/Horse';
+import { Confetti, PairTag } from '../../components/common';
+import { Timer } from './Tv';
+
+const COUNTDOWN = 3;
+const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
+
+export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
+  const entries = raceEntries(data.answers, live.scores);
+  if (g.phase === 'reveal') return <Results g={g} live={live} entries={entries} />;
+  if (g.phase === 'play' && g.step === 2 && g.race) return <Race g={g} live={live} entries={entries} />;
+  return <Picks g={g} live={live} entries={entries} />;
+}
+
+type Entry = ReturnType<typeof raceEntries>[number];
+
+/** Idle gallop for the paddock cards. */
+function usePhase(speed = 7) {
+  const [phase, setPhase] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    let raf = 0; const t0 = performance.now();
+    const loop = (t: number) => { setPhase(((t - t0) / 1000) * speed); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [speed, reduce]);
+  return phase;
+}
+
+function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
+  const phase = usePhase(5);
+  const cfg = roundCfg(6)!;
+  const betting = g.step === 1;
+  const players = live.pairs.filter((p) => p.joined);
+  return (
+    <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '2vh' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '2vw' }}>
+        <div style={{ flex: 1 }}>
+          <h2 className="tv-prompt">{betting ? '¡Haced vuestras apuestas!' : 'Elegid vuestro caballo'}</h2>
+          <p className="sub" style={{ margin: '0.3em 0 0' }}>{betting ? 'Place your bets! Minimum 200 points.' : 'Pick your horse on your phone. First come, first served.'}</p>
+        </div>
+        <Timer g={g} total={betting ? cfg.seconds2! : cfg.seconds!} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2vh 2vw', flex: 1 }}>
+        {HORSES.map((h) => {
+          const e = entries.find((x) => x.horse === h.n);
+          const p = e ? byId(live, e.pair_id) : undefined;
+          return (
+            <motion.div key={h.n} layout className="card" style={{ display: 'flex', alignItems: 'center', gap: '1em', borderColor: p ? h.silk : 'var(--line)', borderWidth: 3, opacity: p ? 1 : 0.92 }}>
+              <HorseFigure horse={h} phase={phase + h.n} width={140} number={h.n + 1} />
+              <div style={{ minWidth: 0 }}>
+                <div className="display" style={{ fontSize: '1.1em' }}>{h.name}</div>
+                <div className="muted" style={{ fontSize: '0.7em' }}>{h.jockey}</div>
+                <div style={{ marginTop: '0.5em', fontSize: '0.75em' }}>
+                  {p ? <PairTag pair={p} /> : <span className="muted">Libre · Free</span>}
+                  {betting && p && <span className="gold" style={{ marginLeft: '0.5em' }}>{e!.betPlaced ? '✓ apostado' : '…'}</span>}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+      <div className="muted" style={{ textAlign: 'center', fontSize: '0.8em' }}>
+        1.º ×3 · 2.º ×1 · 3.º recupera · 4.º–6.º pierde · {entries.length} de {players.length} equipos con caballo
+      </div>
+    </div>
+  );
+}
+
+function Race({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
+  const race = g.race!;
+  const track = useMemo(() => buildRace(race.order, race.seed), [race.order, race.seed]);
+  const start = Date.parse(race.started_at);
+  const [t, setT] = useState(-COUNTDOWN);
+  const phases = useRef<number[]>(HORSES.map(() => 0));
+  const last = useRef<number | null>(null);
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    let raf = 0;
+    const loop = (now: number) => {
+      const tt = (serverNow() - start) / 1000 - COUNTDOWN;
+      const dt = last.current === null ? 0 : (now - last.current) / 1000;
+      last.current = now;
+      if (tt > 0) HORSES.forEach((h) => { phases.current[h.n] += track.speed(h.n, tt) * dt * 13; });
+      setT(tt);
+      if (tt < RACE_SECONDS + 4) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [start, track]);
+
+  // Sound: countdown beeps, hooves while running, fanfare for the winner.
+  const lastSec = useRef<number | null>(null);
+  useEffect(() => {
+    const s = Math.ceil(t);
+    if (s === lastSec.current) return;
+    lastSec.current = s;
+    if (t < 0) sfx.urgent();
+    else if (s === 1) sfx.bell();
+  }, [t]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const tt = (serverNow() - start) / 1000 - COUNTDOWN;
+      if (tt > 0 && tt < FINISH_TIMES[0]) sfx.hoof(tt > 45);
+    }, 230);
+    return () => clearInterval(id);
+  }, [start]);
+  const finished = t >= FINISH_TIMES[0];
+  useEffect(() => { if (finished) sfx.fanfare(); }, [finished]);
+
+  const stand = track.standings(Math.max(0, t));
+  const leader = HORSES[stand[0]];
+  const winner = HORSES[race.order[0]];
+  const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? byId(live, e.pair_id) : undefined; };
+  const FINISH = 88; // % of the lane where the line sits
+  const START = 14;
+
+  return (
+    <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '1.2vh', position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1em', minHeight: '2.2em' }}>
+        <span className="display" style={{ fontSize: '1.5em' }}>🏇 La gran carrera</span>
+        <span className="spacer" style={{ flex: 1 }} />
+        {t > 0 && !finished && (
+          <motion.span key={leader.n} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="gold" style={{ fontSize: '1.1em' }}>
+            En cabeza: <b>{leader.name}</b>
+          </motion.span>
+        )}
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderRadius: 18, overflow: 'hidden', border: '3px solid var(--line)' }}>
+        {HORSES.map((h, i) => {
+          const p = Math.max(0, track.progress(h.n, Math.max(0, t)));
+          const team = teamOf(h.n);
+          return (
+            <div key={h.n} style={{ flex: 1, display: 'flex', alignItems: 'center', background: i % 2 ? '#2f6b3f' : '#357a47', borderBottom: '2px dashed rgba(251,246,236,0.25)', position: 'relative' }}>
+              <div style={{ width: '17%', paddingLeft: '0.8em', fontSize: '0.7em', lineHeight: 1.15, zIndex: 2 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3em' }}>
+                  <span className="display" style={{ color: h.silk, fontSize: '1.3em', textShadow: '0 1px 0 #0006' }}>{h.n + 1}</span>
+                  <b>{h.name}</b>
+                </div>
+                {team && <div style={{ marginTop: '0.2em' }}><span style={{ fontSize: '1.1em' }}>{team.emoji}</span> {team.team_name}</div>}
+              </div>
+              <div style={{ position: 'relative', flex: 1, height: '100%', overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', left: `${START}%`, top: 0, bottom: 0, width: 3, background: 'rgba(251,246,236,0.6)' }} />
+                <div style={{ position: 'absolute', left: `${FINISH}%`, top: 0, bottom: 0, width: 14, background: 'repeating-conic-gradient(#fbf6ec 0 25%, #102a20 0 50%) 0 0 / 14px 14px' }} />
+                <div style={{
+                  position: 'absolute', bottom: '4%', height: '92%', left: `calc(${START + p * (FINISH - START)}% - 12.5vh)`,
+                  display: 'flex', alignItems: 'flex-end', transition: reduce ? 'left 0.5s linear' : undefined,
+                }}>
+                  <HorseFigure horse={h} phase={reduce ? 0 : phases.current[h.n]} width={0} number={h.n + 1} />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <AnimatePresence>
+        {t < 0 && (
+          <motion.div key={Math.ceil(t)} initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}
+            className="display" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: '12em', color: 'var(--gold)', textShadow: '0 6px 0 #0008', pointerEvents: 'none' }}>
+            {Math.ceil(-t) || '¡Ya!'}
+          </motion.div>
+        )}
+        {finished && (
+          <motion.div initial={{ y: 60, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+            style={{ position: 'absolute', left: '50%', top: '38%', transform: 'translateX(-50%)', background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center', zIndex: 5 }}>
+            <div style={{ fontSize: '0.8em' }}>🏆 Gana · Winner</div>
+            <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={64} /> {winner.name}</div>
+            {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {finished && <Confetti />}
+    </div>
+  );
+}
+
+function Results({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
+  const order = g.race?.order ?? [];
+  return (
+    <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
+      <h1 className="tv-title" style={{ fontSize: '2.4em', textAlign: 'center' }}>Resultados de la carrera</h1>
+      <div className="scoreboard" style={{ gap: '0.8vh' }}>
+        {order.map((hn, place) => {
+          const h = HORSES[hn];
+          const e = entries.find((x) => x.horse === hn);
+          const p = e ? byId(live, e.pair_id) : undefined;
+          const mult = RACE_PAYOUT[place];
+          const pts = e ? e.bet * mult : 0;
+          return (
+            <motion.div key={hn} className={'score-row' + (place === 0 ? ' leader' : '')} initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: (order.length - place) * 0.35 }}>
+              <span className="place">{place + 1}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.6em', minWidth: 0 }}>
+                <JockeyHead horse={h} size={40} />
+                <b>{h.name}</b>
+                {p ? <PairTag pair={p} /> : <span className="muted" style={{ fontSize: '0.75em' }}>sin equipo</span>}
+                {e && <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {e.bet} · {mult > 0 ? `×${mult}` : mult === 0 ? 'recupera' : 'pierde'}</span>}
+              </span>
+              <span className="pts" style={{ color: pts > 0 ? 'var(--gold)' : pts < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
+                {e ? (pts > 0 ? `+${pts}` : pts < 0 ? `−${-pts}` : '0') : ''}
+              </span>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

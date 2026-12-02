@@ -11,6 +11,8 @@ import { PinGate } from '../../components/PinGate';
 import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
+import { raceEntries } from '../../logic/derive';
+import { HORSES } from '../../config/horses';
 import { SurveyTab } from './survey';
 
 export default function Panel() {
@@ -64,7 +66,7 @@ function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
         if (r !== g.round) return 1;
         const n = data.items.length;
         if (r === 4) return Math.min(n, Math.max(1, joined.length));
-        if (r === 6) return n > 0 ? 1 : 0;
+        if (r === 6) return 1;
         if (r === 7) return Math.min(n, 1);
         return Math.min(n, roundCfg(r)?.maxItems ?? n);
       },
@@ -82,10 +84,24 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   const cfg = roundCfg(g.round);
   const set = async (patch: Parameters<typeof host.setGame>[1]) => {
     setBusy(true); setErr('');
-    try { await host.setGame(pin, patch); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try {
+      // Carrera: al cerrar la elección, los equipos sin caballo reciben uno libre al azar.
+      if (g.round === 6 && g.phase === 'play' && g.step === 0 && patch.step === 1) await assignFreeHorses();
+      await host.setGame(pin, patch);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const assignFreeHorses = async () => {
+    const taken = new Set(raceEntries(data.answers, live.scores).map((e) => e.horse));
+    const withHorse = new Set(raceEntries(data.answers, live.scores).map((e) => e.pair_id));
+    const free = HORSES.map((h) => h.n).filter((n) => !taken.has(n)).sort(() => Math.random() - 0.5);
+    for (const p of live.pairs.filter((x) => x.joined && !withHorse.has(x.id))) {
+      const h = free.shift();
+      if (h === undefined) break;
+      await host.setAnswer(pin, p.id, 6, 0, { horse: h });
+    }
   };
   const next = nextPatch(g, ctx);
-  const needsItems = g.round >= 1 && g.round <= 7 && !data.loaded;
+  const needsItems = g.round >= 1 && g.round <= 7 && g.round !== 6 && !data.loaded;
   const joined = live.pairs.filter((p) => p.joined);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
 

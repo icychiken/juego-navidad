@@ -15,6 +15,7 @@ export interface Game {
   skipped: number[];
   lobby_stage: 'qr' | 'draw' | 'ready';
   survey_open: boolean;
+  race: { order: number[]; seed: number; started_at: string } | null;
   updated_at: string;
 }
 
@@ -79,6 +80,8 @@ export interface Patch {
   timer_seconds?: number;
   timer_stop?: boolean;
   timer_add?: number;
+  race_start?: boolean;
+  race_clear?: boolean;
   scoreboard_hidden?: boolean;
   drawer_pair?: string;
   skipped?: number[];

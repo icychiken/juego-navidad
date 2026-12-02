@@ -10,7 +10,8 @@ import { ranking } from '../../logic/scoring';
 import type { Game, Pair } from '../../logic/types';
 import { Confetti, Curtain, Knit, PairTag, Scoreboard, Snow, TimerRing, Tri } from '../../components/common';
 import { PinGate } from '../../components/PinGate';
-import { R1, R2, R3, R4, R5, R6, R7 } from './rounds';
+import { R1, R2, R3, R4, R5, R7 } from './rounds';
+import { R6 } from './race';
 
 export const joinUrl = () => `${location.origin}${location.pathname}#/jugar`;
 

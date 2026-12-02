@@ -16,6 +16,7 @@ export const phone = {
   submit: (t: string, payload: Record<string, unknown>) => rpc<Result>('submit_answer', { p_token: t, p_payload: payload }),
   voteOptions: (t: string) => rpc<{ id: number; text: string }[]>('vote_options', { p_token: t }),
   vote: (t: string, answerId: number) => rpc<Result>('cast_vote', { p_token: t, p_answer: answerId }),
+  racePicks: () => rpc<{ pair_id: string; horse: number; bet: boolean }[]>('race_picks'),
   qrNext: (t: string) => rpc<{ solved: number; total: number; done: boolean; next_hint: any }>('my_qr_next', { p_token: t }),
   scan: (t: string, code: string) => rpc<Result>('scan_qr', { p_token: t, p_code: code }),
   answerQr: (t: string, code: string, answer: string) => rpc<Result>('answer_qr', { p_token: t, p_code: code, p_answer: answer }),
@@ -44,6 +45,8 @@ export const host = {
   patchAnswer: (p: string, id: number, patch: Record<string, unknown>) =>
     rpc<void>('host_patch_answer', { p, p_id: id, p_patch: patch }),
   undo: (p: string) => rpc<void>('host_undo_score', { p }),
+  setAnswer: (p: string, pair: string, round: number, idx: number, payload: Record<string, unknown>) =>
+    rpc<void>('host_set_answer', { p, p_pair: pair, p_round: round, p_idx: idx, p_payload: payload }),
   reset: (p: string) => rpc<void>('host_reset', { p }),
   survey: (p: string) => rpc<SurveyResp[]>('host_survey', { p }),
   setBoard: (p: string, idx: number, board: BoardSlot[]) => rpc<void>('host_set_board', { p, p_idx: idx, p_board: board }),
@@ -61,6 +64,8 @@ export function reasonText(reason?: string): string {
     case 'used': return 'Ya usasteis el turrón dorado';
     case 'invalid': return 'Esa opción no vale';
     case 'unknown': return 'Ese código no es de este juego';
+    case 'taken': return 'Ese caballo ya lo ha cogido otro equipo';
+    case 'nohorse': return 'Primero elegid caballo';
     default: return 'Algo ha fallado, prueba otra vez';
   }
 }

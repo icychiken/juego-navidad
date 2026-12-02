@@ -31,6 +31,7 @@ function enterRound(round: number): Patch {
   return {
     round, phase: 'intro', item: 0, step: 0, timer_stop: true, drawer_pair: '',
     ...(round >= 6 ? { scoreboard_hidden: true } : {}),
+    ...(round === 6 ? { race_clear: true } : {}),
   };
 }
 
@@ -49,7 +50,8 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
       return with_(startItem(R, 0, ctx));
     case 'play': {
       const cfg = roundCfg(R)!;
-      if ((R === 5 || R === 7) && g.step === 0) return with_({ step: 1, timer_seconds: cfg.seconds2 });
+      if ((R === 5 || R === 7 || R === 6) && g.step === 0) return with_({ step: 1, timer_seconds: cfg.seconds2 });
+      if (R === 6 && g.step === 1) return with_({ step: 2, timer_stop: true, race_start: true });
       return with_({ phase: 'reveal', step: 0, timer_stop: true });
     }
     case 'reveal': {
@@ -71,6 +73,7 @@ export function nextLabel(g: Game, ctx: FlowCtx): string {
   if (p.round !== undefined && p.round !== g.round) return p.round === 8 ? 'Ir al podio' : `Empezar ronda ${p.round}`;
   if (p.phase === 'play' && g.phase === 'intro') return 'Empezar';
   if (p.phase === 'play') return `Siguiente (${(p.item ?? 0) + 1}/${ctx.itemsCount(g.round)})`;
+  if (g.round === 6 && g.phase === 'play') return ['Cerrar caballos y apostar', '¡Salida!', 'Ver resultados'][g.step] ?? 'Siguiente';
   if (p.step !== undefined && p.phase === undefined && g.phase === 'play') return g.round === 5 ? 'Abrir votación' : 'Abrir respuestas';
   if (p.phase === 'reveal') return 'Revelar';
   if (p.step !== undefined && g.phase === 'reveal') return 'Destapar siguiente';

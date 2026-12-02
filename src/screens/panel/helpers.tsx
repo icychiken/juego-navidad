@@ -5,7 +5,8 @@ import type { RoundData } from '../../lib/hostData';
 import type { FlowCtx } from '../../logic/flow';
 import type { Game, Pair } from '../../logic/types';
 import { applyTurron, scoreR2 } from '../../logic/scoring';
-import { r3Matched, r4Guesses, r6Progress, r7Correct } from '../../logic/derive';
+import { r3Matched, r4Guesses, r7Correct, raceEntries } from '../../logic/derive';
+import { HORSES } from '../../config/horses';
 import { PairTag, SHAPES } from '../../components/common';
 
 interface P { g: Game; live: Live; data: RoundData; pin: string; ctx: FlowCtx }
@@ -16,7 +17,7 @@ export function RoundHelper(props: P) {
   const { g, data } = props;
   const item = data.items.find((i) => i.idx === g.item);
   if (!data.loaded) return <p>Cargando…</p>;
-  if (data.items.length === 0) return <p className="gold">Esta ronda no tiene preguntas cargadas todavía. Se saltará al pulsar siguiente.</p>;
+  if (data.items.length === 0 && g.round !== 6) return <p className="gold">Esta ronda no tiene preguntas cargadas todavía. Se saltará al pulsar siguiente.</p>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       {g.phase !== 'intro' && g.phase !== 'scores' && item && g.round !== 6 && (
@@ -188,20 +189,35 @@ function H5({ g, live, data }: P) {
   );
 }
 
-function H6({ live, data }: P) {
-  const prog = r6Progress(joinedPairs(live).map((p) => p.id), data.answers, data.items.length);
+function H6({ g, live, data, pin }: P) {
+  const entries = raceEntries(data.answers, live.scores);
+  const order = g.race?.order;
+  const free = HORSES.filter((h) => !entries.some((e) => e.horse === h.n));
   return (
     <div>
-      <p className="muted" style={{ marginTop: 0 }}>Códigos de los QR (por si alguno no se lee):</p>
+      {g.phase === 'play' && g.step < 2 && (
+        <p className="muted" style={{ marginTop: 0 }}>
+          {g.step === 0 ? 'Los equipos eligen caballo en el móvil. Al pulsar el botón grande, los que no hayan elegido reciben uno libre al azar.' : 'Los equipos apuestan. Quien no apueste juega con la apuesta mínima (200, o todo lo que tenga si es menos).'}
+        </p>
+      )}
       <table className="tbl"><tbody>
-        {data.items.map((it) => <tr key={it.idx}><td><code>{it.meta?.code}</code></td><td>{it.meta?.hint?.es}</td><td className="gold">{it.solution?.accept?.[0]}</td></tr>)}
-      </tbody></table>
-      <table className="tbl" style={{ marginTop: '0.8em' }}><tbody>
-        {prog.map((x) => {
-          const p = live.pairs.find((y) => y.id === x.pair_id)!;
-          return <tr key={x.pair_id}><td><PairTag pair={p} /></td><td>{x.solved}/{data.items.length}</td><td>{x.finishedAt ? '🏁' : ''}</td><td className="gold">{pts(live, 'r6', p.id) || ''}</td></tr>;
+        {joinedPairs(live).map((p) => {
+          const e = entries.find((x) => x.pair_id === p.id);
+          const h = e ? HORSES[e.horse] : undefined;
+          const place = h && order ? order.indexOf(h.n) + 1 : null;
+          return (
+            <tr key={p.id}>
+              <td><PairTag pair={p} /></td>
+              <td>{h ? <>{h.n + 1}. {h.name}</> : <span className="muted">sin caballo</span>}</td>
+              <td>{e ? <>apuesta {e.bet}{!e.betPlaced && <span className="muted"> (mínima)</span>}</> : ''}</td>
+              <td>{place ? `${place}.º` : ''}</td>
+              <td className="gold">{pts(live, 'r6', p.id) || ''}</td>
+            </tr>
+          );
         })}
       </tbody></table>
+      {g.phase === 'play' && g.step === 0 && free.length > 0 && <p className="muted" style={{ fontSize: '0.9em' }}>Libres: {free.map((h) => h.name).join(', ')}</p>}
+      {pin && null}
     </div>
   );
 }

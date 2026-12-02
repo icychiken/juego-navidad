@@ -48,11 +48,14 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           if (g.step === 0) later(rnd(3000, 30000), () => phone.submit(t, { text: pick(QUIPS) }));
           else later(rnd(2000, 15000), async () => { const o = await phone.voteOptions(t); if (o.length) await phone.vote(t, pick(o).id); });
           break;
-        case 6: {
-          const order = [...data.items].sort(() => Math.random() - 0.5);
-          order.forEach((it, i) => later(8000 + i * rnd(9000, 25000), () => phone.answerQr(t, it.meta?.code, it.solution?.accept?.[0] ?? '')));
+        case 6:
+          if (g.step === 0) later(rnd(1500, 25000), async () => {
+            const taken = new Set((await phone.racePicks()).map((x) => x.horse));
+            const free = [0, 1, 2, 3, 4, 5].filter((n) => !taken.has(n));
+            if (free.length) await phone.submit(t, { horse: pick(free) });
+          });
+          if (g.step === 1) later(rnd(2000, 20000), () => phone.submit(t, { bet: Math.round(rnd(200, 900) / 10) * 10 }));
           break;
-        }
         case 7:
           if (g.step === 0) later(rnd(2000, 15000), () => phone.submit(t, { bet: Math.floor(rnd(0, 2000)) }));
           else later(rnd(3000, 25000), () => phone.submit(t, { text: Math.random() < 0.5 ? item?.solution?.accept?.[0] ?? '' : 'no lo sé' }));

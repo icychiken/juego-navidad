@@ -1,4 +1,5 @@
 import { matches } from './text';
+import { RACE_PAYOUT } from '../config/horses';
 import type { Pair, ScoreEvent } from './types';
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -109,6 +110,20 @@ export function scoreR6(progress: { pair_id: string; solved: number; finishedAt:
       return { pair_id: p.pair_id, round: 6, points: 50 * p.solved + (place >= 0 ? bonus[place] ?? 0 : 0), reason: 'Búsqueda' };
     })
     .filter((e) => e.points > 0);
+}
+
+/** R6 race: the bet if a pair placed none — 200, or everything they have if that is less. */
+export const defaultRaceBet = (totalBefore: number) => Math.min(200, Math.max(0, totalBefore));
+
+/** R6 race: bet × payout of the horse's place (3, 1, 0, −1, −1, −1). */
+export function scoreRace(order: number[], entries: { pair_id: string; horse: number; bet: number }[]): ScoreEvent[] {
+  return entries
+    .map((e) => {
+      const place = order.indexOf(e.horse);
+      const mult = RACE_PAYOUT[place] ?? 0;
+      return { pair_id: e.pair_id, round: 6, points: e.bet * mult, reason: `Carrera: ${place + 1}.º (${mult >= 0 ? '×' : ''}${mult})` };
+    })
+    .filter((e) => e.points !== 0);
 }
 
 /** R7: win or lose the bet. */

@@ -4,7 +4,7 @@ import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, Item, Pair } from '../../logic/types';
 import { roundCfg } from '../../config/rounds';
-import { r3Matched, r4Guesses, r6Progress, r7Correct } from '../../logic/derive';
+import { r3Matched, r4Guesses, r7Correct } from '../../logic/derive';
 import { ranking } from '../../logic/scoring';
 import { useDrawChannel, paint } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
@@ -262,43 +262,6 @@ export function R5({ g, live, data }: P) {
         <div className="center fill"><p className="muted">Escribid la respuesta más graciosa · Write the funniest answer</p></div>
       )}
       {voting && <p className="muted center" style={{ marginTop: '2vh' }}>Votad vuestra favorita en el móvil · Vote for your favourite</p>}
-    </div>
-  );
-}
-
-/* ---------- Ronda 6: búsqueda con QR ---------- */
-export function R6({ g, live, data }: P) {
-  const total = data.items.length;
-  const ps = players(live);
-  const prog = r6Progress(ps.map((p) => p.id), data.answers, total);
-  const finishers = prog.filter((x) => x.finishedAt).sort((a, b) => a.finishedAt!.localeCompare(b.finishedAt!));
-  const left = useCountdown(g.timer_ends_at);
-  const mmss = left === null ? '' : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-  const medal = ['🥇', '🥈', '🥉'];
-  return (
-    <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <h2 className="tv-prompt" style={{ flex: 1 }}>¡A buscar los QR! <span className="sub" style={{ fontSize: '0.5em' }}>Find the QR codes!</span></h2>
-        {g.phase === 'play' && <div className="display" style={{ fontSize: '3em', color: left !== null && left < 60 ? 'var(--cranberry)' : 'var(--gold)' }}>{mmss}</div>}
-      </div>
-      <div className="race">
-        {prog.map((x) => {
-          const p = byId(live, x.pair_id)!;
-          const place = finishers.findIndex((f) => f.pair_id === x.pair_id);
-          return (
-            <div className="lane" key={x.pair_id}>
-              <PairTag pair={p} />
-              <div className="gifts">
-                {Array.from({ length: total }, (_, i) => (
-                  <motion.span key={i} className={'gift' + (i < x.solved ? ' on' : '')} style={{ ['--c' as string]: 'var(--gold)' }}
-                    animate={i < x.solved ? { scale: [1, 1.3, 1] } : {}}>{i < x.solved ? '🎁' : ''}</motion.span>
-                ))}
-              </div>
-              {place >= 0 && <span style={{ fontSize: '1.4em' }}>{medal[place] ?? '✓'}</span>}
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }

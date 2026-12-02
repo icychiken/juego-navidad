@@ -1,4 +1,4 @@
-import { autoMatchR3, type BoardSlot, type R4Guess } from './scoring';
+import { autoMatchR3, defaultRaceBet, type BoardSlot, type R4Guess } from './scoring';
 import { matches } from './text';
 import type { Answer, Item } from './types';
 
@@ -44,4 +44,18 @@ export function r6Progress(pairIds: string[], answers: Answer[], total: number) 
     const last = mine.map((a) => a.created_at).sort().at(-1) ?? null;
     return { pair_id, solved: mine.length, finishedAt: mine.length >= total && total > 0 ? last : null };
   });
+}
+
+/** R6 race: each pair's horse and bet (a missing bet counts as the minimum). */
+export function raceEntries(
+  answers: Answer[],
+  scores: { pair_id: string; round: number; points: number }[],
+): { pair_id: string; horse: number; bet: number; betPlaced: boolean }[] {
+  return answers
+    .filter((a) => a.round === 6 && a.idx === 0 && typeof a.payload?.horse === 'number')
+    .map((a) => {
+      const before = scores.filter((s) => s.pair_id === a.pair_id && s.round !== 6).reduce((x, s) => x + s.points, 0);
+      const placed = typeof a.payload?.bet === 'number';
+      return { pair_id: a.pair_id, horse: a.payload.horse as number, bet: placed ? a.payload.bet : defaultRaceBet(before), betPlaced: placed };
+    });
 }

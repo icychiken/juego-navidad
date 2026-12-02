@@ -3,15 +3,14 @@ import { host } from '../../lib/api';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import { roundCfg } from '../../config/rounds';
-import { applyTurron, scoreR1, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7 } from '../../logic/scoring';
-import { r3Matched, r4Guesses, r6Progress, r7Correct } from '../../logic/derive';
+import { applyTurron, scoreR1, scoreR3, scoreR4, scoreR5, scoreR7, scoreRace } from '../../logic/scoring';
+import { r3Matched, r4Guesses, r7Correct, raceEntries } from '../../logic/derive';
 import type { Game, ScoreEvent } from '../../logic/types';
 
 /** Points for the current item, computed from answers. Null when this moment is not scored automatically. */
 export function computeScores(g: Game, live: Live, data: RoundData): { tag: string; events: ScoreEvent[] } | null {
   if (!data.loaded) return null;
   const item = data.items.find((i) => i.idx === g.item);
-  const joined = live.pairs.filter((p) => p.joined);
   const ans = data.answers.filter((a) => a.idx === g.item);
   let evs: ScoreEvent[] | null = null;
   let tag = `r${g.round}:${g.item}`;
@@ -31,15 +30,15 @@ export function computeScores(g: Game, live: Live, data: RoundData): { tag: stri
       if (revealed) evs = scoreR5(ans.map((a) => ({ id: a.id, pair_id: a.pair_id })), data.votes.filter((v) => v.idx === g.item), g.item);
       break;
     case 6:
-      if (revealed || g.phase === 'scores') {
+      if ((revealed || g.phase === 'scores') && g.race) {
         tag = 'r6';
-        evs = scoreR6(r6Progress(joined.map((p) => p.id), data.answers, data.items.length), data.items.length);
+        evs = scoreRace(g.race.order, raceEntries(data.answers, live.scores));
       }
       break;
     case 7:
       if (revealed && item) {
         tag = 'r7';
-        evs = scoreR7(joined.map((p) => {
+        evs = scoreR7(live.pairs.filter((x) => x.joined).map((p) => {
           const a = data.answers.find((x) => x.pair_id === p.id);
           return { pair_id: p.id, bet: a?.payload?.bet ?? 0, correct: r7Correct(item, a) };
         }));

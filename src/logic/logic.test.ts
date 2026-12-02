@@ -108,7 +108,7 @@ describe('scoring', () => {
 
 const g = (over: Partial<Game>): Game => ({
   id: 1, round: 0, phase: 'intro', item: 0, step: 0, item_started_at: null, timer_ends_at: null,
-  scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: true, updated_at: T0, ...over,
+  scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: true, race: null, updated_at: T0, ...over,
 });
 const ctx: FlowCtx = { itemsCount: (r) => (r === 4 ? 3 : r === 7 ? 1 : 2), boardSize: () => 2, pairIds: ['p1', 'p2', 'p3'] };
 
@@ -149,6 +149,48 @@ describe('flow', () => {
     expect(nextPatch(g({ round: 8 }), ctx)).toBeNull();
   });
   it('rounds 6+ hide the scoreboard, podium shows it', () => {
-    expect(nextPatch(g({ round: 5, phase: 'scores' }), ctx)).toMatchObject({ round: 6, scoreboard_hidden: true });
+    expect(nextPatch(g({ round: 5, phase: 'scores' }), ctx)).toMatchObject({ round: 6, scoreboard_hidden: true, race_clear: true });
+  });
+  it('R6 race: pick horse → bet → start → results', () => {
+    expect(nextPatch(g({ round: 6 }), ctx)).toMatchObject({ phase: 'play', step: 0, timer_seconds: 45 });
+    expect(nextPatch(g({ round: 6, phase: 'play' }), ctx)).toMatchObject({ step: 1, timer_seconds: 30 });
+    expect(nextPatch(g({ round: 6, phase: 'play', step: 1 }), ctx)).toMatchObject({ step: 2, race_start: true });
+    expect(nextPatch(g({ round: 6, phase: 'play', step: 2 }), ctx)).toMatchObject({ phase: 'reveal' });
+  });
+});
+
+import { buildRace } from './race';
+import { scoreRace, defaultRaceBet } from './scoring';
+
+describe('race', () => {
+  it('ends in the drawn order, never runs backwards and has overtakes', () => {
+    for (const seed of [1, 42, 99991, 2147483000]) {
+      const order = [3, 0, 5, 1, 4, 2];
+      const r = buildRace(order, seed);
+      expect(r.standings(60)).toEqual(order);
+      for (let h = 0; h < 6; h++) {
+        let prev = -1;
+        for (let t = 0; t <= 60; t += 0.5) { const p = r.progress(h, t); expect(p).toBeGreaterThanOrEqual(prev); prev = p; }
+      }
+      const leaders = new Set<number>();
+      for (let t = 5; t < 55; t += 1) leaders.add(r.standings(t)[0]);
+      expect(leaders.size).toBeGreaterThan(1);
+    }
+  });
+  it('winner crosses the line first, close to the end', () => {
+    const r = buildRace([2, 1, 0, 3, 4, 5], 7);
+    expect(r.progress(2, 55.4)).toBeLessThan(1);
+    expect(r.progress(2, 55.6)).toBeGreaterThanOrEqual(1);
+    expect(r.progress(1, 55.6)).toBeLessThan(1);
+  });
+  it('pays ×3, ×1, 0, −1 by place and defaults the bet to 200 or all', () => {
+    const evs = scoreRace([4, 1, 0, 2, 3, 5], [
+      { pair_id: 'a', horse: 4, bet: 300 }, { pair_id: 'b', horse: 1, bet: 200 },
+      { pair_id: 'c', horse: 0, bet: 500 }, { pair_id: 'd', horse: 5, bet: 250 },
+    ]);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 900], ['b', 200], ['d', -250]]);
+    expect(defaultRaceBet(1000)).toBe(200);
+    expect(defaultRaceBet(120)).toBe(120);
+    expect(defaultRaceBet(-50)).toBe(0);
   });
 });

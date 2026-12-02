@@ -89,16 +89,17 @@ export const ROUNDS: RoundCfg[] = [
   },
   {
     n: 6,
-    name: { es: 'Búsqueda con QR', en: 'QR treasure hunt', ca: 'Cerca amb QR' },
-    tagline: { es: '5 códigos escondidos por la casa', en: '5 codes hidden around the house' },
+    name: { es: 'La gran carrera', en: 'The big race', ca: 'La gran cursa' },
+    tagline: { es: 'Elegid caballo, apostad y que gane el mejor', en: 'Pick a horse, place your bet' },
     rules: [
-      { es: 'Escanead cada QR desde la web, resolved la pregunta y seguid la pista.', en: 'Scan each QR in the web app, answer, follow the clue.' },
-      { es: '50 por QR y premio por orden de llegada: 400, 300, 200, 100, 50.', en: '50 per QR plus finish bonus: 400, 300, 200, 100, 50.' },
+      { es: 'Cada equipo elige un caballo en el móvil. El que lo coge primero se lo queda.', en: 'Each team picks a horse on the phone. First come, first served.' },
+      { es: 'Apuesta mínima de 200 puntos. 1.º ×3, 2.º ×1, 3.º recupera, del 4.º al 6.º se pierde.', en: 'Minimum bet 200. 1st ×3, 2nd ×1, 3rd breaks even, 4th–6th lose the bet.' },
     ],
-    seconds: 900,
+    seconds: 45,
+    seconds2: 30,
     usesPhone: true,
     color: '#3b8fd9',
-    icon: '🔎',
+    icon: '🏇',
   },
   {
     n: 7,

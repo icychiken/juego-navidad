@@ -1,0 +1,15 @@
+/** The six horses of round 6. Jockeys are original Christmas characters with pun names. */
+export interface Horse { n: number; name: string; jockey: string; silk: string; coat: string; head: 'emoji' | 'caganer' | 'ginger'; emoji?: string }
+
+export const HORSES: Horse[] = [
+  { n: 0, name: 'Rudi Mentario', jockey: 'Reno', silk: '#e5484d', coat: '#7a4a2a', head: 'emoji', emoji: '🦌' },
+  { n: 1, name: 'Elsa Capuntas', jockey: 'Elfa', silk: '#30a46c', coat: '#a0643a', head: 'emoji', emoji: '🧝‍♀️' },
+  { n: 2, name: 'Susana Oria', jockey: 'Muñeco de nieve', silk: '#3e8ef7', coat: '#5b3a22', head: 'emoji', emoji: '⛄' },
+  { n: 3, name: 'Ben Dover', jockey: 'Caganer', silk: '#f5b83d', coat: '#2f2a26', head: 'caganer' },
+  { n: 4, name: 'Justin Time', jockey: 'Pingüino', silk: '#a06cd5', coat: '#c8a27a', head: 'emoji', emoji: '🐧' },
+  { n: 5, name: 'Holly Days', jockey: 'Galleta de jengibre', silk: '#f76b15', coat: '#8c5a3c', head: 'ginger' },
+];
+
+/** Payout multiplier of the bet by finishing place (index 0 = winner). */
+export const RACE_PAYOUT = [3, 1, 0, -1, -1, -1];
+export const RACE_SECONDS = 60;

@@ -40,5 +40,6 @@ export const sfx = {
     const n = [523, 659, 784, 1047, 784, 1047];
     n.forEach((f, i) => tone(f, i * 0.13, i === n.length - 1 ? 0.9 : 0.16, 'triangle', 0.16));
   },
+  hoof: (fast = false) => { tone(fast ? 150 : 120, 0, 0.06, 'triangle', 0.09); tone(fast ? 170 : 135, 0.09, 0.06, 'triangle', 0.07); },
   drumroll: (secs = 1.6) => { for (let t = 0; t < secs; t += 0.05) tone(90 + Math.random() * 30, t, 0.05, 'triangle', 0.06 + t * 0.03); },
 };
