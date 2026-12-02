@@ -57,7 +57,7 @@ export function HorseFigure({ horse, phase = 0, width = 150, number }: { horse: 
         {number !== undefined && <text x="56" y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">{number}</text>}
         <path d="M50 36 L54 20 L66 20 L64 36 Z" fill={horse.silk} />
         <line x1="62" y1="24" x2="84" y2="30" stroke={horse.silk} strokeWidth={4} strokeLinecap="round" />
-        <g transform="translate(47 -6)"><JockeyHead horse={horse} size={26} /></g>
+        <g transform="translate(42 -15)"><JockeyHead horse={horse} size={36} /></g>
       </g>
     </svg>
   );

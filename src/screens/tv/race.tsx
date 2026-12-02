@@ -174,12 +174,14 @@ function Race({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
           </motion.div>
         )}
         {finished && (
+          <div key="winner" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
           <motion.div initial={{ y: 60, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}
-            style={{ position: 'absolute', left: '50%', top: '38%', transform: 'translateX(-50%)', background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center', zIndex: 5 }}>
+            style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
             <div style={{ fontSize: '0.8em' }}>🏆 Gana · Winner</div>
             <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={64} /> {winner.name}</div>
             {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
           </motion.div>
+          </div>
         )}
       </AnimatePresence>
       {finished && <Confetti />}
