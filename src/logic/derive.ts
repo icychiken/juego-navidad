@@ -1,4 +1,4 @@
-import { autoMatchR3, defaultRaceBet, type BoardSlot, type R4Guess } from './scoring';
+import { autoMatchR3, defaultRaceBet, scoreR7, scoreYear, yearMultipliers, type BoardSlot, type R4Guess } from './scoring';
 import { matches } from './text';
 import type { Answer, Item } from './types';
 
@@ -58,4 +58,27 @@ export function raceEntries(
       const placed = typeof a.payload?.bet === 'number';
       return { pair_id: a.pair_id, horse: a.payload.horse as number, bet: placed ? a.payload.bet : defaultRaceBet(before), betPlaced: placed };
     });
+}
+
+export interface FinalRow { pair_id: string; bet: number; text: string; correct: boolean; distance: number | null; points: number }
+
+/** R7: one row per joined pair for the current question, with its result and points. */
+export function finalRows(item: Item | undefined, answers: Answer[], pairIds: string[]): FinalRow[] {
+  if (!item) return [];
+  const mine = (id: string) => answers.find((a) => a.pair_id === id && a.idx === item.idx);
+  const base = pairIds.map((id) => ({ pair_id: id, bet: mine(id)?.payload?.bet ?? 0, text: mine(id)?.payload?.text ?? '' }));
+  if (item.kind === 'final_year') {
+    const year = Number(item.solution?.year);
+    const m = yearMultipliers(year, base);
+    const pts = scoreYear(year, base, item.idx);
+    return base.map((b) => ({
+      ...b, correct: m[b.pair_id]?.mult > 0,
+      distance: Number.isFinite(m[b.pair_id]?.distance) ? m[b.pair_id].distance : null,
+      points: pts.find((p) => p.pair_id === b.pair_id)?.points ?? 0,
+    }));
+  }
+  return base.map((b) => {
+    const correct = r7Correct(item, mine(b.pair_id));
+    return { ...b, correct, distance: null, points: scoreR7([{ pair_id: b.pair_id, bet: b.bet, correct }], item.idx)[0]?.points ?? 0 };
+  });
 }

@@ -57,8 +57,12 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           if (g.step === 1) later(rnd(2000, 20000), () => phone.submit(t, { bet: Math.round(rnd(200, 900) / 10) * 10 }));
           break;
         case 7:
-          if (g.step === 0) later(rnd(2000, 15000), () => phone.submit(t, { bet: Math.floor(rnd(0, 2000)) }));
-          else later(rnd(3000, 25000), () => phone.submit(t, { text: Math.random() < 0.5 ? item?.solution?.accept?.[0] ?? '' : 'no lo sé' }));
+          if (g.step === 0) later(rnd(2000, 15000), () => phone.submit(t, { bet: Math.round(rnd(0, 300) / 10) * 10 }));
+          else later(rnd(3000, 25000), () => phone.submit(t, {
+            text: item?.kind === 'final_year'
+              ? String((item.solution?.year ?? 1900) + Math.round(rnd(-15, 15)))
+              : Math.random() < 0.5 ? item?.solution?.accept?.[0] ?? '' : 'no lo sé',
+          }));
           break;
       }
     }

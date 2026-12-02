@@ -5,7 +5,7 @@ import type { RoundData } from '../../lib/hostData';
 import type { FlowCtx } from '../../logic/flow';
 import type { Game, Pair } from '../../logic/types';
 import { applyTurron, scoreR2 } from '../../logic/scoring';
-import { r3Matched, r4Guesses, r7Correct, raceEntries } from '../../logic/derive';
+import { finalRows, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
 import { HORSES } from '../../config/horses';
 import { PairTag, SHAPES } from '../../components/common';
 
@@ -46,7 +46,7 @@ function Solution({ g, item }: { g: Game; item: any }) {
   let text = '';
   if (g.round === 1) text = `${SHAPES[s.index]} ${item.options?.[s.index]?.es ?? ''}`;
   if (g.round === 4) text = `${s.word?.ca ?? ''} / ${s.word?.es ?? ''}`;
-  if (g.round === 7) text = s.display?.es ?? s.accept?.[0];
+  if (g.round === 7) text = s.display?.es ?? s.accept?.[0] ?? String(s.year ?? '');
   if (g.round === 3) text = (s.board ?? []).map((b: any) => `${b.text.es} (${b.count})`).join(' · ');
   return text ? <div className="gold" style={{ fontSize: '0.9em', marginTop: '0.3em' }}>Solución: {text}</div> : null;
 }
@@ -222,20 +222,22 @@ function H6({ g, live, data, pin }: P) {
   );
 }
 
-function H7({ live, data, pin }: P) {
-  const item = data.items[0];
+function H7({ g, live, data, pin }: P) {
+  const item = data.items.find((i) => i.idx === g.item);
+  const rows = finalRows(item, data.answers, joinedPairs(live).map((p) => p.id));
+  const isYear = item?.kind === 'final_year';
   return (
     <table className="tbl"><tbody>
-      {joinedPairs(live).map((p) => {
-        const a = data.answers.find((x) => x.pair_id === p.id);
-        const ok = r7Correct(item, a);
+      {rows.map((r) => {
+        const p = live.pairs.find((x) => x.id === r.pair_id)!;
+        const a = data.answers.find((x) => x.pair_id === r.pair_id && x.idx === g.item);
         return (
-          <tr key={p.id}>
+          <tr key={r.pair_id}>
             <td><PairTag pair={p} /></td>
-            <td>apuesta {a?.payload?.bet ?? 0}</td>
-            <td>“{a?.payload?.text ?? '—'}”</td>
-            <td>{a && <Toggle on={ok} onClick={() => host.patchAnswer(pin, a.id, { correct: !ok })}>acierto</Toggle>}</td>
-            <td className="gold">{pts(live, 'r7', p.id) || ''}</td>
+            <td>apuesta {r.bet}</td>
+            <td>“{r.text || '—'}”{isYear && r.distance !== null && <span className="muted"> · a {r.distance}</span>}</td>
+            <td>{a && !isYear && <Toggle on={r.correct} onClick={() => host.patchAnswer(pin, a.id, { correct: !r.correct })}>acierto</Toggle>}</td>
+            <td className="gold">{pts(live, `r7:${g.item}`, r.pair_id) || ''}</td>
           </tr>
         );
       })}

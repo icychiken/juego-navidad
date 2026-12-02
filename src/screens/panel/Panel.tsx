@@ -67,7 +67,6 @@ function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
         const n = data.items.length;
         if (r === 4) return Math.min(n, Math.max(1, joined.length));
         if (r === 6) return 1;
-        if (r === 7) return Math.min(n, 1);
         return Math.min(n, roundCfg(r)?.maxItems ?? n);
       },
     };

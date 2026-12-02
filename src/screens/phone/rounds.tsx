@@ -329,27 +329,32 @@ function Q6({ ctx }: { ctx: Ctx }) {
 function Q7({ ctx }: { ctx: Ctx }) {
   const { g, item, status } = ctx;
   const score = Math.max(0, status?.score ?? 0);
-  const maxBet = Math.floor(score / 2);
+  const maxBet = Math.min(300, score);
   const [bet, setBet] = useState(0);
   const [v, setV] = useState('');
   const over = useTimeUp(g.timer_ends_at);
   const sentBet: number | undefined = status?.answer?.bet;
-  if (g.phase === 'reveal') return <Center big="🥁" text="¡Mirad la tele!" sub="Se revelan las respuestas" />;
+  const isYear = item?.kind === 'final_year';
+  useEffect(() => { setBet(0); setV(''); }, [g.item]);
+  if (g.phase === 'reveal') {
+    const pts = myPoints(ctx, `r7:${g.item}`);
+    return <Center big={pts > 0 ? '🎉' : pts < 0 ? '😬' : '🥁'} text={pts > 0 ? `+${pts} puntos` : pts < 0 ? `−${-pts} puntos` : '¡Mirad la tele!'} sub={`Pregunta ${g.item + 1} de la final`} />;
+  }
   if (g.step === 0) {
     return (
       <>
-        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">La gran final</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Final · pregunta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
         <div className="muted">Categoría</div>
         <h1>{item?.prompt?.category?.es}</h1>
         {item?.prompt?.category?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.category.en}</p>}
         <div className="card">
-          <p style={{ marginTop: 0 }}>¿Cuánto apostáis? Máximo la mitad de vuestros puntos: <b>{maxBet}</b>.</p>
+          <p style={{ marginTop: 0 }}>¿Cuánto apostáis? De 0 a <b>{maxBet}</b>.</p>
           <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>
           <input type="range" min={0} max={maxBet} step={10} value={bet} onChange={(e) => setBet(+e.target.value)}
-            style={{ width: '100%' }} aria-label="Apuesta" disabled={over} />
+            style={{ width: '100%' }} aria-label="Apuesta" disabled={over || maxBet === 0} />
           <div className="rowx" style={{ marginTop: '0.6em' }}>
             <button className="btn ghost small" onClick={() => setBet(0)} disabled={over}>Nada</button>
-            <button className="btn ghost small" onClick={() => setBet(maxBet)} disabled={over}>Todo lo posible</button>
+            <button className="btn ghost small" onClick={() => setBet(maxBet)} disabled={over}>Todo ({maxBet})</button>
           </div>
         </div>
         <button className="btn" disabled={over} onClick={() => send(ctx, { bet }, `Apuesta de ${bet} guardada ✓`)}>
@@ -364,7 +369,9 @@ function Q7({ ctx }: { ctx: Ctx }) {
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Apuesta: {sentBet ?? 0}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.question?.es}</h2>
       {item?.prompt?.question?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.question.en}</p>}
-      <input className="field" value={v} onChange={(e) => setV(e.target.value)} maxLength={60} disabled={over} aria-label="Respuesta final" autoFocus />
+      {isYear && <p className="gold" style={{ margin: 0 }}>Escribid el año. Gana quien más se acerque.</p>}
+      <input className="field" value={v} onChange={(e) => setV(e.target.value)} maxLength={isYear ? 4 : 60} disabled={over}
+        inputMode={isYear ? 'numeric' : 'text'} aria-label="Respuesta" autoFocus placeholder={isYear ? 'Año' : 'Respuesta'} />
       <button className="btn" disabled={over || !v.trim()}>{status?.answer?.text ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>
       {status?.answer?.text && <p className="muted" style={{ margin: 0 }}>Enviada: {status.answer.text}</p>}
     </form>

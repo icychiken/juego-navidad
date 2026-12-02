@@ -126,11 +126,35 @@ export function scoreRace(order: number[], entries: { pair_id: string; horse: nu
     .filter((e) => e.points !== 0);
 }
 
-/** R7: win or lose the bet. */
-export function scoreR7(entries: { pair_id: string; bet: number; correct: boolean }[]): ScoreEvent[] {
+/** R7 text question: win or lose the bet. */
+export function scoreR7(entries: { pair_id: string; bet: number; correct: boolean }[], idx = 0): ScoreEvent[] {
   return entries
     .filter((e) => e.bet > 0)
-    .map((e) => ({ pair_id: e.pair_id, round: 7, points: e.correct ? e.bet : -e.bet, reason: 'Final' }));
+    .map((e) => ({ pair_id: e.pair_id, round: 7, points: e.correct ? e.bet : -e.bet, reason: `Final ${idx + 1}` }));
+}
+
+/** First 3–4 digit number in a free-text answer ("hacia 1880" → 1880). */
+export function parseYear(s: string | undefined | null): number | null {
+  const m = (s ?? '').match(/\d{3,4}/);
+  return m ? Number(m[0]) : null;
+}
+
+/** R7 year question: exact ×2; otherwise the closest ×1, the second closest 0, the rest lose the bet. Ties share. */
+export function yearMultipliers(year: number, entries: { pair_id: string; text?: string }[]): Record<string, { distance: number; mult: number }> {
+  const ds = entries.map((e) => { const y = parseYear(e.text); return { id: e.pair_id, d: y === null ? Infinity : Math.abs(y - year) }; });
+  const distinct = [...new Set(ds.map((x) => x.d).filter(Number.isFinite))].sort((a, b) => a - b);
+  const [d1, d2] = distinct;
+  return Object.fromEntries(ds.map((x) => {
+    const mult = !Number.isFinite(x.d) ? -1 : x.d === d1 ? (d1 === 0 ? 2 : 1) : x.d === d2 ? 0 : -1;
+    return [x.id, { distance: x.d, mult }];
+  }));
+}
+
+export function scoreYear(year: number, entries: { pair_id: string; bet: number; text?: string }[], idx = 0): ScoreEvent[] {
+  const m = yearMultipliers(year, entries);
+  return entries
+    .map((e) => ({ pair_id: e.pair_id, round: 7, points: e.bet * (m[e.pair_id]?.mult ?? -1), reason: `Final ${idx + 1}` }))
+    .filter((e) => e.points !== 0);
 }
 
 /** Turrón dorado: doubles a pair's points in the round it was played (rounds 1–6). */

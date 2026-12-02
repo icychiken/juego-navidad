@@ -56,7 +56,8 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
     }
     case 'reveal': {
       if (R === 3 && g.step < ctx.boardSize(g.item)) return with_({ step: g.step + 1 });
-      if (R === 7 && g.step < ctx.pairIds.length) return with_({ step: g.step + 1 });
+      // Final: solo la última pregunta se destapa equipo a equipo.
+      if (R === 7 && g.item === ctx.itemsCount(7) - 1 && g.step < ctx.pairIds.length) return with_({ step: g.step + 1 });
       if (g.item + 1 < ctx.itemsCount(R)) return with_(startItem(R, g.item + 1, ctx));
       if (R === 7) return with_(enterRound(8));
       return with_({ phase: 'scores', step: 0, timer_stop: true });

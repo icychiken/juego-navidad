@@ -4,7 +4,7 @@ import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, Item, Pair } from '../../logic/types';
 import { roundCfg } from '../../config/rounds';
-import { r3Matched, r4Guesses, r7Correct } from '../../logic/derive';
+import { finalRows, r3Matched, r4Guesses } from '../../logic/derive';
 import { ranking } from '../../logic/scoring';
 import { useDrawChannel, paint } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
@@ -268,59 +268,70 @@ export function R5({ g, live, data }: P) {
 
 /* ---------- Ronda 7: final ---------- */
 export function R7({ g, live, data }: P) {
-  const item = itemOf(data, 0);
+  const item = itemOf(data, g.item);
   const cfg = roundCfg(7)!;
   const ps = players(live);
-  const before = useMemo(() => {
-    const t: Record<string, number> = {};
-    for (const p of ps) t[p.id] = live.scores.filter((s) => s.pair_id === p.id && s.round !== 7).reduce((a, s) => a + s.points, 0);
-    return ranking(ps, t);
-  }, [ps, live.scores]);
-  const revealOrder = [...before].reverse(); // de la última a la primera
+  const total = Math.min(data.items.length, cfg.maxItems ?? 99);
+  const last = g.item === total - 1;
+  const isYear = item?.kind === 'final_year';
   const cat = item?.prompt?.category;
   const q = item?.prompt?.question;
+  const rows = useMemo(() => finalRows(item, data.answers, ps.map((p) => p.id)), [item, data.answers, ps]);
+  const before = useMemo(() => {
+    const t: Record<string, number> = {};
+    for (const p of ps) t[p.id] = live.scores.filter((s) => s.pair_id === p.id && s.tag !== `r7:${g.item}`).reduce((a, s) => a + s.points, 0);
+    return ranking(ps, t);
+  }, [ps, live.scores, g.item]);
+
   if (g.phase === 'play') {
     return (
-      <div className="center fill" style={{ gap: '3vh' }}>
-        <div className="muted">Categoría · Category</div>
-        <h1 className="tv-title" style={{ fontSize: '3em' }}><Tri t={cat} /></h1>
+      <div className="center fill" style={{ gap: '2.5vh' }}>
+        <div className="muted">Pregunta {g.item + 1} de {total} · Categoría · Category</div>
+        <h1 className="tv-title" style={{ fontSize: g.step === 0 ? '3.4em' : '2em' }}><Tri t={cat} /></h1>
         {g.step === 0 ? (
           <>
-            <p style={{ fontSize: '1.2em' }}>Apostad hasta la mitad de vuestros puntos.</p>
-            <p className="sub">Bet up to half your points.</p>
+            <p style={{ fontSize: '1.2em', margin: 0 }}>Apostad de 0 a 300 puntos.</p>
+            <p className="sub" style={{ margin: 0 }}>Bet between 0 and 300 points.</p>
             <Timer g={g} total={cfg.seconds!} />
             <Answered n={live.answered} of={ps.length} label="han apostado" />
           </>
         ) : (
           <>
             <h2 className="tv-prompt" style={{ textAlign: 'center' }}><Tri t={q} /></h2>
+            {isYear && <p className="gold" style={{ margin: 0 }}>Gana quien más se acerque · Closest wins</p>}
             <Timer g={g} total={cfg.seconds2!} />
           </>
         )}
       </div>
     );
   }
+
   const sol = item?.solution?.display as { es: string; en?: string } | undefined;
+  const sorted = last
+    ? [...before].reverse().map((r) => rows.find((x) => x.pair_id === r.pair.id)!).filter(Boolean).slice(0, g.step)
+    : [...rows].sort((a, b) => (isYear ? (a.distance ?? 1e9) - (b.distance ?? 1e9) : Number(b.correct) - Number(a.correct)));
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '2vh' }}>
       <div style={{ textAlign: 'center' }}>
-        <h2 className="tv-prompt" style={{ margin: '0 auto', fontSize: '1.6em' }}><Tri t={q} /></h2>
-        {sol && <div className="display gold" style={{ fontSize: '2.4em', marginTop: '1vh' }}>{sol.es}{sol.en && <span className="sub" style={{ fontSize: '0.4em', marginLeft: '0.6em' }}>{sol.en}</span>}</div>}
+        <div className="muted" style={{ fontSize: '0.8em' }}>Pregunta {g.item + 1} de {total}{last ? ' · ¡la última!' : ''}</div>
+        <h2 className="tv-prompt" style={{ margin: '0.3em auto 0', fontSize: '1.5em' }}><Tri t={q} /></h2>
+        {sol && <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="display gold" style={{ fontSize: '2.6em', marginTop: '1vh' }}>{sol.es}{sol.en && sol.en !== sol.es && <span className="sub" style={{ fontSize: '0.4em', marginLeft: '0.6em' }}>{sol.en}</span>}</motion.div>}
       </div>
       <div className="scoreboard" style={{ gap: '0.8vh' }}>
-        {revealOrder.slice(0, g.step).map(({ pair }) => {
-          const a = data.answers.find((x) => x.pair_id === pair.id);
-          const ok = r7Correct(item, a);
-          const bet = a?.payload?.bet ?? 0;
+        {sorted.map((r, i) => {
+          const pair = byId(live, r.pair_id)!;
           return (
-            <motion.div key={pair.id} className="score-row" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
-              <span className="place">{ok ? '✓' : '✗'}</span>
+            <motion.div key={r.pair_id} className="score-row" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: last ? 0 : 0.4 + i * 0.25 }}>
+              <span className="place">{r.points > 0 ? '✓' : r.points < 0 ? '✗' : '='}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.8em', minWidth: 0 }}>
                 <PairTag pair={pair} />
-                <span>“{a?.payload?.text || '—'}”</span>
-                <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {bet}</span>
+                <span>“{r.text || '—'}”</span>
+                {isYear && r.distance !== null && <span className="muted" style={{ fontSize: '0.75em' }}>{r.distance === 0 ? '¡exacto!' : `a ${r.distance} ${r.distance === 1 ? 'año' : 'años'}`}</span>}
+                <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {r.bet}</span>
               </span>
-              <span className="pts" style={{ color: ok ? 'var(--gold)' : 'var(--cranberry)' }}>{ok ? '+' : '−'}{bet}</span>
+              <span className="pts" style={{ color: r.points > 0 ? 'var(--gold)' : r.points < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
+                {r.points > 0 ? `+${r.points}` : r.points < 0 ? `−${-r.points}` : '0'}
+              </span>
             </motion.div>
           );
         })}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { matches, normalize } from './text';
 import {
-  applyTurron, autoMatchR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, totals,
+  applyTurron, autoMatchR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, scoreYear, totals,
 } from './scoring';
 import { nextPatch, nextRound, type FlowCtx } from './flow';
 import type { Game } from './types';
@@ -88,6 +88,14 @@ describe('scoring', () => {
     expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 300], ['b', -200]]);
   });
 
+  it('R7 year: exact ×2, else closest ×1, second 0, rest −bet, blank loses', () => {
+    const e = (pair_id: string, text: string) => ({ pair_id, bet: 100, text });
+    expect(scoreYear(1882, [e('a', '1882'), e('b', 'hacia 1880'), e('c', '1890'), e('d', '')]).map((x) => [x.pair_id, x.points]))
+      .toEqual([['a', 200], ['c', -100], ['d', -100]]);
+    expect(scoreYear(1899, [e('a', '1900'), e('b', '1898'), e('c', '1905'), e('d', '1950')]).map((x) => [x.pair_id, x.points]))
+      .toEqual([['a', 100], ['b', 100], ['d', -100]]);
+  });
+
   it('turrón doubles only its round (1–6) and positive points', () => {
     const pairs = [{ id: 'a', turron_round: 2 }, { id: 'b', turron_round: null }];
     const evs = applyTurron([
@@ -146,6 +154,10 @@ describe('flow', () => {
     expect(nextPatch(g({ round: 7, phase: 'play' }), ctx)).toMatchObject({ step: 1, timer_seconds: 45 });
     expect(nextPatch(g({ round: 7, phase: 'reveal', step: 2 }), ctx)).toMatchObject({ step: 3 });
     expect(nextPatch(g({ round: 7, phase: 'reveal', step: 3 }), ctx)).toMatchObject({ round: 8 });
+    const six: FlowCtx = { ...ctx, itemsCount: (r) => (r === 7 ? 6 : 2) };
+    expect(nextPatch(g({ round: 7, phase: 'reveal', item: 0 }), six)).toMatchObject({ phase: 'play', item: 1, step: 0, timer_seconds: 30 });
+    expect(nextPatch(g({ round: 7, phase: 'reveal', item: 5, step: 1 }), six)).toMatchObject({ step: 2 });
+    expect(nextPatch(g({ round: 7, phase: 'reveal', item: 5, step: 3 }), six)).toMatchObject({ round: 8 });
     expect(nextPatch(g({ round: 8 }), ctx)).toBeNull();
   });
   it('rounds 6+ hide the scoreboard, podium shows it', () => {
