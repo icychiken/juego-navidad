@@ -6,6 +6,7 @@ const Phone = lazy(() => import('./screens/phone/Phone'));
 const Panel = lazy(() => import('./screens/panel/Panel'));
 const Survey = lazy(() => import('./screens/survey/Survey'));
 const RaceDemo = lazy(() => import('./screens/demo/RaceDemo'));
+const HorsePreview = lazy(() => import('./screens/demo/HorsePreview'));
 
 const route = () => location.hash.replace(/^#\/?/, '').split('?')[0];
 
@@ -18,7 +19,7 @@ export default function App() {
   }, []);
   return (
     <Suspense fallback={null}>
-      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : r === 'encuesta' ? <Survey /> : r === 'demo-carrera' ? <RaceDemo /> : <Home />}
+      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : r === 'encuesta' ? <Survey /> : r === 'demo-carrera' ? <RaceDemo /> : r === 'demo-caballos' ? <HorsePreview /> : <Home />}
     </Suspense>
   );
 }

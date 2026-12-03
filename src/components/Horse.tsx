@@ -1,33 +1,9 @@
+import { HEADS } from './heads';
 import type { Horse } from '../config/horses';
 
-/** The jockey's head: an emoji, or a drawn caganer / gingerbread face. */
+/** The jockey's head: a drawn Christmas character. */
 export function JockeyHead({ horse, size = 24 }: { horse: Horse; size?: number }) {
-  if (horse.head === 'emoji') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-        <text x="12" y="13" textAnchor="middle" dominantBaseline="central" fontSize="19">{horse.emoji}</text>
-      </svg>
-    );
-  }
-  if (horse.head === 'caganer') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="14" r="8" fill="#f1c27d" />
-        <path d="M4.5 11 Q6 3 15 3.5 Q20 4 21 9 Q14 8 4.5 11Z" fill="#c8323b" />
-        <circle cx="21" cy="9.5" r="1.6" fill="#c8323b" />
-        <circle cx="9.5" cy="14" r="1" fill="#2b1d14" /><circle cx="14.5" cy="14" r="1" fill="#2b1d14" />
-        <path d="M9 17.5 Q12 20 15 17.5" stroke="#2b1d14" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="9.5" fill="#b5651d" />
-      <circle cx="8.8" cy="10" r="1.3" fill="#fbf6ec" /><circle cx="15.2" cy="10" r="1.3" fill="#fbf6ec" />
-      <path d="M7.5 14 Q12 18.5 16.5 14" stroke="#fbf6ec" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      <circle cx="12" cy="5.2" r="0.9" fill="#e5484d" />
-    </svg>
-  );
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden dangerouslySetInnerHTML={{ __html: HEADS[horse.head] }} />;
 }
 
 /**
