@@ -12,7 +12,7 @@ export default function HorsePreview() {
   const [k, setK] = useState(still ? Number(still) : 0);
   useEffect(() => {
     if (still) return;
-    const id = setInterval(() => setK((x) => x + 1), 1000 / 30);
+    const id = setInterval(() => setK((x) => x + 1), 1000 / 60);
     return () => clearInterval(id);
   }, [still]);
   if (new URLSearchParams(location.hash.split('?')[1] ?? '').has('fotogramas')) {

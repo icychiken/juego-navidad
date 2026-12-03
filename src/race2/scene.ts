@@ -14,9 +14,15 @@ export interface RaceScene { update(f: SceneFrame): void; destroy(): void }
 
 const NOSE = NOSE_X / ART_W; // anchor so progress 1 = nose on the line
 const HOOF = GROUND / ART_H;
-/** Gallop poses shown per second at normal race speed (each stride has GALLOP_FRAMES poses). `?fps=` overrides it in the demo. */
-const GALLOP_FPS = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('fps')) || 30;
+/**
+ * Live, the stride has GALLOP_FRAMES (30) poses shown at 60 per second: 2 strides/s, close to a real
+ * racehorse. The slow-motion replay uses twice as many poses (60) so the legs stay smooth at 0.25×.
+ * `?fps=` overrides the live rate in the demo.
+ */
+const GALLOP_FPS = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('fps')) || 60;
 const STRIDES_PER_SEC = GALLOP_FPS / GALLOP_FRAMES;
+const POSES = GALLOP_FRAMES * 2; // textures per layer: even ones live, all of them in the replay
+const poseFrame = (p: number) => (p * GALLOP_FRAMES) / POSES; // pose index → art frame (fractional)
 /** Neutral coat the shared frames are drawn in; each horse tints it to its own colour. */
 const BASE_COAT = '#e3dbd2';
 const coatTint = (coat: string) => {
@@ -24,8 +30,8 @@ const coatTint = (coat: string) => {
   const ch = (sh: number) => Math.min(255, Math.round((((c >> sh) & 255) * 255) / ((b >> sh) & 255)));
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 };
-const CONTACTS = Array.from({ length: GALLOP_FRAMES }, (_, f) => hoofContacts(f / GALLOP_FRAMES));
-const MOTION = Array.from({ length: GALLOP_FRAMES }, (_, f) => ({ ...bodyMotion(f / GALLOP_FRAMES), jy: jockeyOffset(f / GALLOP_FRAMES) }));
+const CONTACTS = Array.from({ length: POSES }, (_, p) => hoofContacts(p / POSES));
+const MOTION = Array.from({ length: POSES }, (_, p) => ({ ...bodyMotion(p / POSES), jy: jockeyOffset(p / POSES) }));
 const RACE_METRES = 1200;
 const FONT = 'Atkinson Hyperlegible, Arial, sans-serif';
 const DISPLAY = 'Bagel Fat One, Arial Black, sans-serif';
@@ -64,10 +70,10 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   const texScale = Math.min(2, Math.max(0.8, (horseH * 1.45 * resolution) / ART_H));
   const raster = async (svg: string, crop?: Crop) => Texture.from(await rasterize(svg, texScale, crop));
   const TAIL_CROP: Crop = { x: -30, y: 50, w: 175, h: 190 }, MANE_CROP: Crop = { x: 196, y: 0, w: 124, h: 130 };
-  const tailFrames = await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT, 'tail'), TAIL_CROP)));
-  const maneFrames = await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT, 'mane'), MANE_CROP)));
-  const bodyFrames = await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT))));
-  const markFrames = opts.horses.some(hasMarkings) ? await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT, 'marks')))) : [];
+  const tailFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'tail'), TAIL_CROP)));
+  const maneFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'mane'), MANE_CROP)));
+  const bodyFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT))));
+  const markFrames = opts.horses.some(hasMarkings) ? await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'marks')))) : [];
   const riders = await Promise.all(opts.horses.map(async (h) => ({ saddle: await raster(riderSVG(h, 'saddle', h.n + 1)), jockey: await raster(riderSVG(h, 'jockey')) })));
   const allTextures = [...bodyFrames, ...markFrames, ...tailFrames, ...maneFrames, ...riders.flatMap((r) => [r.saddle, r.jockey])];
 
@@ -335,7 +341,8 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
       const sp = track.speed(i, t);
       if (moving && t > 0) hh.phase += sp * sdt * STRIDES_PER_SEC;
       else if (stage === 'countdown') hh.phase = i * 0.37 + Math.sin(clock * 2 + i) * 0.01;
-      const fr = Math.floor((((hh.phase % 1) + 1) % 1) * GALLOP_FRAMES) % GALLOP_FRAMES;
+      const cyc = ((hh.phase % 1) + 1) % 1;
+      const fr = stage === 'replay' ? Math.floor(cyc * POSES) % POSES : (Math.floor(cyc * GALLOP_FRAMES) % GALLOP_FRAMES) * 2;
       if (fr !== hh.lastFrame) {
         hh.lastFrame = fr;
         hh.body.texture = bodyFrames[fr];
