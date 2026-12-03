@@ -12,6 +12,7 @@ import { sfx } from '../../lib/sound';
 import { HorseFigure, JockeyHead } from '../../components/Horse';
 import { Confetti, PairTag } from '../../components/common';
 import { Timer } from './Tv';
+import { Race2 } from './race2';
 
 const COUNTDOWN = 3;
 const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
@@ -79,7 +80,33 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
   );
 }
 
-function Race({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
+const CLASSIC_KEY = 'jn-race-classic';
+/** Whether the TV shows the old SVG race. Toggle with the C key (or the demo button); remembered on this device. */
+export function useClassicRace(): [boolean, () => void] {
+  const read = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
+  const [classic, setClassic] = useState(read);
+  useEffect(() => {
+    const sync = () => setClassic(read());
+    const key = (e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') toggleClassicRace(); };
+    addEventListener('jn-race-classic', sync);
+    addEventListener('keydown', key);
+    return () => { removeEventListener('jn-race-classic', sync); removeEventListener('keydown', key); };
+  }, []);
+  return [classic, toggleClassicRace];
+}
+export function toggleClassicRace() {
+  try { localStorage.setItem(CLASSIC_KEY, localStorage.getItem(CLASSIC_KEY) === '1' ? '0' : '1'); } catch { /* private mode */ }
+  dispatchEvent(new Event('jn-race-classic'));
+}
+
+function Race(props: { g: Game; live: Live; entries: Entry[] }) {
+  const [classic] = useClassicRace();
+  const [failed, setFailed] = useState(false);
+  if (classic || failed) return <ClassicRace {...props} />;
+  return <Race2 {...props} onFail={() => setFailed(true)} />;
+}
+
+function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
   const race = g.race!;
   const track = useMemo(() => buildRace(race.order, race.seed), [race.order, race.seed]);
   const start = Date.parse(race.started_at);

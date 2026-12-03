@@ -1,0 +1,143 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import type { Live } from '../../lib/live';
+import type { Game, Pair } from '../../logic/types';
+import { HORSES } from '../../config/horses';
+import { buildRace } from '../../logic/race';
+import { pickSeed, raceEvents, type RaceEvent } from '../../logic/raceDrama';
+import { raceClock, type Stage } from '../../logic/raceTimeline';
+import type { raceEntries } from '../../logic/derive';
+import { serverNow } from '../../lib/clock';
+import { sfx } from '../../lib/sound';
+import { createRaceScene, type RaceScene } from '../../race2/scene';
+import { createRaceAudio } from '../../race2/audio';
+import { JockeyHead } from '../../components/Horse';
+import { Confetti, PairTag } from '../../components/common';
+
+type Entry = ReturnType<typeof raceEntries>[number];
+interface Ui { stage: Stage; countdown: number; standings: number[]; t: number }
+
+const CAPTIONS: Record<RaceEvent['kind'], (name: string) => [string, string]> = {
+  lead: (n) => [`¡${n} se pone en cabeza!`, 'New leader'],
+  final: () => ['¡Recta final!', 'Final stretch'],
+  finish: () => ['¡Foto finish!', 'Photo finish'],
+};
+
+/** The new race: a PixiJS scene plus DOM overlays that change a few times per second. */
+export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entries: Entry[]; onFail: () => void }) {
+  const race = g.race!;
+  const seed = useMemo(() => pickSeed(race.order, race.seed), [race.order, race.seed]);
+  const track = useMemo(() => buildRace(race.order, seed), [race.order, seed]);
+  const events = useMemo(() => raceEvents(race.order, seed), [race.order, seed]);
+  const start = Date.parse(race.started_at);
+  const host = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion() ?? false;
+  const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: race.order, t: 0 });
+  const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? live.pairs.find((p) => p.id === e.pair_id) : undefined; };
+  const badgeKey = HORSES.map((h) => teamOf(h.n)?.id ?? '').join(',');
+
+  useEffect(() => {
+    let scene: RaceScene | null = null, raf = 0, alive = true, last = performance.now(), lastUi = 0;
+    const audio = createRaceAudio();
+    const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
+    createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce })
+      .then((s) => {
+        if (!alive) { s.destroy(); return; }
+        scene = s;
+        const loop = (now: number) => {
+          const dt = Math.min(0.1, (now - last) / 1000); last = now;
+          const c = raceClock((serverNow() - start) / 1000);
+          const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
+          const standings = track.standings(c.t);
+          scene!.update({ t: c.t, dt, stage: c.stage, track, excite });
+          audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
+          if (now - lastUi > 100) { lastUi = now; setUi({ stage: c.stage, countdown: c.countdown, standings, t: c.t }); }
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      })
+      .catch((e) => { console.error('Carrera nueva no disponible, uso la clásica', e); if (alive) onFail(); });
+    return () => { alive = false; cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start, track, badgeKey, reduce]);
+
+  const done = ui.stage === 'done';
+  useEffect(() => { if (done) sfx.fanfare(); }, [done]);
+
+  const ev = ui.stage === 'live' ? [...events].reverse().find((e) => e.kind !== 'finish' && e.t <= ui.t && ui.t - e.t < 2) : undefined;
+  const caption = ui.stage === 'photo' ? CAPTIONS.finish('') : ev ? CAPTIONS[ev.kind](HORSES[ev.horse].name) : null;
+  const captionKey = ui.stage === 'photo' ? 'photo' : ev ? `${ev.kind}${ev.t}` : '';
+  const winner = HORSES[race.order[0]];
+  const order = done ? race.order : ui.standings;
+  const progress = Math.min(1, track.progress(ui.standings[0], ui.t));
+
+  return (
+    <div className="fill" style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', border: '3px solid var(--line)' }}>
+      <div ref={host} style={{ position: 'absolute', inset: 0 }} />
+
+      {/* Top bar: title, progress to the line, replay badge */}
+      <div style={{ position: 'absolute', top: '3%', left: '3%', right: '3%', display: 'flex', alignItems: 'center', gap: '1.2em', pointerEvents: 'none' }}>
+        <span className="display" style={{ fontSize: '1.2em', textShadow: '0 2px 0 #0008' }}>🏇 La gran carrera</span>
+        <div style={{ flex: 1, height: '0.7em', borderRadius: 99, background: '#0007', border: '2px solid #fbf6ec88', overflow: 'hidden' }}>
+          <div style={{ width: `${progress * 100}%`, height: '100%', background: 'linear-gradient(90deg, var(--gold), #fff3c4)', transition: 'width 0.1s linear' }} />
+        </div>
+        <span style={{ fontSize: '1.2em' }}>🏁</span>
+        {ui.stage === 'replay' && (
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}
+            style={{ background: 'var(--cranberry)', padding: '0.15em 0.6em', borderRadius: 8, fontWeight: 700 }}>● Repetición · Replay</motion.span>
+        )}
+      </div>
+
+      {/* Event captions */}
+      <AnimatePresence>
+        {caption && (
+          <motion.div key={captionKey} initial={{ y: -30, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, y: -20 }}
+            style={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', pointerEvents: 'none' }}>
+            <span className="display" style={{ display: 'inline-block', background: 'var(--snow)', color: 'var(--ink)', padding: '0.2em 0.8em', borderRadius: 16, fontSize: '1.9em', boxShadow: '0 0 0 5px var(--gold), 0 8px 0 #0006' }}>
+              {caption[0]} <span style={{ fontFamily: 'var(--body)', fontSize: '0.45em', opacity: 0.7 }}>{caption[1]}</span>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Live standings */}
+      <div style={{ position: 'absolute', left: '2%', right: '2%', bottom: '2.5%', display: 'flex', gap: '0.6%', pointerEvents: 'none' }}>
+        {order.map((hn, place) => {
+          const h = HORSES[hn];
+          const team = teamOf(hn);
+          return (
+            <motion.div key={hn} layout transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: place === 0 ? 'var(--gold)' : '#0e3a2cee', color: place === 0 ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.5em', border: `3px solid ${h.silk}`, fontSize: '0.78em' }}>
+              <b className="display" style={{ fontSize: '1.3em' }}>{place + 1}</b>
+              <JockeyHead horse={h} size={34} />
+              <span style={{ minWidth: 0, lineHeight: 1.1 }}>
+                <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</b>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', opacity: 0.85 }}>{team ? `${team.emoji} ${team.team_name}` : 'Sin equipo'}</span>
+              </span>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <AnimatePresence>
+        {ui.stage === 'countdown' && (
+          <motion.div key={ui.countdown} initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}
+            className="display" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: '12em', color: 'var(--gold)', textShadow: '0 6px 0 #0008', pointerEvents: 'none' }}>
+            {ui.countdown}
+          </motion.div>
+        )}
+        {done && (
+          <div key="winner" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
+            <motion.div initial={{ y: 60, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+              style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.8em' }}>🏆 Gana · Winner</div>
+              <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={72} /> {winner.name}</div>
+              {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      {done && <Confetti />}
+    </div>
+  );
+}

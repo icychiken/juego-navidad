@@ -3,22 +3,26 @@ import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, Pair } from '../../logic/types';
 import { Knit, Snow } from '../../components/common';
-import { R6 } from '../tv/race';
+import { R6, useClassicRace } from '../tv/race';
 
 /** Public preview of the race with made-up teams: no presenter PIN and no game data needed. */
 export default function RaceDemo() {
   const [k, setK] = useState(0);
+  const [classic, toggle] = useClassicRace();
   const { g, live, data } = useMemo(() => {
+    const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+    const skip = k === 0 ? Number(q.get('t') ?? 0) : 0; // ?t=50 starts the demo 50 s into the race
+    const fixed = k === 0 ? q.get('seed') : null;
     const pairs: Pair[] = ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Elfos Cansados'].map((n, i) => ({
       id: `demo${i}`, slot: i, members: n, team_name: n, emoji: ['🎅', '🦌', '🍪', '🔔', '⭐'][i], joined: true, turron_round: null, is_bot: true,
     }));
-    const order = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+    const order = fixed ? [2, 0, 5, 1, 4, 3] : [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
     const horses = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
-    const now = new Date().toISOString();
+    const now = new Date(Date.now() - (skip ? skip + 3 : 0) * 1000).toISOString();
     const game: Game = {
       id: 1, round: 6, phase: 'play', item: 0, step: 2, item_started_at: now, timer_ends_at: null, scoreboard_hidden: true,
       drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: false, updated_at: now,
-      race: { order, seed: Math.floor(Math.random() * 2 ** 31), started_at: now },
+      race: { order, seed: fixed ? Number(fixed) : Math.floor(Math.random() * 2 ** 31), started_at: now },
     };
     const answers = pairs.map((p, i) => ({ id: i, pair_id: p.id, round: 6, idx: 0, payload: { horse: horses[i], bet: 200 + i * 100 }, created_at: now, updated_at: now }));
     const live = { game, pairs, scores: [], counts: [], online: true, totals: {}, answered: 0, votes: 0, answersVersion: 0 } as Live;
@@ -37,6 +41,7 @@ export default function RaceDemo() {
         <span className="round-name">Demostración de la carrera</span>
         <span>Equipos inventados</span>
         <span className="spacer" />
+        <button className="btn ghost small" onClick={toggle}>{classic ? 'Ver carrera nueva' : 'Ver carrera clásica'}</button>
         <button className="btn ghost small" onClick={() => setK((x) => x + 1)}>Otra carrera</button>
       </footer>
       <Knit />

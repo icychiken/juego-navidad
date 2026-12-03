@@ -4,6 +4,10 @@ const KEY = 'jn-muted';
 export const isMuted = () => localStorage.getItem(KEY) === '1';
 export const setMuted = (m: boolean) => localStorage.setItem(KEY, m ? '1' : '0');
 
+export function audioCtx(): AudioContext | null {
+  return ac();
+}
+
 function ac(): AudioContext | null {
   if (isMuted()) return null;
   try {
