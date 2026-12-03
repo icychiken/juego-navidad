@@ -2,7 +2,7 @@ import { Application, ColorMatrixFilter, Container, Graphics, Sprite, Text, Text
 import type { Horse } from '../config/horses';
 import { FINISH_TIMES, type RaceTrack } from '../logic/race';
 import type { Stage } from '../logic/raceTimeline';
-import { ART_H, ART_W, GALLOP_FRAMES, horseSVG } from './horseArt';
+import { ART_H, ART_W, BODY_PIVOT, GALLOP_FRAMES, GROUND, NOSE_X, bodyMotion, hasMarkings, hoofContacts, horseBodySVG, jockeyOffset, riderSVG } from './horseArt';
 
 /**
  * The race drawn with PixiJS (WebGL). Purely imperative: React calls `update` every frame with the
@@ -12,9 +12,20 @@ import { ART_H, ART_W, GALLOP_FRAMES, horseSVG } from './horseArt';
 export interface SceneFrame { t: number; dt: number; stage: Stage; track: RaceTrack; excite: number }
 export interface RaceScene { update(f: SceneFrame): void; destroy(): void }
 
-const NOSE = 311 / ART_W; // anchor so progress 1 = nose on the line
-const HOOF = 216 / ART_H;
-const STRIDES_PER_SEC = 2.3;
+const NOSE = NOSE_X / ART_W; // anchor so progress 1 = nose on the line
+const HOOF = GROUND / ART_H;
+/** Gallop poses shown per second at normal race speed (each stride has GALLOP_FRAMES poses). `?fps=` overrides it in the demo. */
+const GALLOP_FPS = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('fps')) || 30;
+const STRIDES_PER_SEC = GALLOP_FPS / GALLOP_FRAMES;
+/** Neutral coat the shared frames are drawn in; each horse tints it to its own colour. */
+const BASE_COAT = '#e3dbd2';
+const coatTint = (coat: string) => {
+  const c = parseInt(coat.slice(1), 16), b = parseInt(BASE_COAT.slice(1), 16);
+  const ch = (sh: number) => Math.min(255, Math.round((((c >> sh) & 255) * 255) / ((b >> sh) & 255)));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+const CONTACTS = Array.from({ length: GALLOP_FRAMES }, (_, f) => hoofContacts(f / GALLOP_FRAMES));
+const MOTION = Array.from({ length: GALLOP_FRAMES }, (_, f) => ({ ...bodyMotion(f / GALLOP_FRAMES), jy: jockeyOffset(f / GALLOP_FRAMES) }));
 const RACE_METRES = 1200;
 const FONT = 'Atkinson Hyperlegible, Arial, sans-serif';
 const DISPLAY = 'Bagel Fat One, Arial Black, sans-serif';
@@ -42,15 +53,16 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   const L = W * 2.6;
   const r = rand(7);
 
-  // ---- textures for the horses (6 × 10 frames), sized for how big they appear on screen ----
+  // ---- textures, sized for how big the horses appear on screen ----
+  // One shared set of gallop frames in a neutral coat (tinted per horse), one set of white markings,
+  // and a saddle + jockey per horse that only move with the body.
   const horseH = H * 0.22;
-  const texScale = Math.min(2.2, Math.max(0.8, (horseH * 1.5 * resolution) / ART_H));
-  const frames: Texture[][] = [];
-  for (const h of opts.horses) {
-    const list: Texture[] = [];
-    for (let f = 0; f < GALLOP_FRAMES; f++) list.push(Texture.from(await rasterize(horseSVG(h, f, { number: h.n + 1 }), texScale)));
-    frames.push(list);
-  }
+  const texScale = Math.min(2, Math.max(0.8, (horseH * 1.45 * resolution) / ART_H));
+  const raster = async (svg: string) => Texture.from(await rasterize(svg, texScale));
+  const bodyFrames = await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT))));
+  const markFrames = opts.horses.some(hasMarkings) ? await Promise.all(Array.from({ length: GALLOP_FRAMES }, (_, f) => raster(horseBodySVG(f, BASE_COAT, 'marks')))) : [];
+  const riders = await Promise.all(opts.horses.map(async (h) => ({ saddle: await raster(riderSVG(h, 'saddle', h.n + 1)), jockey: await raster(riderSVG(h, 'jockey')) })));
+  const allTextures = [...bodyFrames, ...markFrames, ...riders.flatMap((r) => [r.saddle, r.jockey])];
 
   // ---- layout (screen fractions) ----
   const TRACK_TOP = H * 0.43, TRACK_BOT = H * 0.86;
@@ -184,32 +196,62 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     world.addChild(tx);
   }
 
-  // Dust puffs (pooled)
-  const dustLayer = new Container();
-  world.addChild(dustLayer);
-  const puff = new Graphics(); puff.circle(0, 0, 16).fill('#ffffff');
-  const puffTex = app.renderer.generateTexture(puff);
-  const pool: { s: Sprite; life: number; vx: number; vy: number; max: number }[] = [];
-  for (let i = 0; i < 320; i++) {
-    const s = new Sprite(puffTex); s.anchor.set(0.5); s.visible = false; s.tint = 0xe2c9a6;
-    dustLayer.addChild(s); pool.push({ s, life: 0, vx: 0, vy: 0, max: 1 });
-  }
-  let poolI = 0;
-  const emit = (x: number, y: number, k: number) => {
-    const p = pool[poolI++ % pool.length];
-    p.life = p.max = 0.45 + Math.random() * 0.4;
-    p.vx = -(20 + Math.random() * 60) * k; p.vy = -(10 + Math.random() * 30) * k;
-    p.s.position.set(x, y); p.s.visible = true; p.s.alpha = 0.55; p.s.scale.set(0.25 * k);
+  // Dust: many small grains kicked back from the hooves on the ground, plus a little haze.
+  const grain = new Graphics(); grain.circle(0, 0, 4).fill('#ffffff');
+  const grainTex = app.renderer.generateTexture(grain);
+  const DUST_COLORS = [0xf0e2c8, 0xe8d6b8, 0xdcc39c, 0xf6ecdb, 0x9c7650, 0xcfb08a];
+  type Grain = { s: Sprite; life: number; max: number; vx: number; vy: number; g: number; floor: number; haze: boolean; grow: number };
+  const makePool = (layer: Container, n: number) => Array.from({ length: n }, (): Grain => {
+    const sp = new Sprite(grainTex); sp.anchor.set(0.5); sp.visible = false; layer.addChild(sp);
+    return { s: sp, life: 0, max: 1, vx: 0, vy: 0, g: 0, floor: 0, haze: false, grow: 0 };
+  });
+  const emitGrain = (pool: Grain[], idx: { i: number }, x: number, y: number, k: number, power: number) => {
+    const p = pool[idx.i++ % pool.length];
+    const haze = Math.random() < 0.12;
+    p.haze = haze; p.floor = y + 2 * k;
+    p.s.position.set(x + (Math.random() - 0.5) * 6 * k, y - Math.random() * 3 * k);
+    p.s.tint = DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)];
+    p.s.visible = true;
+    if (haze) {
+      p.life = p.max = 0.6 + Math.random() * 0.5;
+      p.vx = -(20 + Math.random() * 50) * k; p.vy = -(8 + Math.random() * 18) * k; p.g = 0;
+      p.s.scale.set((0.55 + Math.random() * 0.4) * k); p.grow = 0.9 * k; p.s.alpha = 0.22;
+    } else {
+      p.life = p.max = 0.35 + Math.random() * 0.35;
+      p.vx = -(120 + Math.random() * 260) * k * power; p.vy = -(60 + Math.random() * 220) * k * power; p.g = 1400 * k;
+      p.s.scale.set((0.32 + Math.random() * 0.42) * k); p.grow = 0; p.s.alpha = 0.9;
+    }
+  };
+  const stepGrains = (pool: Grain[], dt: number) => {
+    for (const p of pool) {
+      if (!p.s.visible) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.s.visible = false; continue; }
+      p.vy += p.g * dt; p.vx *= 1 - dt * 1.5;
+      p.s.x += p.vx * dt; p.s.y += p.vy * dt;
+      if (!p.haze && p.s.y > p.floor) { p.s.y = p.floor; p.vy = 0; p.vx *= 0.5; }
+      const k = p.life / p.max;
+      p.s.alpha = (p.haze ? 0.22 : 0.9) * Math.min(1, k * 1.6);
+      if (p.grow) p.s.scale.set(p.s.scale.x + p.grow * dt);
+    }
   };
 
-  // Horses (far lanes drawn first)
+  // Horses (far lanes drawn first); each lane has its own dust layer just behind its horse.
   const horses = opts.horses.map((h, i) => {
+    const dust = new Container();
+    world.addChild(dust);
     const c = new Container();
-    const sprite = new Sprite(frames[i][0]);
-    sprite.anchor.set(NOSE, HOOF);
-    const k = (horseH / ART_H) * laneScale(i) / texScale;
-    sprite.scale.set(k);
-    c.addChild(sprite);
+    const k = (horseH / ART_H) * laneScale(i); // world px per art px
+    const sk = k / texScale;
+    const body = new Sprite(bodyFrames[0]);
+    body.anchor.set(NOSE, HOOF); body.scale.set(sk); body.tint = coatTint(h.coat);
+    c.addChild(body);
+    const marks = hasMarkings(h) && markFrames.length ? new Sprite(markFrames[0]) : null;
+    if (marks) { marks.anchor.set(NOSE, HOOF); marks.scale.set(sk); c.addChild(marks); }
+    // Saddle and jockey rotate about the body pivot like the torso does.
+    const pivotX = (BODY_PIVOT.x - NOSE_X) * k, pivotY = (BODY_PIVOT.y - GROUND) * k;
+    const mk = (t: Texture) => { const sp = new Sprite(t); sp.anchor.set(BODY_PIVOT.x / ART_W, BODY_PIVOT.y / ART_H); sp.scale.set(sk); c.addChild(sp); return sp; };
+    const saddle = mk(riders[i].saddle), jockey = mk(riders[i].jockey);
     const b = opts.badges[i];
     let badge: Container | null = null;
     if (b) {
@@ -221,12 +263,12 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
       bgp.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2).fill('#fbf6ec').stroke({ color: h.silk, width: H * 0.005 });
       bgp.poly([-H * 0.008, ph / 2 - 1, 0, ph / 2 + H * 0.01, H * 0.008, ph / 2 - 1]).fill('#fbf6ec');
       badge.addChild(bgp, tx);
-      badge.position.set(-ART_W * k * texScale * 0.42, -ART_H * k * texScale * 0.98);
+      badge.position.set(-ART_W * k * 0.42, -ART_H * k * 0.98);
       c.addChild(badge);
     }
     c.y = laneY(i);
     world.addChild(c);
-    return { c, sprite, phase: i * 0.37, badge, scale: laneScale(i) };
+    return { c, body, marks, saddle, jockey, pivotX, pivotY, k, phase: i * 0.37, badge, pool: makePool(dust, 480), idx: { i: 0 }, lastFrame: -1 };
   });
 
   // Near rail in front of the horses
@@ -274,26 +316,31 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     horses.forEach((hh, i) => {
       const sp = track.speed(i, t);
       if (moving && t > 0) hh.phase += sp * sdt * STRIDES_PER_SEC;
-      else if (stage === 'countdown') hh.phase = i * 0.37 + Math.sin(clock * 2 + i) * 0.02;
-      const fr = Math.floor(((hh.phase % 1) + 1) % 1 * GALLOP_FRAMES);
-      hh.sprite.texture = frames[i][fr];
+      else if (stage === 'countdown') hh.phase = i * 0.37 + Math.sin(clock * 2 + i) * 0.01;
+      const fr = Math.floor((((hh.phase % 1) + 1) % 1) * GALLOP_FRAMES) % GALLOP_FRAMES;
+      if (fr !== hh.lastFrame) {
+        hh.lastFrame = fr;
+        hh.body.texture = bodyFrames[fr];
+        if (hh.marks) hh.marks.texture = markFrames[fr];
+        const m = MOTION[fr];
+        const rot = (m.pitch * Math.PI) / 180;
+        hh.saddle.position.set(hh.pivotX, hh.pivotY + m.y * hh.k); hh.saddle.rotation = rot;
+        hh.jockey.position.set(hh.pivotX, hh.pivotY + (m.y + m.jy) * hh.k); hh.jockey.rotation = rot;
+      }
       hh.c.x = xs[i];
       if (hh.badge) hh.badge.scale.set(order[0] === i && live && t > 2 ? 1.12 : 1);
-      // Dust from the hooves
-      if (moving && t > 0.2 && sp > 0.2 && Math.random() < sdt * 26 * sp) {
-        const w = ART_W * hh.sprite.scale.x * texScale;
-        emit(xs[i] - w * (0.25 + Math.random() * 0.6), hh.c.y - 4, hh.scale);
+      // Dust kicked back from every hoof that is on the ground, strongest at push-off.
+      if (moving && t > 0.15 && sp > 0.2) {
+        for (const h of CONTACTS[fr]) {
+          if (!h.stance) continue;
+          const power = 0.6 + sp * 0.5 + (h.u > 0.7 ? 0.5 : 0);
+          let n = sdt * (h.u > 0.7 ? 340 : 150) * sp;
+          const wx = xs[i] + (h.x - NOSE_X) * hh.k, wy = hh.c.y + (h.y - GROUND) * hh.k;
+          while (n > 0) { if (n >= 1 || Math.random() < n) emitGrain(hh.pool, hh.idx, wx, wy, hh.k, power); n -= 1; }
+        }
       }
+      stepGrains(hh.pool, sdt);
     });
-    for (const p of pool) {
-      if (!p.s.visible) continue;
-      p.life -= sdt;
-      if (p.life <= 0) { p.s.visible = false; continue; }
-      const k = p.life / p.max;
-      p.s.x += p.vx * sdt; p.s.y += p.vy * sdt;
-      p.s.alpha = 0.55 * k;
-      p.s.scale.set(p.s.scale.x + sdt * 0.9);
-    }
 
     // Crowd jumps more as the finish nears
     const jump = opts.reduceMotion ? 0 : (H / 1080) * (2 + excite * 9);
@@ -314,7 +361,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   return {
     update,
     destroy() {
-      frames.flat().forEach((t) => t.destroy(true));
+      allTextures.forEach((t) => t.destroy(true));
       app.destroy(true, { children: true, texture: true });
     },
   };

@@ -49,7 +49,9 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
           const c = raceClock((serverNow() - start) / 1000);
           const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
           const standings = track.standings(c.t);
+          const u0 = performance.now();
           scene!.update({ t: c.t, dt, stage: c.stage, track, excite });
+          if (import.meta.env.DEV) { const w = window as unknown as { __upd?: number[] }; (w.__upd ??= []).push(performance.now() - u0); }
           audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
           if (now - lastUi > 100) { lastUi = now; setUi({ stage: c.stage, countdown: c.countdown, standings, t: c.t }); }
           raf = requestAnimationFrame(loop);
