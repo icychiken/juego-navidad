@@ -102,7 +102,7 @@ export function tailMarkup(s: number, color: string) {
 }
 
 /** Mane and forelock in neck-group coordinates (streams back in the wind, flutters with each stride). */
-export function maneMarkup(s: number, color: string) {
+export function maneMarkup(s: number, color: string, headTransform = '') {
   const base = `<path d="M214 82 C222 62 238 46 258 34 L262 39 C246 50 236 62 229 80 C225 86 219 86 214 82Z" fill="${shadeHex(color, -0.15)}"/>`;
-  return base + strokes(MANE, s, color, 14, 0.45, 10) + strokes(FORELOCK, s, color, 8, 0.4, 6);
+  return base + strokes(MANE, s, color, 14, 0.45, 10) + `<g transform="${headTransform}">${strokes(FORELOCK, s, color, 8, 0.4, 6)}</g>`;
 }
