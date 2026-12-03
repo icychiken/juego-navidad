@@ -1,5 +1,6 @@
 import type { Horse } from '../config/horses';
 import { HEADS } from '../components/heads';
+import { maneMarkup, tailMarkup } from './hair';
 
 /**
  * Side view of a galloping racehorse (facing right, 320×240), drawn as SVG so it can become textures.
@@ -191,7 +192,7 @@ function hoofPath(c: P, pastern: number, pose: LegPose) {
   return `M${p(0, -4)} L${p(0, 4)} L${p(8, 6)} L${p(7, -4)}Z`;
 }
 
-function legSVG(leg: LegDef, s: number, coat: string, mode: 'body' | 'marks', sock: boolean) {
+function legSVG(leg: LegDef, s: number, coat: string, mode: 'body' | 'marks', sock: boolean, key = 'h') {
   const pose = legPose(leg, s);
   const [a, b, c, d, e] = pose.pts;
   const pastern = angOf(d, e);
@@ -205,11 +206,14 @@ function legSVG(leg: LegDef, s: number, coat: string, mode: 'body' | 'marks', so
   }
   const parts: string[] = [];
   // Upper segment is mostly muscle blending into the body (shoulder/arm, or the big thigh).
-  parts.push(`<path d="${taper(a, b, fore ? 30 : 42, fore ? 20 : 24)}" fill="${col}"/>`);
-  parts.push(`<circle cx="${f(b.x)}" cy="${f(b.y)}" r="${fore ? 9 : 11}" fill="${col}"/>`);
+  const grad = `url(#${key}${leg.near ? 'b' : 'f'})`;
+  parts.push(`<circle cx="${f(a.x)}" cy="${f(a.y)}" r="${fore ? 15 : 21}" fill="${grad}"/>`);
+  parts.push(`<path d="${taper(a, b, fore ? 30 : 42, fore ? 20 : 24)}" fill="${grad}"/>`);
+  parts.push(`<circle cx="${f(b.x)}" cy="${f(b.y)}" r="${fore ? 9 : 11}" fill="${grad}"/>`);
   // Forearm / gaskin with tendon shadow on the back edge.
   parts.push(`<path d="${taper(b, c, fore ? 18 : 17, fore ? 11 : 10)}" fill="${col}"/>`);
   parts.push(`<path d="${taper(b, c, 4, 2)}" fill="${shadeCol}" opacity="0.35" transform="translate(${fore ? -4 : -3} 0)"/>`);
+  parts.push(`<path d="${taper(b, c, 4, 1.5)}" fill="${shade(coat, 0.5)}" opacity="${leg.near ? 0.3 : 0.15}" transform="translate(${fore ? 4 : 3} 0)"/>`);
   // Knee (carpus) or hock, with the point of the hock behind.
   parts.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${fore ? 6.2 : 6}" fill="${col}"/>`);
   if (!fore) {
@@ -219,6 +223,7 @@ function legSVG(leg: LegDef, s: number, coat: string, mode: 'body' | 'marks', so
   }
   // Cannon, fetlock, pastern, hoof.
   parts.push(`<path d="${taper(c, d, 10, 8.5)}" fill="${col}"/>`);
+  parts.push(`<path d="${taper(c, d, 2.5, 2)}" fill="${shadeCol}" opacity="0.3" transform="translate(-2.5 0)"/>`);
   parts.push(`<circle cx="${f(d.x)}" cy="${f(d.y)}" r="5" fill="${col}"/>`);
   parts.push(`<path d="${taper(d, e, 8, 7)}" fill="${col}"/>`);
   parts.push(`<path d="${hoofPath(e, pastern, pose)}" fill="${leg.near ? '#2a211b' : '#1c1612'}"/>`);
@@ -230,47 +235,104 @@ function legSVG(leg: LegDef, s: number, coat: string, mode: 'body' | 'marks', so
 const MARKED = new Set([1, 4]); // white socks on the near legs and a blaze
 const frameS = (frame: number) => (((frame % GALLOP_FRAMES) + GALLOP_FRAMES) % GALLOP_FRAMES) / GALLOP_FRAMES;
 
-/** Horse without rider. `coat` may be a neutral grey so the race can tint it per horse. */
-export function horseBodySVG(frame: number, coat: string, mode: 'body' | 'marks' = 'body', key = 'h'): string {
+const TORSO = 'M84 98 C80 82 96 74 118 76 C140 79 156 88 176 86 C196 84 206 76 218 80 C236 86 252 98 254 114 C256 128 246 140 230 143 C214 146 196 143 176 144 C150 146 128 146 112 140 C94 134 86 116 84 98 Z';
+const NECK = 'M212 84 C220 66 236 50 256 38 L274 40 C282 50 280 62 270 70 C262 80 256 96 252 112 C244 104 228 92 212 84Z';
+const HEAD = 'M258 34 C266 28 278 30 286 38 C294 48 304 58 310 66 C314 72 310 80 302 80 C292 80 282 74 272 70 C262 66 254 56 254 46 C254 40 255 37 258 34Z';
+
+/** Coat filters: fine hair grain along the body and soft blur for muscle shading. */
+function coatDefs(key: string, coat: string) {
+  const light = shade(coat, 0.22), dark = shade(coat, -0.35);
+  return `<defs>`
+    + `<linearGradient id="${key}b" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="152"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${coat}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`
+    + `<linearGradient id="${key}f" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="152"><stop offset="0" stop-color="${shade(coat, -0.15)}"/><stop offset="1" stop-color="${shade(coat, -0.45)}"/></linearGradient>`
+    + `<linearGradient id="${key}m" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>`
+    + `<filter id="${key}g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">`
+    + `<feTurbulence type="fractalNoise" baseFrequency="0.7 2.6" numOctaves="2" seed="4" result="n"/>`
+    + `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.9 0 0 0 -0.42" result="dk"/>`
+    + `<feComposite in="dk" in2="SourceAlpha" operator="in" result="dkc"/>`
+    + `<feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -0.7 0 0 0 0.26" result="lt"/>`
+    + `<feComposite in="lt" in2="SourceAlpha" operator="in" result="ltc"/>`
+    + `<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dkc"/><feMergeNode in="ltc"/></feMerge></filter>`
+    + `<filter id="${key}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>`
+    + `<filter id="${key}t" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>`
+    + `<clipPath id="${key}c"><path d="${TORSO}"/></clipPath>`
+    + `<clipPath id="${key}n"><path d="${NECK}"/><path d="${HEAD}"/></clipPath>`
+    + `</defs>`;
+}
+
+/** Muscle relief on the torso: shoulder, ribs, hindquarter, flank and girth, as soft light and shade. */
+function torsoRelief(key: string, coat: string) {
+  const L = shade(coat, 0.55), D = shade(coat, -0.6);
+  return `<g clip-path="url(#${key}c)">`
+    + `<g filter="url(#${key}s)">`
+    + `<ellipse cx="108" cy="96" rx="26" ry="22" fill="${L}" opacity="0.35"/>` // hindquarter
+    + `<ellipse cx="120" cy="84" rx="9" ry="6" fill="${L}" opacity="0.35"/>` // point of hip
+    + `<ellipse cx="224" cy="106" rx="16" ry="24" fill="${L}" opacity="0.32" transform="rotate(-25 224 106)"/>` // shoulder
+    + `<ellipse cx="172" cy="104" rx="30" ry="12" fill="${L}" opacity="0.14"/>` // ribs
+    + `<path d="M212 84 C220 100 226 116 228 136" stroke="${D}" stroke-width="7" fill="none" opacity="0.32"/>` // behind the shoulder
+    + `<ellipse cx="214" cy="140" rx="16" ry="8" fill="${D}" opacity="0.45"/>` // girth / elbow
+    + `<path d="M140 92 C132 108 128 124 130 140" stroke="${D}" stroke-width="8" fill="none" opacity="0.28"/>` // flank
+    + `<path d="M96 116 C104 126 112 134 124 142" stroke="${D}" stroke-width="7" fill="none" opacity="0.3"/>` // stifle line
+    + `<ellipse cx="170" cy="146" rx="60" ry="10" fill="${D}" opacity="0.4"/>` // belly
+    + `</g>`
+    + `<path d="M96 78 C120 74 150 86 176 85 C196 84 206 76 218 79" stroke="${L}" stroke-width="2.2" fill="none" opacity="0.55" filter="url(#${key}t)"/>` // rim light on the topline
+    + `<path d="M164 96 C170 110 172 124 170 138 M180 96 C186 110 188 124 186 138" stroke="${D}" stroke-width="1.4" fill="none" opacity="0.16" filter="url(#${key}t)"/>` // ribs
+    + `</g>`;
+}
+
+/** Neck and head detail: crest light, jugular groove, cheek, muzzle, eye and nostril. */
+function headRelief(key: string, coat: string) {
+  const L = shade(coat, 0.55), D = shade(coat, -0.6);
+  return `<g clip-path="url(#${key}n)"><g filter="url(#${key}s)">`
+    + `<path d="M218 80 C228 64 242 50 258 40" stroke="${L}" stroke-width="8" fill="none" opacity="0.35"/>` // crest
+    + `<path d="M266 72 C256 84 246 96 238 104" stroke="${D}" stroke-width="5" fill="none" opacity="0.35"/>` // jugular groove
+    + `<ellipse cx="270" cy="54" rx="10" ry="11" fill="${L}" opacity="0.38"/>` // cheek
+    + `<path d="M300 64 C306 70 310 76 306 80" stroke="${D}" stroke-width="9" fill="none" opacity="0.55"/>` // muzzle
+    + `</g>`
+    + `<path d="M262 46 C266 58 274 66 282 70" stroke="${D}" stroke-width="1.6" fill="none" opacity="0.4" filter="url(#${key}t)"/>` // jaw line
+    + `</g>`;
+}
+
+export type BodyLayer = 'body' | 'marks' | 'tail' | 'mane';
+
+/**
+ * One layer of the horse without rider at `frame`. `coat` (and `hair` for tail and mane) may be a
+ * neutral colour so the race can tint a shared set of frames per horse.
+ */
+export function horseBodySVG(frame: number, coat: string, mode: BodyLayer = 'body', key = 'h', hair = '#ffffff'): string {
   const s = frameS(frame);
   const { y: by, pitch } = bodyMotion(s);
-  const light = shade(coat, 0.22), dark = shade(coat, -0.35), mane = shade(coat, -0.6);
+  const dark = shade(coat, -0.35);
   const body = `translate(0 ${f(by)}) rotate(${f(pitch)} ${BODY_PIVOT.x} ${BODY_PIVOT.y})`;
   const neckA = 6 * Math.sin(2 * Math.PI * (s - 0.35)); // head nods down as the forelegs take the weight
-  const tailWave = Math.sin(2 * Math.PI * (s + 0.15));
-  const far = LEGS.filter((l) => !l.near).map((l) => legSVG(l, s, coat, mode, false)).join('');
-  const near = LEGS.filter((l) => l.near).map((l) => legSVG(l, s, coat, mode, true)).join('');
+  const neckT = `rotate(${f(neckA)} 232 98)`;
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${ART_W}" height="${ART_H}">`;
 
+  if (mode === 'tail') return `${open}<g transform="${body}">${tailMarkup(s, hair)}</g></svg>`;
+  if (mode === 'mane') return `${open}<g transform="${body}"><g transform="${neckT}">${maneMarkup(s, hair)}</g></g></svg>`;
+  const legs = (near: boolean) => LEGS.filter((l) => l.near === near).map((l) => legSVG(l, s, coat, mode, near, key)).join('');
+  const far = mode === 'body' ? `<g filter="url(#${key}g)">${legs(false)}</g>` : legs(false);
+  const near = mode === 'body' ? `<g filter="url(#${key}g)">${legs(true)}</g>` : legs(true);
   if (mode === 'marks') {
-    const blaze = `<g transform="${body}"><g transform="rotate(${f(neckA)} 232 98)"><path d="M280 38 C290 48 298 58 304 66 L300 68 C292 58 284 48 278 40Z" fill="#f6f1e8"/></g></g>`;
+    const blaze = `<g transform="${body}"><g transform="${neckT}"><path d="M280 38 C290 48 298 58 304 66 L300 68 C292 58 284 48 278 40Z" fill="#f6f1e8"/></g></g>`;
     return `${open}${blaze}${near}</svg>`;
   }
 
-  const tail = `<path d="M86 92 C66 ${f(96 + tailWave * 4)} 48 ${f(108 - tailWave * 8)} 30 ${f(126 + tailWave * 10)} C46 ${f(118 + tailWave * 6)} 62 112 80 104 Z" fill="${mane}"/>`
-    + `<path d="M84 96 C66 ${f(104 + tailWave * 3)} 52 ${f(114 - tailWave * 6)} 40 ${f(128 + tailWave * 8)}" stroke="${shade(coat, -0.45)}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  const torso = `<path d="M84 98 C80 82 96 74 118 76 C140 79 156 88 176 86 C196 84 206 76 218 80 C236 86 252 98 254 114 C256 128 246 140 230 143 C214 146 196 143 176 144 C150 146 128 146 112 140 C94 134 86 116 84 98 Z" fill="url(#${key}b)"/>`
-    + `<path d="M112 140 C128 146 150 146 176 144 C196 143 214 146 230 143 C222 150 196 151 176 150 C148 152 126 150 112 140Z" fill="${dark}" opacity="0.5"/>`
-    + `<ellipse cx="112" cy="104" rx="30" ry="28" fill="${light}" opacity="0.18"/>`
-    + `<path d="M226 96 C238 104 244 116 240 132" stroke="${dark}" stroke-width="2.5" fill="none" opacity="0.35"/>`
-    + `<path d="M150 118 C160 124 176 126 196 122" stroke="${dark}" stroke-width="1.5" fill="none" opacity="0.25"/>`;
-  const neck = `<g transform="rotate(${f(neckA)} 232 98)">`
-    + `<path d="M212 84 C220 66 236 50 256 38 L274 40 C282 50 280 62 270 70 C262 80 256 96 252 112 C244 104 228 92 212 84Z" fill="url(#${key}b)"/>`
-    + `<path d="M258 34 C266 28 278 30 286 38 C294 48 304 58 310 66 C314 72 310 80 302 80 C292 80 282 74 272 70 C262 66 254 56 254 46 C254 40 255 37 258 34Z" fill="${coat}"/>`
+  const torso = `<g filter="url(#${key}g)"><path d="${TORSO}" fill="url(#${key}b)"/></g>` + torsoRelief(key, coat);
+  const neck = `<g transform="${neckT}">`
+    + `<g filter="url(#${key}g)"><path d="${NECK}" fill="url(#${key}b)"/><path d="${HEAD}" fill="${coat}"/></g>`
+    + headRelief(key, coat)
     + `<path d="M296 62 C304 66 310 70 310 74" stroke="${dark}" stroke-width="2" fill="none"/>`
-    + `<ellipse cx="303" cy="72" rx="2.2" ry="1.6" fill="#1a120c"/>`
-    + `<circle cx="276" cy="44" r="3" fill="#1a120c"/><circle cx="277" cy="43" r="0.9" fill="#fff"/>`
-    + `<path d="M262 32 L262 16 L270 30Z" fill="${coat}"/><path d="M264 30 L264 20 L268 29Z" fill="${dark}"/>`
-    + `<path d="M214 82 C222 62 238 46 258 34 L262 40 C246 52 236 64 230 82 C226 88 220 88 214 82Z" fill="${mane}"/>`
-    + `<path d="M222 76 l-8 6 M232 62 l-9 4 M242 50 l-9 3 M252 42 l-8 1" stroke="${mane}" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="M300 70 C304 69 306 72 304 75 C302 76 300 74 300 70Z" fill="#1a120c"/>` // nostril
+    + `<ellipse cx="276" cy="44" rx="3.6" ry="2.8" fill="#1a120c"/><path d="M272 42 C275 39 279 40 281 43" stroke="${dark}" stroke-width="1.2" fill="none"/><circle cx="277.2" cy="43" r="0.9" fill="#fff"/>`
+    + `<path d="M262 32 L262 16 L270 30Z" fill="${coat}"/><path d="M264 30 L264 20 L268 29Z" fill="${shade(coat, -0.55)}"/>`
     + `<path d="M266 36 C272 46 284 60 298 66 M270 68 C276 60 284 52 290 46" stroke="#3a2416" stroke-width="2.2" fill="none"/>`
     + `</g>`;
 
-  return open
-    + `<defs><linearGradient id="${key}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.55" stop-color="${coat}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>`
+  return open + coatDefs(key, coat)
     + `<ellipse cx="170" cy="${GROUND + 5}" rx="${f(78 - by * 2)}" ry="7" fill="#000" opacity="0.22"/>`
     + far
-    + `<g transform="${body}">${tail}${torso}${neck}</g>`
+    + `<g transform="${body}">${torso}${neck}</g>`
     + near
     + `</svg>`;
 }
@@ -314,10 +376,12 @@ export function horseSVG(h: Horse, frame: number, opts: { number?: number } = {}
   const s = frameS(frame);
   const { y: by, pitch } = bodyMotion(s);
   const strip = (svg: string) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const tail = strip(horseBodySVG(frame, h.coat, 'tail', `c${h.n}`, h.mane));
   const body = strip(horseBodySVG(frame, h.coat, 'body', `c${h.n}`));
   const marks = hasMarkings(h) ? strip(horseBodySVG(frame, h.coat, 'marks')) : '';
+  const mane = strip(horseBodySVG(frame, h.coat, 'mane', `c${h.n}`, h.mane));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${ART_W}" height="${ART_H}">`
-    + body + marks
+    + tail + body + marks + mane
     + `<g transform="translate(0 ${f(by)}) rotate(${f(pitch)} ${BODY_PIVOT.x} ${BODY_PIVOT.y})">${saddleMarkup(h, opts.number)}<g transform="translate(0 ${f(jockeyOffset(s))})">${jockeyMarkup(h)}</g></g>`
     + `</svg>`;
 }
