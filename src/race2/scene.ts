@@ -251,7 +251,10 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     POSES, (p, k) => { const c = CONTACTS[p][k]; return [c.x, c.y, c.stance ? 1 : 0, c.u]; });
   // Quality: start with the most dust and step down while the frame rate cannot keep up.
   const dustUrl = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('polvo'));
-  let dustLevel = Number.isInteger(dustUrl) && dustUrl >= 0 && dustUrl < DUST_LEVELS.length ? dustUrl : 0;
+  const dustFixed = new URLSearchParams(location.hash.split('?')[1] ?? '').has('polvo') && Number.isInteger(dustUrl) && dustUrl >= 0 && dustUrl < DUST_LEVELS.length;
+  // Start in the middle; during the countdown (no dust yet, but the GPU still does all the work)
+  // climb towards the full 1000× while the computer keeps 60 fps, and drop whenever it cannot.
+  let dustLevel = dustFixed ? dustUrl : 2;
   const dustLayers: DustLayer[] = [];
   const geoms = dustGeometries();
 
@@ -371,14 +374,17 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     if (tinted && !app.stage.filters?.length) { cm.reset(); cm.sepia(true); cm.saturate(-0.25, true); app.stage.filters = [cm]; }
     if (!tinted && app.stage.filters?.length) app.stage.filters = [];
 
-    // Too slow for this computer? Step the dust down (checked every 12 frames, from the countdown on).
+    // Adapt the amount of dust to this computer (checked every 12 frames).
     perfN++; perfT += dt;
-    if (perfN >= 12) {
+    if (perfN >= 12 && !dustFixed) {
       const avg = perfT / perfN;
-      if (avg > 1 / 50 && dustLevel < DUST_LEVELS.length - 1) {
-        dustLevel = Math.min(DUST_LEVELS.length - 1, dustLevel + (avg > 0.05 ? 2 : 1));
+      let next = dustLevel;
+      if (avg > 1 / 50) next = Math.min(DUST_LEVELS.length - 1, dustLevel + (avg > 0.05 ? 2 : 1));
+      else if (stage === 'countdown' && avg < 1 / 57 && dustLevel > 0) next = dustLevel - 1;
+      if (next !== dustLevel) {
+        dustLevel = next;
         dustLayers.forEach((d) => d.setLevel(dustLevel));
-        console.info(`[carrera] polvo reducido a ${DUST_LEVELS[dustLevel] * 6} motas`);
+        console.info(`[carrera] polvo: ${DUST_LEVELS[dustLevel] * 6} motas`);
       }
       perfN = 0; perfT = 0;
     }
