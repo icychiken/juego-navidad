@@ -40,7 +40,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
     let scene: RaceScene | null = null, raf = 0, alive = true, last = performance.now(), lastUi = 0;
     const audio = createRaceAudio();
     const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
-    createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce })
+    createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
       .then((s) => {
         if (!alive) { s.destroy(); return; }
         scene = s;

@@ -7,6 +7,7 @@ const Panel = lazy(() => import('./screens/panel/Panel'));
 const Survey = lazy(() => import('./screens/survey/Survey'));
 const RaceDemo = lazy(() => import('./screens/demo/RaceDemo'));
 const HorsePreview = lazy(() => import('./screens/demo/HorsePreview'));
+const HairBake = lazy(() => import('./screens/demo/HairBake'));
 
 const route = () => location.hash.replace(/^#\/?/, '').split('?')[0];
 
@@ -19,7 +20,7 @@ export default function App() {
   }, []);
   return (
     <Suspense fallback={null}>
-      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : r === 'encuesta' ? <Survey /> : r === 'demo-carrera' ? <RaceDemo /> : r === 'demo-caballos' ? <HorsePreview /> : <Home />}
+      {r === 'tv' ? <Tv /> : r === 'jugar' ? <Phone /> : r === 'panel' ? <Panel /> : r === 'encuesta' ? <Survey /> : r === 'demo-carrera' ? <RaceDemo /> : r === 'demo-caballos' ? <HorsePreview /> : r === 'hornear-pelo' && import.meta.env.DEV ? <HairBake /> : <Home />}
     </Suspense>
   );
 }

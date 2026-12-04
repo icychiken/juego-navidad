@@ -267,8 +267,10 @@ const PROFILE: Record<Kind, { front: LimbAt[]; back: LimbAt[] }> = {
     back: [[1, 0.04, -11], [1, 0.16, -9.4], [1, 0.5, -6.8], [1, 0.88, -5.6], [2, 0, -6.2], [2, 0.18, -4.7], [2, 0.5, -4.3], [2, 0.85, -4.8], [3, 0, -5.9], [3, 0.5, -3.6], [3, 1, -4.4]],
   },
   hind: {
-    front: [[0, 0.82, 12], [0, 1, 10.5], [1, 0.3, 8.4], [1, 0.7, 6.6], [2, 0, 6.2], [2, 0.2, 5], [2, 0.5, 4.6], [2, 0.85, 4.8], [3, 0, 5.2], [3, 0.5, 3.9], [3, 1, 4.4]],
-    back: [[1, 0.1, -13], [1, 0.4, -9.6], [1, 0.78, -6.8], [2, 0, -7.6], [2, 0.07, -8.4], [2, 0.22, -5.2], [2, 0.5, -4.4], [2, 0.85, -4.8], [3, 0, -5.9], [3, 0.5, -3.6], [3, 1, -4.4]],
+    // stifle bulge in front, then the gaskin narrows to the hock; the cannon is thin and straight
+    front: [[0, 0.8, 11.5], [0, 1, 9.6], [1, 0.12, 9], [1, 0.42, 7.4], [1, 0.75, 5.4], [2, 0, 6], [2, 0.16, 4.7], [2, 0.5, 4.2], [2, 0.85, 4.7], [3, 0, 5.1], [3, 0.5, 3.8], [3, 1, 4.3]],
+    // muscular gaskin, thin Achilles tendon, clear point of hock behind
+    back: [[1, 0.22, -15.5], [1, 0.45, -11], [1, 0.7, -6.6], [1, 0.9, -5], [2, 0, -7.4], [2, 0.08, -5.4], [2, 0.25, -4.2], [2, 0.5, -4.2], [2, 0.85, -4.7], [3, 0, -5.8], [3, 0.5, -3.5], [3, 1, -4.3]],
   },
 };
 
@@ -284,12 +286,14 @@ const SKIN: SkinPt[] = [
   [B('thorax', 196, 84)], [B('thorax', 176, 86)],
   [B('thorax', 156, 86, 0.5), B('pelvis', 156, 86, 0.5)],
   [B('pelvis', 138, 80)], [B('pelvis', 118, 76)], [B('pelvis', 100, 77)], [B('pelvis', 88, 84)],
-  [B('pelvis', 83, 97)], [B('pelvis', 85, 112)],
-  // near hind leg: buttock → back of the gaskin … hoof … front of the cannon → stifle → flank
-  [B('pelvis', 90, 126, 0.5), Lb(NEAR_HIND, [1, 0, -14], 0.5)],
+  // near hind leg: point of buttock → hamstrings (pelvis blending into the thigh and gaskin) →
+  // gaskin … hoof … front of the cannon → stifle → flank fold
+  [B('pelvis', 82, 99.001)],
+  [B('pelvis', 83, 114, 0.7), Lb(NEAR_HIND, [1, 0, -24], 0.3)],
+  [B('pelvis', 87, 129, 0.35), Lb(NEAR_HIND, [1, 0.1, -19], 0.65)],
   ...limbRun(NEAR_HIND, PROFILE.hind.back),
   ...limbRun(NEAR_HIND, rev(PROFILE.hind.front)),
-  [B('pelvis', 126, 140, 0.5), Lb(NEAR_HIND, [0, 0.62, 14], 0.5)],
+  [B('pelvis', 122, 134, 0.45), Lb(NEAR_HIND, [0, 0.6, 13], 0.55)],
   [B('pelvis', 140, 146, 0.7), B('thorax', 140, 146, 0.3)],
   [B('thorax', 160, 148)], [B('thorax', 182, 147)], [B('thorax', 200, 146)],
   // near foreleg: girth → back of the forearm … hoof … front of the forearm → chest
@@ -307,6 +311,8 @@ const SKIN: SkinPt[] = [
   [B('head', 258, 33, 0.5), B('neck', 258, 33, 0.5)],
   [B('neck', 248, 40)], [B('neck', 236, 49)], [B('neck', 226, 59)], [B('neck', 218, 70)],
 ];
+
+const HAMSTRING = SKIN.findIndex((pt) => pt.length === 1 && 'bone' in pt[0][0] && pt[0][0].p.y === 99.001);
 
 function resolve(pt: SkinPt, bn: Bones, legs: LegPose[]): P {
   let x = 0, y = 0;
@@ -335,10 +341,21 @@ function limbOutline(pts: P[], kind: Kind, fromSeg = -1) {
   const back = PROFILE[kind].back.filter(keep).map((at) => limbPoint(pts, at));
   if (fromSeg < 0) {
     // Close the top well inside the body.
-    const top = kind === 'fore' ? [limbPoint(pts, [0, 0.55, 9]), limbPoint(pts, [0, 0.55, -9])] : [limbPoint(pts, [0, 0.45, 15]), limbPoint(pts, [0, 0.45, -15])];
-    return closedPath([top[0], ...front, ...rev(back), top[1]]);
+    if (kind === 'fore') return closedPath([limbPoint(pts, [0, 0.55, 9]), ...front, ...rev(back), limbPoint(pts, [0, 0.55, -9])]);
+    return closedPath([limbPoint(pts, [0, 0.4, 10]), ...front, ...rev(back), limbPoint(pts, [1, 0.1, -19]), limbPoint(pts, [1, 0, -21]), limbPoint(pts, [0, 0.45, -12])]);
   }
   return closedPath([...front, ...rev(back)]);
+}
+
+/** Far hind leg: hangs from the far side of the rump with its own hamstring line, like the near one. */
+function farHindOutline(pts: P[], pelvis: M) {
+  const front = PROFILE.hind.front.map((at) => limbPoint(pts, at));
+  const back = PROFILE.hind.back.map((at) => limbPoint(pts, at));
+  const A = ap(pelvis, { x: 85, y: 101 }), G = back[0];
+  const dx = G.x - A.x, dy = G.y - A.y, len = Math.hypot(dx, dy) || 1;
+  const out = { x: -dy / len, y: dx / len };
+  const ham = [1, 2].map((k) => { const t = k / 3, b = 0.1 * len * Math.sin(Math.PI * t); return { x: A.x + dx * t + out.x * b, y: A.y + dy * t + out.y * b }; });
+  return closedPath([ap(pelvis, { x: 112, y: 100 }), A, ...ham, ...back, ...rev(front), limbPoint(pts, [0, 0.4, 10])]);
 }
 
 function hoofPath(pose: LegPose) {
@@ -383,13 +400,11 @@ function relief(key: string, coat: string, bn: Bones, legs: LegPose[]) {
   const fdir = (a: P, b: P) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / l, y: -(b.x - a.x) / l }; };
   const fa = fdir(fore[1], fore[2]), ga = fdir(hind[1], hind[2]), ca = fdir(fore[2], fore[3]), ch = fdir(hind[2], hind[3]);
   return `<g clip-path="url(#${key}c)"><g filter="url(#${key}s)">`
-    + on(bn.pelvis, `<ellipse cx="108" cy="96" rx="26" ry="22" fill="${L}" opacity="0.35"/><ellipse cx="120" cy="84" rx="9" ry="6" fill="${L}" opacity="0.35"/><path d="M140 92 C132 108 128 124 130 140" stroke="${D}" stroke-width="8" fill="none" opacity="0.26"/>`)
+    + on(bn.pelvis, `<ellipse cx="106" cy="98" rx="16" ry="24" fill="${L}" opacity="0.22" transform="rotate(-30 106 98)"/><ellipse cx="120" cy="84" rx="9" ry="6" fill="${L}" opacity="0.35"/><path d="M140 92 C132 108 128 124 130 140" stroke="${D}" stroke-width="8" fill="none" opacity="0.26"/>`)
     + on(bn.thorax, `<ellipse cx="172" cy="104" rx="30" ry="12" fill="${L}" opacity="0.14"/><ellipse cx="170" cy="148" rx="58" ry="10" fill="${D}" opacity="0.4"/><ellipse cx="212" cy="142" rx="14" ry="7" fill="${D}" opacity="0.4"/>`)
     // shoulder and arm muscles follow the humerus; thigh and gaskin follow femur and tibia
     + `<ellipse cx="${f((fore[0].x + fore[1].x) / 2)}" cy="${f((fore[0].y + fore[1].y) / 2 - 6)}" rx="15" ry="22" fill="${L}" opacity="0.3" transform="rotate(${f(-angOf(fore[0], fore[1]))} ${f((fore[0].x + fore[1].x) / 2)} ${f((fore[0].y + fore[1].y) / 2)})"/>`
     + along(sh(fore[0], fa, -14), sh(fore[1], fa, -10), 7, D, 0.3)
-    + `<ellipse cx="${f((hind[0].x + hind[1].x) / 2)}" cy="${f((hind[0].y + hind[1].y) / 2)}" rx="13" ry="20" fill="${L}" opacity="0.22" transform="rotate(${f(-angOf(hind[0], hind[1]))} ${f((hind[0].x + hind[1].x) / 2)} ${f((hind[0].y + hind[1].y) / 2)})"/>`
-    + along(sh(hind[1], ga, 6), sh(hind[0], ga, 10), 6, D, 0.28)
     + `</g>`
     // leg light on the front edge, tendons in shadow behind
     + `<g filter="url(#${key}t)">` + along(sh(fore[1], fa, 5), sh(fore[2], fa, 3), 2.2, L, 0.35) + along(sh(fore[1], fa, -5), sh(fore[2], fa, -3.5), 2.2, D, 0.3)
@@ -399,6 +414,20 @@ function relief(key: string, coat: string, bn: Bones, legs: LegPose[]) {
     + on(bn.neck, `<g filter="url(#${key}s)"><path d="M218 80 C228 64 242 50 258 40" stroke="${L}" stroke-width="8" fill="none" opacity="0.35"/><path d="M266 72 C256 84 246 96 238 104" stroke="${D}" stroke-width="5" fill="none" opacity="0.35"/></g>`)
     + on(bn.head, `<g filter="url(#${key}s)"><ellipse cx="270" cy="54" rx="10" ry="11" fill="${L}" opacity="0.38"/><path d="M300 64 C306 70 310 76 306 80" stroke="${D}" stroke-width="9" fill="none" opacity="0.55"/></g><path d="M262 46 C266 58 274 66 282 70" stroke="${D}" stroke-width="1.6" fill="none" opacity="0.4" filter="url(#${key}t)"/>`)
     + `</g>`;
+}
+
+/** Regions of the drawing the tail and mane layers cover (art units). */
+export const TAIL_CROP = { x: -30, y: 50, w: 175, h: 190 };
+export const MANE_CROP = { x: 196, y: 0, w: 124, h: 130 };
+/** The dense hair is baked at this many pixels per art unit, for twice the gallop poses. */
+export const HAIR_SCALE = 2;
+export const HAIR_POSES = GALLOP_FRAMES * 2;
+
+/** Bone maps the hair hangs from at `frame`: tail, neck, and head relative to the neck (forelock). */
+export function hairTransforms(frame: number) {
+  const s = frameS(frame);
+  const bn = bones(s);
+  return { tail: bn.tail as number[], neck: bn.neck as number[], headRel: rot(-0.45 * neckAngle(s - 0.04), POLL.x, POLL.y) as number[] };
 }
 
 export type BodyLayer = 'body' | 'marks' | 'tail' | 'mane';
@@ -426,9 +455,20 @@ export function horseBodySVG(frame: number, coat: string, mode: BodyLayer = 'bod
   }
 
   const skinPts = SKIN.map((pt) => resolve(pt, bn, legs));
+  // Hamstrings: the skin from the point of buttock to the back of the gaskin is a gently convex
+  // line that stretches with the leg, so it never folds into a crease under the rump.
+  {
+    const A = skinPts[HAMSTRING], G = skinPts[HAMSTRING + 3];
+    const dx = G.x - A.x, dy = G.y - A.y, len = Math.hypot(dx, dy) || 1;
+    const out = { x: -dy / len, y: dx / len };
+    for (const k of [1, 2]) {
+      const t = k / 3, bulge = 0.1 * len * Math.sin(Math.PI * t);
+      skinPts[HAMSTRING + k] = { x: A.x + dx * t + out.x * bulge, y: A.y + dy * t + out.y * bulge };
+    }
+  }
   const skin = closedPath(skinPts);
   const dark = shade(coat, -0.35);
-  const farLegs = LEGS.map((l, i) => (l.near ? '' : `<path d="${limbOutline(legs[i].pts, l.kind)}" fill="url(#${key}f)"/>`)).join('');
+  const farLegs = LEGS.map((l, i) => (l.near ? '' : `<path d="${l.kind === 'hind' ? farHindOutline(legs[i].pts, bn.pelvis) : limbOutline(legs[i].pts, l.kind)}" fill="url(#${key}f)"/>`)).join('');
   const hooves = (near: boolean) => LEGS.map((l, i) => (l.near === near ? `<path d="${hoofPath(legs[i])}" fill="${near ? '#2a211b' : '#1c1612'}"/>` : '')).join('');
   const ears = `<g transform="${mx(bn.head)}"><path d="M261 33 L260 15 L270 30Z" fill="${coat}"/><path d="M263 30 L263 19 L267 29Z" fill="${shade(coat, -0.55)}"/></g>`;
   const face = `<g transform="${mx(bn.head)}">`

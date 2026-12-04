@@ -13,11 +13,13 @@ import { HorseFigure, JockeyHead } from '../../components/Horse';
 import { Confetti, PairTag } from '../../components/common';
 import { Timer } from './Tv';
 import { Race2 } from './race2';
+import { preloadRaceHair } from '../../race2/scene';
 
 const COUNTDOWN = 3;
 const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
 
 export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
+  useEffect(() => { preloadRaceHair(); }, []); // the race's hair images, downloaded while teams pick
   const entries = raceEntries(data.answers, live.scores);
   if (g.phase === 'reveal') return <Results g={g} live={live} entries={entries} />;
   if (g.phase === 'play' && g.step === 2 && g.race) return <Race g={g} live={live} entries={entries} />;
