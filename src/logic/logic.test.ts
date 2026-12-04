@@ -3,7 +3,7 @@ import { matches, normalize } from './text';
 import {
   applyTurron, autoMatchR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, scoreYear, totals,
 } from './scoring';
-import { nextPatch, nextRound, type FlowCtx } from './flow';
+import { nextLabel, nextPatch, nextRound, type FlowCtx } from './flow';
 import type { Game } from './types';
 
 const T0 = '2026-12-24T20:00:00.000Z';
@@ -158,7 +158,10 @@ describe('flow', () => {
     expect(nextPatch(g({ round: 7, phase: 'reveal', item: 0 }), six)).toMatchObject({ phase: 'play', item: 1, step: 0, timer_seconds: 30 });
     expect(nextPatch(g({ round: 7, phase: 'reveal', item: 5, step: 1 }), six)).toMatchObject({ step: 2 });
     expect(nextPatch(g({ round: 7, phase: 'reveal', item: 5, step: 3 }), six)).toMatchObject({ round: 8 });
-    expect(nextPatch(g({ round: 8 }), ctx)).toBeNull();
+    // Ceremony: 3rd, 2nd, winner, prizes, goodbye — then the game is over.
+    expect(nextPatch(g({ round: 8, step: 0 }), ctx)).toMatchObject({ step: 1 });
+    expect(nextLabel(g({ round: 8, step: 2 }), ctx)).toBe('¡Desvelar ganador!');
+    expect(nextPatch(g({ round: 8, step: 5 }), ctx)).toBeNull();
   });
   it('rounds 6+ hide the scoreboard, podium shows it', () => {
     expect(nextPatch(g({ round: 5, phase: 'scores' }), ctx)).toMatchObject({ round: 6, scoreboard_hidden: true, race_clear: true });

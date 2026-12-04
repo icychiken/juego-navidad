@@ -8,7 +8,8 @@ import { finalRows, r3Matched, r4Guesses } from '../../logic/derive';
 import { ranking } from '../../logic/scoring';
 import { useDrawChannel, paint } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
-import { PairTag, SHAPES, Tri } from '../../components/common';
+import { CountUp, PairTag, SHAPES, Tri } from '../../components/common';
+import { sfx } from '../../lib/sound';
 import { Answered, Timer } from './Tv';
 
 interface P { g: Game; live: Live; data: RoundData }
@@ -55,6 +56,18 @@ export function R1({ g, live, data }: P) {
   const right = data.answers
     .filter((a) => a.idx === g.item && a.payload?.choice === correct)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  // Reveal with suspense: the wrong options go out one by one, then the right one lights up.
+  const nOpts = item?.options?.length ?? 0;
+  const wrong = Array.from({ length: nOpts }, (_, i) => i).filter((i) => i !== correct);
+  const lightAt = 0.45 * wrong.length + 0.35;
+  useEffect(() => {
+    if (!reveal) return;
+    const ids = wrong.map((_, k) => setTimeout(() => sfx.tick(), 450 * k));
+    ids.push(setTimeout(() => sfx.correct(), lightAt * 1000));
+    return () => ids.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal, g.item]);
+  const pickers = (i: number) => data.answers.filter((a) => a.idx === g.item && a.payload?.choice === i).map((a) => byId(live, a.pair_id)).filter(Boolean) as Pair[];
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
       <Head g={g} item={item} total={total} right={!reveal && (
@@ -66,20 +79,27 @@ export function R1({ g, live, data }: P) {
       <div className="options">
         {(item?.options ?? []).map((o, i) => (
           <motion.div key={i} className={`option opt-${i}` + (reveal ? (i === correct ? ' correct' : ' dim') : '')}
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: reveal && i !== correct ? 0.3 : 1, y: 0 }} transition={{ delay: 0.15 * i }}>
+            initial={{ opacity: 0, y: 20 }}
+            animate={reveal ? (i === correct ? { opacity: 1, y: 0, scale: [1, 1.08, 1] } : { opacity: 0.3, y: 0 }) : { opacity: 1, y: 0 }}
+            transition={{ delay: reveal ? (i === correct ? lightAt : 0.45 * wrong.indexOf(i)) : 0.15 * i, duration: 0.45 }}>
             <span className="shape">{SHAPES[i]}</span>
-            <span>{o.es}{o.en && o.en !== o.es && <span className="en">{o.en}</span>}</span>
+            <span style={{ flex: 1 }}>{o.es}{o.en && o.en !== o.es && <span className="en">{o.en}</span>}</span>
+            {reveal && (
+              <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: lightAt + 0.5 }} className="pickers">
+                {pickers(i).map((p) => <span key={p.id} title={p.team_name ?? ''}>{p.emoji || '🎁'}</span>)}
+              </motion.span>
+            )}
           </motion.div>
         ))}
       </div>
       {reveal && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: lightAt + 0.6 }}
           style={{ marginTop: '3vh', display: 'flex', gap: '0.7em', flexWrap: 'wrap', alignItems: 'center' }}>
           {right.length === 0 && <span className="muted">Nadie ha acertado. Nobody got it!</span>}
           {right.map((a, i) => {
             const p = byId(live, a.pair_id);
             return p && (
-              <motion.span key={a.id} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 + i * 0.15 }}>
+              <motion.span key={a.id} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: lightAt + 0.8 + i * 0.15 }}>
                 <PairTag pair={p} /> <b className="gold">+{pointsFor(live, `r1:${g.item}`, p.id) || ''}</b>
               </motion.span>
             );
@@ -134,6 +154,8 @@ export function R3({ g, live, data }: P) {
   const reveal = g.phase === 'reveal';
   // Destapa de la menos votada a la más votada.
   const opened = (rank: number) => reveal && order.length - 1 - rank < g.step;
+  // Each slot opens with a chime, brighter the higher it is on the board.
+  useEffect(() => { if (reveal && g.step > 0) sfx.ding(Math.max(0, order.length - g.step)); }, [reveal, g.step, order.length]);
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
       <Head g={g} item={item} total={total} right={!reveal && (
@@ -148,12 +170,12 @@ export function R3({ g, live, data }: P) {
             const open = opened(rank);
             const hits = Object.entries(matched).filter(([, slots]) => slots.includes(i)).map(([pid]) => byId(live, pid)).filter(Boolean) as Pair[];
             return (
-              <motion.div key={i} className={'slot' + (open ? ' open' : '')}
-                animate={{ rotateX: open ? 0 : 0, scale: open ? [1, 1.04, 1] : 1 }} transition={{ duration: 0.4 }}>
+              <motion.div key={`${i}${open ? 'o' : 'c'}`} className={'slot' + (open ? ' open' : '')} style={{ transformPerspective: 900 }}
+                initial={open ? { rotateX: -100, opacity: 0.4 } : false} animate={{ rotateX: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 13 }}>
                 <span className="n">{rank + 1}</span>
                 <span className="txt">{open ? <>{s.text.es}{s.text.en && <span className="sub" style={{ marginLeft: '0.6em', fontSize: '0.75em' }}>{s.text.en}</span>}</> : ''}</span>
                 {open && <span className="hits">{hits.map((p) => <span key={p.id} title={p.team_name ?? ''} style={{ fontSize: '1.1em' }}>{p.emoji || '🎁'}</span>)}</span>}
-                <span className="cnt">{open ? s.count : ''}</span>
+                <span className="cnt">{open ? <CountUp value={s.count} ms={600} /> : ''}</span>
               </motion.div>
             );
           })}

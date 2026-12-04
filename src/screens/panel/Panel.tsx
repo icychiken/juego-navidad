@@ -175,7 +175,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
       </section>
       <section className="card">
         {g.round === 0 ? <LobbyHelp live={live} hostPairs={hostPairs} /> :
-          g.round === 8 ? <p>Fin del juego. ¡Feliz Navidad!</p> :
+          g.round === 8 ? <p>{g.step < 5 ? 'Ceremonia final: pulsad el botón para desvelar cada puesto. Dejad unos segundos de redoble antes de cada uno.' : 'Fin del juego. ¡Feliz Navidad!'}</p> :
             <RoundHelper g={g} live={live} data={data} pin={pin} ctx={ctx} />}
       </section>
     </div>

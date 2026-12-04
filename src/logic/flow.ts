@@ -11,6 +11,8 @@ export interface FlowCtx {
 }
 
 const LAST = 7;
+/** Steps of the final ceremony after the first screen: 3rd, 2nd, winner, prizes, goodbye. */
+export const CEREMONY_STEPS = 5;
 
 export function nextRound(after: number, skipped: number[]): number {
   for (let r = after + 1; r <= LAST; r++) if (!skipped.includes(r) ) return r;
@@ -41,7 +43,8 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
   const with_ = (p: Patch): Patch => ({ expect, ...p });
   const R = g.round;
 
-  if (R === 8) return null;
+  // Podium ceremony: the presenters reveal it step by step (see Ceremony).
+  if (R === 8) return g.step < CEREMONY_STEPS ? with_({ step: g.step + 1 }) : null;
   if (R === 0) return with_(enterRound(nextRound(0, g.skipped)));
 
   switch (g.phase) {
@@ -71,6 +74,7 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
 export function nextLabel(g: Game, ctx: FlowCtx): string {
   const p = nextPatch(g, ctx);
   if (!p) return 'Fin del juego';
+  if (g.round === 8) return ['Desvelar 3.er puesto', 'Desvelar 2.º puesto', '¡Desvelar ganador!', 'Premios especiales', 'Despedida'][g.step] ?? 'Siguiente';
   if (p.round !== undefined && p.round !== g.round) return p.round === 8 ? 'Ir al podio' : `Empezar ronda ${p.round}`;
   if (p.phase === 'play' && g.phase === 'intro') return 'Empezar';
   if (p.phase === 'play') return `Siguiente (${(p.item ?? 0) + 1}/${ctx.itemsCount(g.round)})`;

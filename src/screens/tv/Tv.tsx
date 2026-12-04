@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
@@ -6,12 +6,12 @@ import { getPin, useRoundData, type RoundData } from '../../lib/hostData';
 import { useCountdown } from '../../lib/clock';
 import { isMuted, setMuted, sfx } from '../../lib/sound';
 import { roundCfg } from '../../config/rounds';
-import { ranking } from '../../logic/scoring';
 import type { Game, Pair } from '../../logic/types';
-import { Confetti, Curtain, Knit, PairTag, Scoreboard, Snow, TimerRing, Tri } from '../../components/common';
+import { Curtain, Knit, PairTag, Snow, TimerRing, Tri } from '../../components/common';
 import { PinGate } from '../../components/PinGate';
 import { R1, R2, R3, R4, R5, R7 } from './rounds';
 import { R6 } from './race';
+import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
 
 export const joinUrl = () => `${location.origin}${location.pathname}#/jugar`;
 
@@ -22,6 +22,7 @@ export default function Tv() {
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [muted, setM] = useState(isMuted());
   useTvSounds(g);
+  useThinkingMusic(g);
 
   if (!pin) return <PinGate title="Pantalla de la TV" onOk={setPinS} />;
   if (!g) return <div className="tv center"><Snow /><p className="display" style={{ fontSize: '2em' }}>Conectando…</p></div>;
@@ -62,7 +63,7 @@ export default function Tv() {
 
 function Stage({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
   if (g.round === 0) return <Lobby g={g} live={live} />;
-  if (g.round === 8) return <Podium live={live} />;
+  if (g.round === 8) return <Ceremony g={g} live={live} />;
   if (g.phase === 'intro') return <RoundIntro g={g} live={live} />;
   if (g.phase === 'scores') return <Scores g={g} live={live} />;
   const props = { g, live, data };
@@ -84,15 +85,15 @@ function useTvSounds(g: Game | null) {
   useEffect(() => {
     const p = prev.current; prev.current = g;
     if (!g || !p) return;
-    if (g.round !== p.round) { g.round === 8 ? sfx.fanfare() : sfx.whoosh(); return; }
+    if (g.round !== p.round) { if (g.round !== 8) sfx.whoosh(); return; }
     if (g.phase !== p.phase) {
       if (g.phase === 'reveal') sfx.bell();
       if (g.phase === 'play') sfx.pop();
-      if (g.phase === 'scores') sfx.drumroll(1.2);
+      if (g.phase === 'scores') sfx.drumroll(1.4);
       return;
     }
     if (g.lobby_stage !== p.lobby_stage && g.lobby_stage === 'draw') sfx.drumroll(1.4);
-    if (g.step !== p.step && g.phase === 'reveal') sfx.pop();
+    if (g.step !== p.step && g.phase === 'reveal' && g.round !== 3) sfx.pop();
     if (g.item !== p.item) sfx.pop();
   }, [g]);
 }
@@ -232,7 +233,6 @@ function RoundIntro({ g, live }: { g: Game; live: Live }) {
 
 /* ---------------- Marcador ---------------- */
 function Scores({ g, live }: { g: Game; live: Live }) {
-  const players = live.pairs.filter((p) => p.joined || live.totals[p.id]);
   if (g.scoreboard_hidden) {
     return (
       <div className="center fill" style={{ gap: '2vh' }}>
@@ -243,71 +243,6 @@ function Scores({ g, live }: { g: Game; live: Live }) {
       </div>
     );
   }
-  return (
-    <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
-      <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Marcador</h1>
-      <Scoreboard pairs={players} totals={live.totals} compact={players.length > 6} />
-    </div>
-  );
+  return <ScoresReveal g={g} live={live} />;
 }
 
-/* ---------------- Podio ---------------- */
-function Podium({ live }: { live: Live }) {
-  const players = live.pairs.filter((p) => p.joined || live.totals[p.id]);
-  const rows = ranking(players, live.totals);
-  const [stage, setStage] = useState(0); // 0..3: reveal 3rd, 2nd, 1st
-  useEffect(() => {
-    const ids = [setTimeout(() => setStage(1), 1500), setTimeout(() => setStage(2), 4000), setTimeout(() => { sfx.drumroll(2); }, 5200), setTimeout(() => { setStage(3); sfx.fanfare(); }, 7400)];
-    return () => ids.forEach(clearTimeout);
-  }, []);
-  const stats = useMemo(() => {
-    const turron = new Map<string, number>();
-    let best: { pair: string; round: number; pts: number } | null = null;
-    const byRound = new Map<string, number>();
-    for (const e of live.scores) {
-      if (e.reason?.includes('turrón')) turron.set(e.pair_id, (turron.get(e.pair_id) ?? 0) + e.points / 2);
-      const k = `${e.pair_id}|${e.round}`;
-      byRound.set(k, (byRound.get(k) ?? 0) + e.points);
-    }
-    for (const [k, pts] of byRound) {
-      const [pair, round] = k.split('|');
-      if (!best || pts > best.pts) best = { pair, round: +round, pts };
-    }
-    const tBest = [...turron.entries()].sort((a, b) => b[1] - a[1])[0];
-    return { tBest, best };
-  }, [live.scores]);
-  const byId = (id: string) => live.pairs.find((p) => p.id === id);
-  const order = [rows[1], rows[0], rows[2]];
-  const heights = ['22vh', '32vh', '15vh'];
-  const revealAt = [2, 3, 1];
-  return (
-    <div className="center fill">
-      {stage >= 3 && <Confetti />}
-      <h1 className="tv-title" style={{ fontSize: '2.8em' }}>¡Y los ganadores son…!</h1>
-      <div className="podium">
-        {order.map((r, i) => r && (
-          <div key={r.pair.id} className={'step' + (i === 1 ? ' first' : '')}>
-            <AnimatePresence>
-              {stage >= revealAt[i] && (
-                <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} style={{ marginBottom: '1vh' }}>
-                  <div style={{ fontSize: i === 1 ? '3em' : '2em' }}>{r.pair.emoji || '🎁'}</div>
-                  <div className="display" style={{ fontSize: '1.1em' }}>{r.pair.team_name || r.pair.members}</div>
-                  <div className="muted" style={{ fontSize: '0.7em' }}>{r.pair.members}</div>
-                  <div className="display gold">{r.total} pts</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <motion.div className="block" initial={{ height: 0 }} animate={{ height: heights[i] }} transition={{ duration: 1 }}>{[2, 1, 3][i]}</motion.div>
-          </div>
-        ))}
-      </div>
-      {stage >= 3 && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }}
-          style={{ display: 'flex', gap: '3vw', marginTop: '3vh', fontSize: '0.8em' }} className="muted">
-          {stats.tBest && byId(stats.tBest[0]) && <span>🍯 Mejor turrón: <b className="gold">{byId(stats.tBest[0])!.team_name || byId(stats.tBest[0])!.members}</b> (+{stats.tBest[1]})</span>}
-          {stats.best && byId(stats.best.pair) && <span>🚀 Mejor ronda: <b className="gold">{byId(stats.best.pair)!.team_name || byId(stats.best.pair)!.members}</b>, {stats.best.pts} pts en la ronda {stats.best.round}</span>}
-        </motion.div>
-      )}
-    </div>
-  );
-}
