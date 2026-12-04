@@ -113,7 +113,7 @@ export function Answered({ n, of, label = 'han respondido' }: { n: number; of: n
 }
 
 /* ---------------- Bienvenida ---------------- */
-function Lobby({ g, live }: { g: Game; live: Live }) {
+export function Lobby({ g, live }: { g: Game; live: Live }) {
   const [qr, setQr] = useState('');
   useEffect(() => {
     QRCode.toDataURL(joinUrl(), { margin: 0, width: 600, color: { dark: '#0e3a2c', light: '#fbf6ec' } }).then(setQr);
@@ -202,7 +202,7 @@ function Draw({ pairs }: { pairs: Pair[] }) {
 }
 
 /* ---------------- Tarjeta de ronda ---------------- */
-function RoundIntro({ g, live }: { g: Game; live: Live }) {
+export function RoundIntro({ g, live }: { g: Game; live: Live }) {
   const cfg = roundCfg(g.round)!;
   const turrons = live.pairs.filter((p) => p.turron_round === g.round);
   const lead = g.round === 4 ? 'ca' : 'es';

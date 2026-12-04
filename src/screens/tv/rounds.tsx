@@ -6,7 +6,7 @@ import type { Game, Item, Pair } from '../../logic/types';
 import { roundCfg } from '../../config/rounds';
 import { finalRows, r3Matched, r4Guesses } from '../../logic/derive';
 import { ranking } from '../../logic/scoring';
-import { useDrawChannel, paint } from '../../lib/draw';
+import { useDrawChannel, paint, type Stroke } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
 import { CountUp, PairTag, SHAPES, Tri } from '../../components/common';
 import { sfx } from '../../lib/sound';
@@ -188,11 +188,12 @@ export function R3({ g, live, data }: P) {
 }
 
 /* ---------- Ronda 4: Dibuixa-ho! ---------- */
-export function R4({ g, live, data }: P) {
+export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] }) {
   const item = itemOf(data, g.item);
   const cfg = roundCfg(4)!;
   const drawer = g.drawer_pair ? byId(live, g.drawer_pair) : undefined;
-  const { strokes } = useDrawChannel(`${g.item}`, 'viewer');
+  const channel = useDrawChannel(`${g.item}`, 'viewer');
+  const strokes = demoStrokes ?? channel.strokes;
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = cv.current; if (!c) return;
