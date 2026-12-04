@@ -40,24 +40,24 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
     let scene: RaceScene | null = null, raf = 0, alive = true, last = performance.now(), lastUi = 0;
     const audio = createRaceAudio();
     const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
+    // The clock, captions and sound run from the first frame, even while the scene is still loading.
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const c = raceClock((serverNow() - start) / 1000);
+      const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
+      const standings = track.standings(c.t);
+      if (scene) {
+        const u0 = performance.now();
+        scene.update({ t: c.t, dt, stage: c.stage, track, excite });
+        if (import.meta.env.DEV) { const w = window as unknown as { __upd?: number[] }; (w.__upd ??= []).push(performance.now() - u0); }
+      }
+      audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
+      if (now - lastUi > 100) { lastUi = now; setUi({ stage: c.stage, countdown: c.countdown, standings, t: c.t }); }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
     createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
-      .then((s) => {
-        if (!alive) { s.destroy(); return; }
-        scene = s;
-        const loop = (now: number) => {
-          const dt = Math.min(0.1, (now - last) / 1000); last = now;
-          const c = raceClock((serverNow() - start) / 1000);
-          const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
-          const standings = track.standings(c.t);
-          const u0 = performance.now();
-          scene!.update({ t: c.t, dt, stage: c.stage, track, excite });
-          if (import.meta.env.DEV) { const w = window as unknown as { __upd?: number[] }; (w.__upd ??= []).push(performance.now() - u0); }
-          audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
-          if (now - lastUi > 100) { lastUi = now; setUi({ stage: c.stage, countdown: c.countdown, standings, t: c.t }); }
-          raf = requestAnimationFrame(loop);
-        };
-        raf = requestAnimationFrame(loop);
-      })
+      .then((s) => { if (!alive) s.destroy(); else scene = s; })
       .catch((e) => { console.error('Carrera nueva no disponible, uso la clásica', e); if (alive) onFail(); });
     return () => { alive = false; cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

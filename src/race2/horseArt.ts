@@ -115,8 +115,9 @@ export const LEGS: LegDef[] = [
 ];
 const STANCE: Record<Kind, number> = { hind: 0.26, fore: 0.25 };
 
-const FORE = { pivot: { x: 234, y: 108 }, len: [32, 44, 30, 13], touch: 36, lift: -32 };
-const HIND = { pivot: { x: 104, y: 96 }, len: [40, 46, 34, 13], touch: 30, lift: -42 };
+// Stance sweep (touch → lift) matches how far the ground moves under a planted hoof at race speed.
+const FORE = { pivot: { x: 234, y: 108 }, len: [32, 44, 30, 13], touch: 46, lift: -42 };
+const HIND = { pivot: { x: 104, y: 96 }, len: [40, 46, 34, 13], touch: 40, lift: -52 };
 
 /** Absolute segment angles [upper, middle, cannon, pastern] for the swing, at swing fractions .25/.5/.75. */
 const SWING_KEYS: Record<Kind, number[][]> = {

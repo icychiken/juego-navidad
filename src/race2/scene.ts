@@ -1,4 +1,5 @@
-import { Application, Assets, ColorMatrixFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Application, Assets, CanvasSource, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
+import { MotionBlurFilter, ZoomBlurFilter } from 'pixi-filters';
 import { DUST_LEVELS, createDustLayer, dustGeometries, dustTables, type DustLayer } from './dust';
 import type { Horse } from '../config/horses';
 import { FINISH_TIMES, type RaceTrack } from '../logic/race';
@@ -53,6 +54,37 @@ async function rasterize(svg: string, scale: number, crop: Crop = FULL): Promise
   return c;
 }
 
+/** Texture resolution of the horse art: depends only on the screen, so it can be prepared early. */
+function artScale() {
+  const res = Math.min(window.devicePixelRatio || 1, 1.5);
+  return Math.min(2, Math.max(0.8, (window.innerHeight * 0.17 * 1.45 * res) / ART_H));
+}
+type Art = { body: HTMLCanvasElement[]; marks: HTMLCanvasElement[]; riders: { saddle: HTMLCanvasElement; jockey: HTMLCanvasElement }[] };
+const artCache = new Map<string, Promise<Art>>();
+/**
+ * Rasterize every gallop pose (and saddles and jockeys) once per page. Called while the teams pick
+ * their horses, so the race scene is ready the moment the countdown starts.
+ */
+export function prepareRaceArt(horses: Horse[]): Promise<Art> {
+  const scale = artScale();
+  const key = `${scale.toFixed(3)}:${horses.map((h) => h.n).join(',')}`;
+  let p = artCache.get(key);
+  if (!p) {
+    p = (async () => {
+      const body: HTMLCanvasElement[] = [], marks: HTMLCanvasElement[] = [];
+      for (let i = 0; i < POSES; i++) {
+        body.push(await rasterize(horseBodySVG(poseFrame(i), BASE_COAT), scale));
+        if (horses.some(hasMarkings)) marks.push(await rasterize(horseBodySVG(poseFrame(i), BASE_COAT, 'marks'), scale));
+      }
+      const riders = await Promise.all(horses.map(async (h) => ({ saddle: await rasterize(riderSVG(h, 'saddle', h.n + 1), scale), jockey: await rasterize(riderSVG(h, 'jockey'), scale) })));
+      return { body, marks, riders };
+    })();
+    p.catch(() => artCache.delete(key));
+    artCache.set(key, p);
+  }
+  return p;
+}
+
 /** The baked hair images, one per pose and layer. */
 export function raceHairUrls() {
   const base = import.meta.env.BASE_URL;
@@ -79,8 +111,9 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   // One shared set of gallop frames in a neutral coat (tinted per horse), one set of white markings,
   // and a saddle + jockey per horse that only move with the body.
   const horseH = H * 0.22;
-  const texScale = Math.min(2, Math.max(0.8, (horseH * 1.45 * resolution) / ART_H));
+  const texScale = artScale();
   const raster = async (svg: string, crop?: Crop) => Texture.from(await rasterize(svg, texScale, crop));
+  const art = await prepareRaceArt(opts.horses);
   // Tail and mane: 100 000 hairs per pose, baked into images (public/pelo). If they cannot be
   // loaded, fall back to drawing the lighter 1000-hair version.
   let tailFrames: Texture[], maneFrames: Texture[], hairScale = HAIR_SCALE, hairOwned = false;
@@ -96,9 +129,11 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     tailFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'tail'), TAIL_CROP)));
     maneFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'mane'), MANE_CROP)));
   }
-  const bodyFrames = await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT))));
-  const markFrames = opts.horses.some(hasMarkings) ? await Promise.all(Array.from({ length: POSES }, (_, p) => raster(horseBodySVG(poseFrame(p), BASE_COAT, 'marks')))) : [];
-  const riders = await Promise.all(opts.horses.map(async (h) => ({ saddle: await raster(riderSVG(h, 'saddle', h.n + 1)), jockey: await raster(riderSVG(h, 'jockey')) })));
+  // Fresh textures per scene (the canvases are shared and cached across races).
+  const fromCanvas = (c: HTMLCanvasElement) => new Texture({ source: new CanvasSource({ resource: c }) });
+  const bodyFrames = art.body.map(fromCanvas);
+  const markFrames = art.marks.map(fromCanvas);
+  const riders = art.riders.map((r) => ({ saddle: fromCanvas(r.saddle), jockey: fromCanvas(r.jockey) }));
   const allTextures = [...bodyFrames, ...markFrames, ...(hairOwned ? [...tailFrames, ...maneFrames] : []), ...riders.flatMap((r) => [r.saddle, r.jockey])];
 
   // ---- layout (screen fractions) ----
@@ -106,78 +141,100 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   const laneY = (i: number) => TRACK_TOP + H * 0.055 + i * ((TRACK_BOT - TRACK_TOP - H * 0.07) / 5);
   const laneScale = (i: number) => 0.8 + i * 0.04;
 
-  // ---- background (screen space, parallax) ----
-  const bg = new Container();
-  app.stage.addChild(bg);
+  // ---- speed ----
+  // The track is SPEED× longer than the gaps between horses: the ground rushes past at a real gallop
+  // (~700 px/s on a TV) while the horses stay close enough to share the screen. Every horse keeps
+  // its gap to the winner, and the winner reaches the line exactly when the race says so.
+  const SPEED = 8;
+  const LB = L * SPEED;
+  const winner = opts.track.standings(FINISH_TIMES[FINISH_TIMES.length - 1] + 1)[0];
+  const worldX = (h: number, t: number) => {
+    const pw = opts.track.progress(winner, t);
+    return pw * LB + (opts.track.progress(h, t) - pw) * L;
+  };
+
+  // ---- background (screen space, parallax, motion-blurred) ----
+  const tile = (draw: (g: Graphics) => void, w: number, h: number) => {
+    const g = new Graphics();
+    g.rect(0, 0, w, h).fill({ color: 0x000000, alpha: 0 });
+    draw(g);
+    const tex = app.renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, w, h) });
+    g.destroy();
+    return tex;
+  };
+  const bgSky = new Container(), bgFar = new Container(), bgNear = new Container();
+  app.stage.addChild(bgSky, bgFar, bgNear);
   const sky = new Graphics();
   const bands = ['#06202b', '#0a2f3a', '#0e3f47', '#155552', '#1f6b5c'];
   bands.forEach((c, i) => sky.rect(0, (i * H * 0.45) / bands.length, W, H * 0.45 / bands.length + 1).fill(c));
   sky.circle(W * 0.82, H * 0.1, H * 0.05).fill({ color: '#f2e6b8' });
   sky.circle(W * 0.82, H * 0.1, H * 0.075).fill({ color: '#f2e6b8', alpha: 0.12 });
   for (let i = 0; i < 70; i++) sky.circle(r() * W, r() * H * 0.3, 0.6 + r() * 1.4).fill({ color: '#fbf6ec', alpha: 0.4 + r() * 0.5 });
-  bg.addChild(sky);
+  bgSky.addChild(sky);
 
-  const layer = (factor: number) => { const c = new Container(); (c as Container & { factor: number }).factor = factor; bg.addChild(c); return c as Container & { factor: number }; };
-  const span = (factor: number) => W * 1.4 + (L + W) * factor;
-
+  // Parallax: how fast each layer moves compared with the ground.
+  const FAR = { mountains: 0.012, pines: 0.06, stand: 0.3 };
+  const scrollers: { s: TilingSprite; f: number }[] = [];
+  const scroller = (parent: Container, tex: Texture, y: number, f: number) => {
+    const s = new TilingSprite({ texture: tex, width: W, height: tex.height });
+    s.y = y; parent.addChild(s); scrollers.push({ s, f });
+    return s;
+  };
   // Mountains with snow caps
-  const mountains = layer(0.06);
   {
-    const g = new Graphics();
-    const len = span(0.06);
-    for (let x = -W * 0.2; x < len; x += W * (0.14 + r() * 0.1)) {
-      const w = W * (0.18 + r() * 0.14), h = H * (0.12 + r() * 0.1), base = H * 0.36;
-      g.poly([x, base, x + w / 2, base - h, x + w, base]).fill('#24475a');
-      g.poly([x + w / 2 - w * 0.12, base - h + h * 0.24, x + w / 2, base - h, x + w / 2 + w * 0.12, base - h + h * 0.24, x + w / 2 + w * 0.04, base - h + h * 0.18, x + w / 2 - w * 0.03, base - h + h * 0.26]).fill('#e8f0f2');
-    }
-    mountains.addChild(g);
+    const tw = Math.ceil(W * 1.6), th = Math.ceil(H * 0.36);
+    scroller(bgSky, tile((g) => {
+      for (let x = -W * 0.1; x < tw; x += W * (0.14 + r() * 0.1)) {
+        const w = W * (0.18 + r() * 0.14), h = H * (0.12 + r() * 0.1), base = th;
+        g.poly([x, base, x + w / 2, base - h, x + w, base]).fill('#24475a');
+        g.poly([x + w / 2 - w * 0.12, base - h + h * 0.24, x + w / 2, base - h, x + w / 2 + w * 0.12, base - h + h * 0.24, x + w / 2 + w * 0.04, base - h + h * 0.18, x + w / 2 - w * 0.03, base - h + h * 0.26]).fill('#e8f0f2');
+      }
+    }, tw, th), 0, FAR.mountains); // far away: barely moves, stays sharp
   }
   // Pine forest
-  const pines = layer(0.22);
   {
-    const g = new Graphics();
-    const len = span(0.22);
-    for (let x = -W * 0.1; x < len; x += H * (0.025 + r() * 0.03)) {
-      const h = H * (0.08 + r() * 0.07), w = h * 0.55, base = H * 0.335 + r() * H * 0.01;
-      g.rect(x - w * 0.06, base - h * 0.12, w * 0.12, h * 0.14).fill('#3b2a1e');
-      for (let k = 0; k < 3; k++) {
-        const y0 = base - h * 0.1 - k * h * 0.28, ww = w * (1 - k * 0.25);
-        g.poly([x - ww / 2, y0, x, y0 - h * 0.42, x + ww / 2, y0]).fill(k % 2 ? '#0f3a2c' : '#134634');
-        g.poly([x - ww * 0.18, y0 - h * 0.3, x, y0 - h * 0.42, x + ww * 0.18, y0 - h * 0.3]).fill('#e8f0f2');
+    const tw = Math.ceil(W * 1.2), th = Math.ceil(H * 0.17), y0 = H * 0.335 - th;
+    scroller(bgFar, tile((g) => {
+      for (let x = H * 0.03; x < tw - H * 0.05; x += H * (0.025 + r() * 0.03)) {
+        const h = H * (0.08 + r() * 0.07), w = h * 0.55, base = th - r() * H * 0.01;
+        g.rect(x - w * 0.06, base - h * 0.12, w * 0.12, h * 0.14).fill('#3b2a1e');
+        for (let k = 0; k < 3; k++) {
+          const y = base - h * 0.1 - k * h * 0.28, ww = w * (1 - k * 0.25);
+          g.poly([x - ww / 2, y, x, y - h * 0.42, x + ww / 2, y]).fill(k % 2 ? '#0f3a2c' : '#134634');
+          g.poly([x - ww * 0.18, y - h * 0.3, x, y - h * 0.42, x + ww * 0.18, y - h * 0.3]).fill('#e8f0f2');
+        }
       }
-    }
-    pines.addChild(g);
+    }, tw, th), y0 + H * 0.01, FAR.pines);
   }
-  // Grandstand with crowd
-  const stand = layer(0.5);
-  const crowd: { s: Sprite; y: number; p: number; f: number }[] = [];
+  // Grandstand with crowd (the people wrap around so a few hundred fill the whole race)
+  const crowd: { s: Sprite; x: number; y: number; p: number; f: number }[] = [];
+  const standTop = H * 0.315, standBot = H * 0.43;
   {
-    const len = span(0.5);
-    const g = new Graphics();
-    const top = H * 0.315, bot = H * 0.43;
-    g.rect(-W * 0.1, top, len, bot - top).fill('#4a1d24');
-    for (let x = -W * 0.1; x < len; x += W * 0.1) {
-      g.rect(x, top - H * 0.035, W * 0.1, H * 0.035).fill('#c8323b');
-      g.poly([x, top - H * 0.035, x + W * 0.05, top - H * 0.065, x + W * 0.1, top - H * 0.035]).fill('#a0242c');
-      g.rect(x, top - H * 0.004, W * 0.1, H * 0.008).fill('#f2c14e');
-    }
-    stand.addChild(g);
+    const bay = W * 0.1;
+    scroller(bgNear, tile((g) => {
+      g.rect(0, H * 0.065, bay * 4, standBot - standTop).fill('#4a1d24');
+      for (let i = 0; i < 4; i++) {
+        const x = i * bay;
+        g.rect(x, H * 0.03, bay, H * 0.035).fill('#c8323b');
+        g.poly([x, H * 0.065, x + bay / 2, H * 0.035, x + bay, H * 0.065]).fill('#a0242c');
+        g.rect(x, H * 0.061, bay, H * 0.008).fill('#f2c14e');
+      }
+    }, Math.ceil(bay * 4), Math.ceil(H * 0.065 + standBot - standTop)), standTop - H * 0.065, FAR.stand);
     const person = new Graphics();
     person.roundRect(-6, 0, 12, 16, 5).fill('#ffffff');
     person.circle(0, -5, 5.5).fill('#ffffff');
     const tex = app.renderer.generateTexture(person);
     const shirts = [0xc8323b, 0xf2c14e, 0x30a46c, 0x3e8ef7, 0xfbf6ec, 0xa06cd5, 0xf76b15, 0xe5484d];
-    const rows = 4;
-    for (let row = 0; row < rows; row++) {
-      const y = top + H * 0.022 + row * H * 0.026;
-      for (let x = -W * 0.1 + r() * 10; x < len; x += 13 + r() * 9) {
+    for (let row = 0; row < 4; row++) {
+      const y = standTop + H * 0.022 + row * H * 0.026;
+      for (let x = r() * 10; x < W * 1.3; x += 13 + r() * 9) {
         const s = new Sprite(tex);
         s.anchor.set(0.5, 1);
         s.scale.set((H / 1080) * (0.9 + row * 0.1));
         s.tint = shirts[Math.floor(r() * shirts.length)];
-        s.position.set(x, y + 16 * s.scale.y);
-        stand.addChild(s);
-        crowd.push({ s, y: s.y, p: r() * Math.PI * 2, f: 5 + r() * 5 });
+        s.y = y + 16 * s.scale.y;
+        bgNear.addChild(s);
+        crowd.push({ s, x, y: s.y, p: r() * Math.PI * 2, f: 5 + r() * 5 });
       }
     }
   }
@@ -185,53 +242,81 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   // ---- world (track, horses), scaled by the camera ----
   const world = new Container();
   app.stage.addChild(world);
+  const groundLayer = new Container();
+  world.addChild(groundLayer);
+  const X0 = -W * 2, XW = LB + W * 5;
   const ground = new Graphics();
-  ground.rect(-W * 2, TRACK_TOP - H * 0.02, L + W * 5, H).fill('#2c6b45');
-  ground.rect(-W * 2, TRACK_TOP, L + W * 5, TRACK_BOT - TRACK_TOP).fill('#b98a5c');
-  for (let i = 0; i < 6; i++) ground.rect(-W * 2, laneY(i) - 2, L + W * 5, 4).fill({ color: '#a57a4f', alpha: 0.6 });
-  for (let i = 0; i < 260; i++) ground.circle(-W * 2 + r() * (L + W * 5), TRACK_TOP + r() * (TRACK_BOT - TRACK_TOP), 1 + r() * 2.5).fill({ color: r() > 0.5 ? '#9c714a' : '#cfa274', alpha: 0.7 });
-  ground.rect(-W * 2, TRACK_BOT, L + W * 5, H * 0.02).fill('#e8f0f2');
+  ground.rect(X0, TRACK_TOP - H * 0.02, XW, H).fill('#2c6b45');
+  ground.rect(X0, TRACK_TOP, XW, TRACK_BOT - TRACK_TOP).fill('#b98a5c');
+  for (let i = 0; i < 6; i++) ground.rect(X0, laneY(i) - 2, XW, 4).fill({ color: '#a57a4f', alpha: 0.6 });
+  ground.rect(X0, TRACK_BOT, XW, H * 0.02).fill('#e8f0f2');
+  groundLayer.addChild(ground);
+  // Hoof-marked dirt, repeated along the whole track
+  {
+    const tw = Math.ceil(W * 0.6), th = Math.ceil(TRACK_BOT - TRACK_TOP);
+    const t = tile((g) => {
+      for (let i = 0; i < 90; i++) g.circle(r() * tw, r() * th, 1 + r() * 2.5).fill({ color: r() > 0.5 ? '#9c714a' : '#cfa274', alpha: 0.7 });
+      for (let i = 0; i < 26; i++) { const x = r() * tw, y = r() * th; g.ellipse(x, y, 5 + r() * 4, 2 + r()).fill({ color: '#8e6440', alpha: 0.45 }); }
+    }, tw, th);
+    const ts = new TilingSprite({ texture: t, width: XW, height: th });
+    ts.position.set(X0, TRACK_TOP);
+    groundLayer.addChild(ts);
+  }
   // start and finish lines
-  ground.rect(-4, TRACK_TOP, 8, TRACK_BOT - TRACK_TOP).fill('#fbf6ec');
+  const lines = new Graphics();
+  lines.rect(-4, TRACK_TOP, 8, TRACK_BOT - TRACK_TOP).fill('#fbf6ec');
   const sq = H * 0.018;
   for (let y = TRACK_TOP, k = 0; y < TRACK_BOT; y += sq, k++) {
-    ground.rect(L - sq, y, sq, sq).fill(k % 2 ? '#102a20' : '#fbf6ec');
-    ground.rect(L, y, sq, sq).fill(k % 2 ? '#fbf6ec' : '#102a20');
+    lines.rect(LB - sq, y, sq, sq).fill(k % 2 ? '#102a20' : '#fbf6ec');
+    lines.rect(LB, y, sq, sq).fill(k % 2 ? '#fbf6ec' : '#102a20');
   }
-  world.addChild(ground);
+  groundLayer.addChild(lines);
 
-  // Far rail: candy-cane posts with distance markers
-  const rail = (y: number) => {
-    const g = new Graphics();
-    g.rect(-W * 2, y - H * 0.03, L + W * 5, H * 0.008).fill('#fbf6ec');
-    for (let x = -W * 2; x < L + W * 3; x += H * 0.09) {
-      g.rect(x, y - H * 0.035, H * 0.008, H * 0.04).fill('#fbf6ec');
-      g.rect(x, y - H * 0.025, H * 0.008, H * 0.007).fill('#c8323b');
-      g.rect(x, y - H * 0.008, H * 0.008, H * 0.007).fill('#c8323b');
+  // Rails: candy-cane posts, repeated along the track
+  const railTex = tile((g) => {
+    const step = H * 0.09;
+    g.rect(0, 0, step * 8, H * 0.008).fill('#fbf6ec');
+    for (let i = 0; i < 8; i++) {
+      const x = i * step;
+      g.rect(x, 0, H * 0.008, H * 0.04).fill('#fbf6ec');
+      g.rect(x, H * 0.01, H * 0.008, H * 0.007).fill('#c8323b');
+      g.rect(x, H * 0.027, H * 0.008, H * 0.007).fill('#c8323b');
     }
-    return g;
-  };
-  world.addChild(rail(TRACK_TOP + H * 0.005));
+  }, Math.ceil(H * 0.09 * 8), Math.ceil(H * 0.04));
+  const rail = (y: number) => { const t = new TilingSprite({ texture: railTex, width: XW, height: railTex.height }); t.position.set(X0, y - H * 0.035); return t; };
+  groundLayer.addChild(rail(TRACK_TOP + H * 0.005));
   for (const m of [400, 200, 100]) {
-    const x = L * (1 - m / RACE_METRES);
+    const x = LB * (1 - m / RACE_METRES);
     const post = new Graphics();
     post.rect(x - H * 0.004, TRACK_TOP - H * 0.08, H * 0.008, H * 0.08).fill('#fbf6ec');
     post.roundRect(x - H * 0.045, TRACK_TOP - H * 0.12, H * 0.09, H * 0.045, H * 0.01).fill('#c8323b');
     const tx = new Text({ text: `${m} m`, style: { fontFamily: FONT, fontWeight: '700', fontSize: H * 0.026, fill: '#fbf6ec' } });
     tx.anchor.set(0.5); tx.position.set(x, TRACK_TOP - H * 0.0975);
-    world.addChild(post, tx);
+    groundLayer.addChild(post, tx);
   }
   // Finish arch
   {
     const g = new Graphics();
     const top = TRACK_TOP - H * 0.13;
-    g.rect(L - H * 0.008, top, H * 0.016, TRACK_TOP - top).fill('#fbf6ec');
-    g.roundRect(L - H * 0.13, top - H * 0.06, H * 0.26, H * 0.07, H * 0.015).fill('#f2c14e');
-    world.addChild(g);
+    g.rect(LB - H * 0.008, top, H * 0.016, TRACK_TOP - top).fill('#fbf6ec');
+    g.roundRect(LB - H * 0.13, top - H * 0.06, H * 0.26, H * 0.07, H * 0.015).fill('#f2c14e');
+    groundLayer.addChild(g);
     const tx = new Text({ text: 'META', style: { fontFamily: DISPLAY, fontSize: H * 0.045, fill: '#102a20' } });
-    tx.anchor.set(0.5); tx.position.set(L, top - H * 0.025);
-    world.addChild(tx);
+    tx.anchor.set(0.5); tx.position.set(LB, top - H * 0.025);
+    groundLayer.addChild(tx);
   }
+
+  // Panning blur: the scenery is smeared along the direction of travel (stronger the closer it is),
+  // the horses stay sharp, like a camera tracking the pack. In the final stretch a slight zoom blur
+  // pulls the background towards the leader.
+  const blurFar = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 9 });
+  const blurNear = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 11 });
+  const blurGround = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 11 });
+  const zoomBlur = new ZoomBlurFilter({ strength: 0, center: { x: W * 0.5, y: H * 0.5 }, innerRadius: H * 0.25 });
+  for (const fl of [blurFar, blurNear, blurGround, zoomBlur]) fl.resolution = 0.5;
+  bgFar.filters = [blurFar];
+  bgNear.filters = [blurNear, zoomBlur];
+  groundLayer.filters = [blurGround];
 
   // Stride phase of every horse as a function of race time (integrated speed), sampled at 60 Hz.
   // The gallop and the GPU dust both read it, so legs and dust always agree, also in the replay.
@@ -247,7 +332,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     return phaseTab[i][f0] + (phaseTab[i][f0 + 1] - phaseTab[i][f0]) * (x - f0);
   };
   const tables = dustTables(opts.horses.length, FRAMES,
-    (h, f) => [opts.track.progress(h, f / 60) * L, phaseTab[h][f], opts.track.speed(h, f / 60)],
+    (h, f) => [worldX(h, f / 60), phaseTab[h][f], opts.track.speed(h, f / 60)],
     POSES, (p, k) => { const c = CONTACTS[p][k]; return [c.x, c.y, c.stance ? 1 : 0, c.u]; });
   // Quality: start with the most dust and step down while the frame rate cannot keep up.
   const dustUrl = Number(new URLSearchParams(location.hash.split('?')[1] ?? '').get('polvo'));
@@ -304,43 +389,60 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   });
 
   // Near rail in front of the horses
-  world.addChild(rail(TRACK_BOT + H * 0.06));
+  const nearRail = rail(TRACK_BOT + H * 0.06);
+  nearRail.filters = [blurGround];
+  world.addChild(nearRail);
 
   // Photo flash
   const flash = new Graphics(); flash.rect(0, 0, W, H).fill('#ffffff'); flash.alpha = 0;
   app.stage.addChild(flash);
   const cm = new ColorMatrixFilter();
 
-  let camX = 0, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -10, perfT = 0;
+  let camX = 0, camRel = W * 0.12, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -10, perfT = 0;
   const trackMid = (TRACK_TOP + TRACK_BOT) / 2;
 
-  function update({ t, dt, stage, track, excite }: SceneFrame) {
+  function update({ t, dt, stage, excite }: SceneFrame) {
     clock += dt;
-    const xs = opts.horses.map((h) => track.progress(h.n, t) * L);
+    const xs = opts.horses.map((h) => worldX(h.n, t));
     const order = xs.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).map((p) => p[1]);
     const live = stage === 'live';
 
     // Camera: follow the front of the pack; lock on the line for the photo and the replay.
     let targetX: number, targetZoom = 1;
+    const base = opts.track.progress(winner, t) * LB; // the fast-moving part of the camera
     if (stage === 'countdown') targetX = W * 0.12;
     else if (stage === 'live') {
       const lead = (xs[order[0]] * 0.5 + xs[order[1]] * 0.3 + xs[order[2]] * 0.2);
       targetX = lead + W * 0.08;
       const left = FINISH_TIMES[0] - t;
       if (!opts.reduceMotion && left < 10) targetZoom = 1 + Math.min(1, (10 - left) / 6) * 0.3;
-    } else { targetX = L - W * 0.04; targetZoom = opts.reduceMotion ? 1 : 1.45; }
+    } else {
+      // Photo: frozen on the line. Replay and result: follow the winner in slow motion over the line.
+      targetX = stage === 'photo' ? LB - W * 0.04 : xs[winner] - W * 0.03;
+      targetZoom = opts.reduceMotion ? 1 : 1.45;
+    }
     const snap = stage !== lastStage && (stage === 'photo' || stage === 'replay');
     const ease = snap ? 1 : 1 - Math.exp(-dt * (stage === 'live' ? 3.5 : 2));
-    camX += (targetX - camX) * ease;
+    // Ease only the offset from the pack, so the camera never lags behind at full speed.
+    camRel += (targetX - base - camRel) * ease;
+    const prevCam = camX;
+    camX = base + camRel;
+    const scroll = (camX - prevCam) * zoom; // screen px the ground moved this frame
     zoom += (targetZoom - zoom) * (snap ? 1 : 1 - Math.exp(-dt * 1.5));
 
     world.pivot.set(camX, trackMid);
     world.position.set(W * 0.55, trackMid + H * 0.02 * (zoom - 1));
     world.scale.set(zoom);
-    for (const child of bg.children) {
-      const f = (child as Container & { factor?: number }).factor;
-      if (f !== undefined) child.x = -camX * f;
-    }
+    for (const { s, f } of scrollers) s.tilePosition.x = -camX * f;
+    const span = W * 1.3;
+    for (const c of crowd) c.s.x = ((((c.x - camX * FAR.stand) % span) + span) % span) - W * 0.15;
+    // Blur length follows how far each layer moved this frame (none while frozen or replaying).
+    const moving = stage === 'live' && Math.abs(scroll) < W * 0.3 ? scroll : 0;
+    const mb = (k: number) => Math.max(-60, Math.min(60, -moving * k));
+    blurGround.velocity = { x: mb(1.1), y: 0 };
+    blurNear.velocity = { x: mb(FAR.stand * 1.4), y: 0 };
+    blurFar.velocity = { x: mb(FAR.pines * 1.6), y: 0 };
+    zoomBlur.strength = stage === 'live' && !opts.reduceMotion ? 0.06 * excite : 0;
 
     // Horses
     horses.forEach((hh, i) => {
