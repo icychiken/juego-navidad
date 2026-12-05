@@ -15,6 +15,13 @@ function frameUrl(horse: Horse, frame: number, number?: number) {
   return url;
 }
 
+/** Decode every pose of these horses ahead of time, so swapping poses never waits for a decode. */
+export function preloadHorseFrames(horses: Horse[]) {
+  for (const h of horses) for (let f = 0; f < GALLOP_FRAMES; f++) {
+    const img = new Image(); img.src = frameUrl(h, f, h.n + 1); img.decode().catch(() => {});
+  }
+}
+
 /**
  * A galloping horse seen from the side, facing right (the same drawing as the race).
  * `phase` is in radians of stride: the caller advances it faster when the horse runs faster.

@@ -9,7 +9,8 @@ import { buildRace, FINISH_TIMES } from '../../logic/race';
 import { raceEntries } from '../../logic/derive';
 import { serverNow } from '../../lib/clock';
 import { sfx } from '../../lib/sound';
-import { HorseFigure, JockeyHead } from '../../components/Horse';
+import { HorseFigure, JockeyHead, preloadHorseFrames } from '../../components/Horse';
+import { GALLOP_FRAMES } from '../../race2/horseArt';
 import { Confetti, PairTag } from '../../components/common';
 import { Timer } from './Tv';
 import { Race2 } from './race2';
@@ -29,22 +30,34 @@ export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) 
 
 type Entry = ReturnType<typeof raceEntries>[number];
 
-/** Idle gallop for the paddock cards. */
-function usePhase(speed = 7) {
-  const [phase, setPhase] = useState(0);
+/** Idle gallop: the phase, updated only when it moves to the next of the GALLOP_FRAMES poses. */
+function usePhase(speed = 7, offset = 0) {
+  const [phase, setPhase] = useState(offset);
   const reduce = useReducedMotion();
   useEffect(() => {
     if (reduce) return;
-    let raf = 0; const t0 = performance.now();
-    const loop = (t: number) => { setPhase(((t - t0) / 1000) * speed); raf = requestAnimationFrame(loop); };
+    let raf = 0; const t0 = performance.now(); let last = -1;
+    const step = (2 * Math.PI) / GALLOP_FRAMES;
+    const loop = (t: number) => {
+      const ph = offset + ((t - t0) / 1000) * speed, k = Math.floor(ph / step);
+      if (k !== last) { last = k; setPhase(ph); }
+      raf = requestAnimationFrame(loop);
+    };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [speed, reduce]);
+  }, [speed, reduce, offset]);
   return phase;
 }
 
+/** One paddock horse that gallops on its own: only this image re-renders, and only when the pose
+ *  changes (the whole screen used to re-render every frame). Poses are decoded up front. */
+function PaddockHorse({ horse, width, offset }: { horse: (typeof HORSES)[number]; width: number; offset: number }) {
+  const phase = usePhase(5, offset);
+  return <HorseFigure horse={horse} phase={phase} width={width} number={horse.n + 1} />;
+}
+
 function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
-  const phase = usePhase(5);
+  useEffect(() => { preloadHorseFrames(HORSES); }, []);
   const cfg = roundCfg(6)!;
   const betting = g.step === 1;
   const players = live.pairs.filter((p) => p.joined);
@@ -62,8 +75,8 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
           const e = entries.find((x) => x.horse === h.n);
           const p = e ? byId(live, e.pair_id) : undefined;
           return (
-            <motion.div key={h.n} layout className="card" style={{ display: 'flex', alignItems: 'center', gap: '1em', borderColor: p ? h.silk : 'var(--line)', borderWidth: 3, opacity: p ? 1 : 0.92 }}>
-              <HorseFigure horse={h} phase={phase + h.n} width={140} number={h.n + 1} />
+            <motion.div key={h.n} className="card" style={{ display: 'flex', alignItems: 'center', gap: '1em', borderColor: p ? h.silk : 'var(--line)', borderWidth: 3, opacity: p ? 1 : 0.92 }}>
+              <PaddockHorse horse={h} width={140} offset={h.n} />
               <div style={{ minWidth: 0 }}>
                 <div className="display" style={{ fontSize: '1.1em' }}>{h.name}</div>
                 <div className="muted" style={{ fontSize: '0.7em' }}>{h.jockey}</div>

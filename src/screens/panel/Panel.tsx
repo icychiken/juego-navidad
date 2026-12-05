@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLive, type Live } from '../../lib/live';
+import { broadcastGame, useLive, type Live } from '../../lib/live';
 import { getPin, setPin, useHostPairs, useRoundData, type RoundData } from '../../lib/hostData';
 import { host } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
@@ -87,7 +87,8 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
     try {
       // Carrera: al cerrar la elección, los equipos sin caballo reciben uno libre al azar.
       if (g.round === 6 && g.phase === 'play' && g.step === 0 && patch.step === 1) await assignFreeHorses();
-      await host.setGame(pin, patch);
+      const row = await host.setGame(pin, patch);
+      if (row && !row.stale) broadcastGame(row);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const assignFreeHorses = async () => {

@@ -3,13 +3,21 @@ import { rpc } from './supabase';
 
 let offset = 0; // serverTime - localTime, ms
 
-export async function syncClock() {
-  try {
-    const t0 = Date.now();
-    const s = await rpc<string>('server_now');
-    const t1 = Date.now();
-    offset = Date.parse(s) - (t0 + t1) / 2;
-  } catch { /* keep the previous offset */ }
+/**
+ * Several round trips; the fastest one is the most accurate (its error is at most half its RTT).
+ * Re-synced on reconnect, when the page becomes visible and every few minutes (see useLive).
+ */
+export async function syncClock(samples = 5) {
+  let best = Infinity, bestOffset = offset;
+  for (let i = 0; i < samples; i++) {
+    try {
+      const t0 = Date.now();
+      const s = await rpc<string>('server_now');
+      const t1 = Date.now();
+      if (t1 - t0 < best) { best = t1 - t0; bestOffset = Date.parse(s) - (t0 + t1) / 2; }
+    } catch { /* try the next sample */ }
+  }
+  if (best < Infinity) offset = bestOffset;
 }
 
 export const serverNow = () => Date.now() + offset;

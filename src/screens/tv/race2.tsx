@@ -15,7 +15,7 @@ import { JockeyHead } from '../../components/Horse';
 import { Confetti, PairTag } from '../../components/common';
 
 type Entry = ReturnType<typeof raceEntries>[number];
-interface Ui { stage: Stage; countdown: number; standings: number[]; t: number }
+interface Ui { stage: Stage; countdown: number; standings: number[]; ev: string }
 
 const CAPTIONS: Record<RaceEvent['kind'], (name: string) => [string, string]> = {
   lead: (n) => [`¡${n} se pone en cabeza!`, 'New leader'],
@@ -32,18 +32,22 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
   const start = Date.parse(race.started_at);
   const host = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion() ?? false;
-  const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: race.order, t: 0 });
+  const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: race.order, ev: '' });
+  const bar = useRef<HTMLDivElement>(null);
   const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? live.pairs.find((p) => p.id === e.pair_id) : undefined; };
   const badgeKey = HORSES.map((h) => teamOf(h.n)?.id ?? '').join(',');
 
   useEffect(() => {
-    let scene: RaceScene | null = null, raf = 0, alive = true, last = performance.now(), lastUi = 0;
+    let scene: RaceScene | null = null, raf = 0, alive = true, last = -1, uiKey = '';
+    // Race time comes from the frame timestamps (vsync-aligned), anchored once to the server clock:
+    // Date.now() inside the loop is not aligned with the display and makes fast scenery judder.
+    const anchor = serverNow() - performance.now();
     const audio = createRaceAudio();
     const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
     // The clock, captions and sound run from the first frame, even while the scene is still loading.
     const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      const c = raceClock((serverNow() - start) / 1000);
+      const dt = last < 0 ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now;
+      const c = raceClock((anchor + now - start) / 1000);
       const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
       const standings = track.standings(c.t);
       if (scene) {
@@ -52,7 +56,13 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
         if (import.meta.env.DEV) { const w = window as unknown as { __upd?: number[] }; (w.__upd ??= []).push(performance.now() - u0); }
       }
       audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
-      if (now - lastUi > 100) { lastUi = now; setUi({ stage: c.stage, countdown: c.countdown, standings, t: c.t }); }
+      // The progress bar is written straight to the DOM; React only re-renders when something it
+      // shows changes (stage, countdown digit, order, caption), a handful of times per race.
+      if (bar.current) bar.current.style.transform = `scaleX(${Math.min(1, track.progress(standings[0], c.t))})`;
+      const ev = c.stage === 'live' ? [...events].reverse().find((e) => e.kind !== 'finish' && e.t <= c.t && c.t - e.t < 2) : undefined;
+      const evKey = ev ? `${ev.kind}|${ev.t}|${ev.horse}` : '';
+      const key = `${c.stage}|${c.countdown}|${standings.join('')}|${evKey}`;
+      if (key !== uiKey) { uiKey = key; setUi({ stage: c.stage, countdown: c.countdown, standings, ev: evKey }); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -66,12 +76,11 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
   const done = ui.stage === 'done';
   useEffect(() => { if (done) sfx.fanfare(); }, [done]);
 
-  const ev = ui.stage === 'live' ? [...events].reverse().find((e) => e.kind !== 'finish' && e.t <= ui.t && ui.t - e.t < 2) : undefined;
-  const caption = ui.stage === 'photo' ? CAPTIONS.finish('') : ev ? CAPTIONS[ev.kind](HORSES[ev.horse].name) : null;
-  const captionKey = ui.stage === 'photo' ? 'photo' : ev ? `${ev.kind}${ev.t}` : '';
+  const [evKind, , evHorse] = ui.ev.split('|');
+  const caption = ui.stage === 'photo' ? CAPTIONS.finish('') : ui.ev ? CAPTIONS[evKind as RaceEvent['kind']](HORSES[Number(evHorse)].name) : null;
+  const captionKey = ui.stage === 'photo' ? 'photo' : ui.ev;
   const winner = HORSES[race.order[0]];
   const order = done ? race.order : ui.standings;
-  const progress = Math.min(1, track.progress(ui.standings[0], ui.t));
 
   return (
     <div className="fill" style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', border: '3px solid var(--line)' }}>
@@ -81,7 +90,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       <div style={{ position: 'absolute', top: '3%', left: '3%', right: '3%', display: 'flex', alignItems: 'center', gap: '1.2em', pointerEvents: 'none' }}>
         <span className="display" style={{ fontSize: '1.2em', textShadow: '0 2px 0 #0008' }}>🏇 La gran carrera</span>
         <div style={{ flex: 1, height: '0.7em', borderRadius: 99, background: '#0007', border: '2px solid #fbf6ec88', overflow: 'hidden' }}>
-          <div style={{ width: `${progress * 100}%`, height: '100%', background: 'linear-gradient(90deg, var(--gold), #fff3c4)', transition: 'width 0.1s linear' }} />
+          <div ref={bar} style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, var(--gold), #fff3c4)', transform: 'scaleX(0)', transformOrigin: 'left', willChange: 'transform' }} />
         </div>
         <span style={{ fontSize: '1.2em' }}>🏁</span>
         {ui.stage === 'replay' && (
@@ -108,7 +117,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
           const h = HORSES[hn];
           const team = teamOf(hn);
           return (
-            <motion.div key={hn} layout transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            <motion.div key={hn} layout="position" layoutDependency={order.join('')} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: place === 0 ? 'var(--gold)' : '#0e3a2cee', color: place === 0 ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.5em', border: `3px solid ${h.silk}`, fontSize: '0.78em' }}>
               <b className="display" style={{ fontSize: '1.3em' }}>{place + 1}</b>
               <JockeyHead horse={h} size={34} />

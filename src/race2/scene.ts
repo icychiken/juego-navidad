@@ -96,11 +96,32 @@ export function preloadRaceHair() {
   for (const u of raceHairUrls()) { const i = new Image(); i.src = u; }
 }
 
+/**
+ * Quality levels, from the most to the least work for the GPU. Each computer remembers the level it
+ * managed last time (localStorage), starts there and only steps down during a race, never up.
+ * 0: blurs on, up to ~2.7 Mpx drawn. 1: no blurs, ~2.1 Mpx (1080p). 2: no blurs, ~1.3 Mpx, less dust.
+ */
+const QUALITY_KEY = 'carrera-calidad';
+const PIXEL_BUDGET = [2_700_000, 2_075_000, 1_300_000];
+const MAX_DUST_AT = [0, 1, 3]; // finest dust level allowed per quality
+function startQuality(): number {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '').get('calidad');
+  if (q !== null && /^[0-2]$/.test(q)) return Number(q);
+  try { const v = Number(localStorage.getItem(QUALITY_KEY)); return v >= 0 && v <= 2 ? v : 0; } catch { return 0; }
+}
+/** Backbuffer scale: never above the screen's density (max 1.5), never above the level's pixel budget. */
+const resFor = (q: number, w: number, h: number) =>
+  Math.max(0.5, Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(PIXEL_BUDGET[q] / Math.max(1, w * h))));
+
 export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]; badges: ({ emoji: string; name: string } | null)[]; reduceMotion: boolean; track: RaceTrack }): Promise<RaceScene> {
   const t0 = performance.now();
   const app = new Application();
-  const resolution = Math.min(window.devicePixelRatio || 1, 1.5);
-  await app.init({ resizeTo: host, backgroundAlpha: 0, antialias: true, resolution, autoDensity: true, preference: 'webgl' });
+  const fixedQuality = new URLSearchParams(location.hash.split('?')[1] ?? '').has('calidad');
+  let quality = startQuality();
+  let resolution = resFor(quality, host.clientWidth, host.clientHeight);
+  // No MSAA (sprites carry their own soft edges), opaque canvas, and no texture garbage collection:
+  // the replay poses sit unused for the whole race and must not be dropped and re-uploaded mid-replay.
+  await app.init({ resizeTo: host, backgroundAlpha: 1, background: '#06202b', antialias: false, resolution, autoDensity: true, preference: 'webgl', textureGCActive: false });
   host.appendChild(app.canvas);
   app.ticker.stop(); // we render from our own loop
   const W = host.clientWidth, H = host.clientHeight;
@@ -309,11 +330,13 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   // Panning blur: the scenery is smeared along the direction of travel (stronger the closer it is),
   // the horses stay sharp, like a camera tracking the pack. In the final stretch a slight zoom blur
   // pulls the background towards the leader.
-  const blurFar = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 9 });
-  const blurNear = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 11 });
-  const blurGround = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 11 });
-  const zoomBlur = new ZoomBlurFilter({ strength: 0, center: { x: W * 0.5, y: H * 0.5 }, innerRadius: H * 0.25 });
-  for (const fl of [blurFar, blurNear, blurGround, zoomBlur]) fl.resolution = 0.5;
+  // Each blur reads the layer kernelSize times per pixel, so kernels are kept small; a blur whose
+  // velocity is (nearly) zero is switched off rather than left running as a pass-through.
+  const blurFar = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 5 });
+  const blurNear = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 7 });
+  const blurGround = new MotionBlurFilter({ velocity: { x: 0, y: 0 }, kernelSize: 7 });
+  const zoomBlur = new ZoomBlurFilter({ strength: 0, center: { x: W * 0.5, y: H * 0.5 }, innerRadius: H * 0.3, maxKernelSize: 12 });
+  for (const fl of [blurFar, blurNear, blurGround, zoomBlur]) { fl.resolution = 0.5; fl.enabled = false; }
   bgFar.filters = [blurFar];
   bgNear.filters = [blurNear, zoomBlur];
   groundLayer.filters = [blurGround];
@@ -339,7 +362,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   const dustFixed = new URLSearchParams(location.hash.split('?')[1] ?? '').has('polvo') && Number.isInteger(dustUrl) && dustUrl >= 0 && dustUrl < DUST_LEVELS.length;
   // Start in the middle; during the countdown (no dust yet, but the GPU still does all the work)
   // climb towards the full 1000× while the computer keeps 60 fps, and drop whenever it cannot.
-  let dustLevel = dustFixed ? dustUrl : 2;
+  let dustLevel = dustFixed ? dustUrl : Math.max(2, MAX_DUST_AT[quality]);
   const dustLayers: DustLayer[] = [];
   const geoms = dustGeometries();
 
@@ -398,7 +421,20 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   app.stage.addChild(flash);
   const cm = new ColorMatrixFilter();
 
-  let camX = 0, camRel = W * 0.12, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -10, perfT = 0;
+  let camX = 0, camRel = W * 0.12, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -20, perfT = 0, slowWindows = 0, vel = 0;
+
+  // Upload every texture to the GPU now (the replay poses would otherwise upload mid-replay).
+  const gl = app.renderer as unknown as { texture?: { initSource?: (s: Texture['source']) => void } };
+  for (const t of [...bodyFrames, ...markFrames, ...tailFrames, ...maneFrames]) { try { gl.texture?.initSource?.(t.source); } catch { /* uploads on first use */ } }
+
+  const setQuality = (q: number) => {
+    quality = q;
+    resolution = resFor(q, W, H);
+    app.renderer.resize(W, H, resolution);
+    if (!dustFixed && dustLevel < MAX_DUST_AT[q]) { dustLevel = MAX_DUST_AT[q]; dustLayers.forEach((d) => d.setLevel(dustLevel)); }
+    try { localStorage.setItem(QUALITY_KEY, String(q)); } catch { /* private mode */ }
+    console.info(`[carrera] calidad ${q}: ${Math.round(W * resolution)}×${Math.round(H * resolution)}, desenfoques ${q === 0 ? 'sí' : 'no'}`);
+  };
   const trackMid = (TRACK_TOP + TRACK_BOT) / 2;
 
   function update({ t, dt, stage, excite }: SceneFrame) {
@@ -436,13 +472,19 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     for (const { s, f } of scrollers) s.tilePosition.x = -camX * f;
     const span = W * 1.3;
     for (const c of crowd) c.s.x = ((((c.x - camX * FAR.stand) % span) + span) % span) - W * 0.15;
-    // Blur length follows how far each layer moved this frame (none while frozen or replaying).
-    const moving = stage === 'live' && Math.abs(scroll) < W * 0.3 ? scroll : 0;
-    const mb = (k: number) => Math.max(-60, Math.min(60, -moving * k));
-    blurGround.velocity = { x: mb(1.1), y: 0 };
-    blurNear.velocity = { x: mb(FAR.stand * 1.4), y: 0 };
-    blurFar.velocity = { x: mb(FAR.pines * 1.6), y: 0 };
-    zoomBlur.strength = stage === 'live' && !opts.reduceMotion ? 0.06 * excite : 0;
+    // Blur length follows the ground speed, measured per 1/60 s and smoothed, so a late frame does
+    // not make the blur flicker; rounded so the filters' padding (and working texture) stays steady.
+    const perFrame = stage === 'live' && dt > 0 && Math.abs(scroll) < W * 0.3 ? scroll / (dt * 60) : 0;
+    vel += (perFrame - vel) * Math.min(1, dt * 8);
+    const blurs = quality === 0 && !opts.reduceMotion;
+    const mb = (f: MotionBlurFilter, k: number) => {
+      const v = Math.round(Math.max(-60, Math.min(60, -vel * k)) * 2) / 2;
+      f.enabled = blurs && Math.abs(v) >= 1;
+      if (f.enabled && f.velocity.x !== v) f.velocity = { x: v, y: 0 };
+    };
+    mb(blurGround, 1.1); mb(blurNear, FAR.stand * 1.4); mb(blurFar, FAR.pines * 1.6);
+    zoomBlur.strength = stage === 'live' && blurs ? 0.06 * excite : 0;
+    zoomBlur.enabled = zoomBlur.strength > 0.004;
 
     // Horses
     horses.forEach((hh, i) => {
@@ -476,17 +518,22 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     if (tinted && !app.stage.filters?.length) { cm.reset(); cm.sepia(true); cm.saturate(-0.25, true); app.stage.filters = [cm]; }
     if (!tinted && app.stage.filters?.length) app.stage.filters = [];
 
-    // Adapt the amount of dust to this computer (checked every 12 frames).
+    // Adapt to this computer, checked every 20 frames. Too slow twice in a row: first less dust,
+    // then the next quality level down (blurs off, fewer pixels). More dust is only tried in the
+    // countdown, and quality never goes back up during a race. 45 fps is the line, so a TV that
+    // runs at 50 Hz is not taken for a slow computer.
     perfN++; perfT += dt;
-    if (perfN >= 12 && !dustFixed) {
+    if (perfN >= 20) {
       const avg = perfT / perfN;
-      let next = dustLevel;
-      if (avg > 1 / 50) next = Math.min(DUST_LEVELS.length - 1, dustLevel + (avg > 0.05 ? 2 : 1));
-      else if (stage === 'countdown' && avg < 1 / 57 && dustLevel > 0) next = dustLevel - 1;
-      if (next !== dustLevel) {
-        dustLevel = next;
-        dustLayers.forEach((d) => d.setLevel(dustLevel));
-        console.info(`[carrera] polvo: ${DUST_LEVELS[dustLevel] * 6} motas`);
+      const slow = avg > 1 / 45;
+      slowWindows = slow ? slowWindows + 1 : 0;
+      if (slowWindows >= 2 || avg > 1 / 25) {
+        slowWindows = 0;
+        const canDust = !dustFixed && dustLevel < DUST_LEVELS.length - 1 && (dustLevel < 3 || quality === 2 || fixedQuality);
+        if (canDust) { dustLevel++; dustLayers.forEach((d) => d.setLevel(dustLevel)); console.info(`[carrera] polvo: ${DUST_LEVELS[dustLevel] * 6} motas`); }
+        else if (!fixedQuality && quality < 2) setQuality(quality + 1);
+      } else if (!slow && stage === 'countdown' && avg < 1 / 57 && !dustFixed && dustLevel > MAX_DUST_AT[quality]) {
+        dustLevel--; dustLayers.forEach((d) => d.setLevel(dustLevel));
       }
       perfN = 0; perfT = 0;
     }

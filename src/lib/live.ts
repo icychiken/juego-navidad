@@ -20,6 +20,17 @@ export interface Live {
   answersVersion: number;
 }
 
+/**
+ * Screen changes travel twice: the host broadcasts the new game row the moment its update returns
+ * (Realtime Broadcast, tens of ms) and the database change follows (postgres_changes, a few hundred
+ * ms). Whichever arrives first wins; an older row never replaces a newer one.
+ */
+let fast: ReturnType<typeof supabase.channel> | null = null;
+export function broadcastGame(g: Game) {
+  void fast?.send({ type: 'broadcast', event: 'game', payload: g });
+}
+const newer = (a: Game | null, b: Game) => !a || !a.updated_at || !b.updated_at || Date.parse(b.updated_at) >= Date.parse(a.updated_at);
+
 /** Public game state, kept live over Supabase Realtime with a periodic safety refetch. */
 export function useLive(): Live {
   const [game, setGame] = useState<Game | null>(null);
@@ -31,9 +42,10 @@ export function useLive(): Live {
 
   useEffect(() => {
     alive.current = true;
+    const take = (g: Game) => setGame((cur) => (newer(cur, g) ? g : cur));
     const fetchGame = async () => {
       const { data } = await supabase.from('game').select('*').eq('id', 1).single();
-      if (alive.current && data) setGame(data as Game);
+      if (alive.current && data) take(data as Game);
     };
     const fetchPairs = async () => {
       const { data } = await supabase.from('pairs').select('*').order('slot');
@@ -54,7 +66,7 @@ export function useLive(): Live {
     const ch = supabase
       .channel('live-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game' }, (p) => {
-        if (p.new && (p.new as Game).id) setGame(p.new as Game);
+        if (p.new && (p.new as Game).id) take(p.new as Game);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs' }, fetchPairs)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events' }, fetchScores)
@@ -63,12 +75,19 @@ export function useLive(): Live {
         setOnline(status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') all();
       });
+    const fastCh = supabase.channel('juego-directo', { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'game' }, ({ payload }) => { if (payload?.id) take(payload as Game); })
+      .subscribe();
+    fast = fastCh;
     const safety = setInterval(() => { fetchGame(); fetchCounts(); }, 8000);
+    const resync = setInterval(() => syncClock(3), 4 * 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') { syncClock(); all(); } };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       alive.current = false;
-      clearInterval(safety);
+      clearInterval(safety); clearInterval(resync);
+      if (fast === fastCh) fast = null;
+      supabase.removeChannel(fastCh);
       document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(ch);
     };

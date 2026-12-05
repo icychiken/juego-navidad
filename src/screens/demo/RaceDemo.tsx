@@ -20,7 +20,7 @@ export default function RaceDemo() {
     const horses = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
     const now = new Date(Date.now() - (skip ? skip + 3 : 0) * 1000).toISOString();
     const game: Game = {
-      id: 1, round: 6, phase: 'play', item: 0, step: 2, item_started_at: now, timer_ends_at: null, scoreboard_hidden: true,
+      id: 1, round: 6, phase: 'play', item: 0, step: q.has('paso') ? Number(q.get('paso')) : 2, item_started_at: now, timer_ends_at: q.has('paso') ? new Date(Date.now() + 60_000).toISOString() : null, scoreboard_hidden: true,
       drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: false, updated_at: now,
       race: { order, seed: fixed ? Number(fixed) : Math.floor(Math.random() * 2 ** 31), started_at: now },
     };
