@@ -63,12 +63,13 @@ export function ScoresReveal({ g, live }: { g: Game; live: Live }) {
           const up = stage === 2 ? oldPlace[pair.id] - place : 0;
           const plus = gained[pair.id] ?? 0;
           return (
-            <motion.div layout key={pair.id} transition={{ type: 'spring', stiffness: 90, damping: 16 }} className={'race-row' + (place === 1 && stage === 2 && total > 0 ? ' leader' : '')}>
+            <motion.div layout layoutDependency={place} key={pair.id} transition={{ type: 'spring', stiffness: 90, damping: 16 }} className={'race-row' + (place === 1 && stage === 2 && total > 0 ? ' leader' : '')}>
               <span className="place">{place}</span>
               <span className="who"><PairTag pair={pair} /></span>
               <span className="lane">
-                <motion.span className="bar" style={{ background: `linear-gradient(90deg, #ffffff22, var(--gold))` }}
-                  animate={{ width: `${Math.max(2, (Math.max(0, total) / max) * 100)}%` }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} />
+                <motion.span className="bar" style={{ background: `linear-gradient(90deg, #ffffff22, var(--gold))`, width: '100%' }}
+                  initial={false}
+                  animate={{ clipPath: `inset(0 ${100 - Math.max(2, (Math.max(0, total) / max) * 100)}% 0 0 round 99px)` }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} />
                 <AnimatePresence>
                   {stage >= 1 && plus !== 0 && (
                     <motion.b className={'gain' + (plus < 0 ? ' neg' : '')} initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ opacity: 0 }}

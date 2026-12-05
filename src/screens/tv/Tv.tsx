@@ -17,12 +17,41 @@ import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
 
 export const joinUrl = () => `${location.origin}${location.pathname}#/jugar`;
 
+/**
+ * True when this screen draws at about 30 fps (Chrome's Energy Saver on battery, a 30 Hz output…).
+ * Measured briefly, 90 frames, when the page opens and each time it comes back to the front.
+ */
+function useSlowDisplay() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    let raf = 0, last = 0;
+    const iv: number[] = [];
+    const measure = () => {
+      cancelAnimationFrame(raf); iv.length = 0; last = 0;
+      const step = (t: number) => {
+        if (last) iv.push(t - last);
+        last = t;
+        if (iv.length < 90) { raf = requestAnimationFrame(step); return; }
+        const med = iv.slice(20).sort((a, b) => a - b)[35];
+        setSlow(med > 27);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const t0 = setTimeout(measure, 3000);
+    const onVis = () => { if (document.visibilityState === 'visible') setTimeout(measure, 1500); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearTimeout(t0); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
+  return slow;
+}
+
 export default function Tv() {
   const [pin, setPinS] = useState(getPin());
   const live = useLive();
   const g = live.game;
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [muted, setM] = useState(isMuted());
+  const slowTv = useSlowDisplay();
   useTvSounds(g);
   useThinkingMusic(g);
 
@@ -52,6 +81,7 @@ export default function Tv() {
         {g.round === 8 && <span className="round-name">¡Final!</span>}
         <span>{players.length} parejas conectadas</span>
         {!live.online && <span style={{ color: 'var(--gold-2)' }}>Reconectando…</span>}
+        {slowTv && g.round !== 6 && <span className="gold" role="status">⚠️ La tele va a unos 30 fps: enchufa el cargador y quita el Ahorro de energía de Chrome</span>}
         <span className="spacer" />
         <button className="btn ghost small" onClick={() => { setMuted(!muted); setM(!muted); }}>
           {muted ? 'Activar sonido' : 'Silenciar'}

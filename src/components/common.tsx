@@ -74,24 +74,27 @@ export function TimerRing({ left, total, onTick }: { left: number | null; total:
 }
 
 /** Animates a number from its previous value. */
+/** A number that counts up to `value`, written straight to the DOM (no React render per frame). */
 export function CountUp({ value, ms = 900 }: { value: number; ms?: number }) {
-  const [shown, setShown] = useState(value);
+  const el = useRef<HTMLSpanElement>(null);
   const from = useRef(value);
   const reduce = useReducedMotion();
   useEffect(() => {
-    if (reduce) { setShown(value); from.current = value; return; }
+    const set = (n: number) => { if (el.current) el.current.textContent = String(n); };
+    if (reduce) { set(value); from.current = value; return; }
     const start = performance.now(), a = from.current, b = value;
     let raf = 0;
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / ms);
       const e = 1 - Math.pow(1 - k, 3);
-      setShown(Math.round(a + (b - a) * e));
+      const n = Math.round(a + (b - a) * e);
+      set(n); from.current = n;
       if (k < 1) raf = requestAnimationFrame(step); else from.current = b;
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [value, ms, reduce]);
-  return <>{shown}</>;
+  return <span ref={el}>{from.current}</span>;
 }
 
 export function Scoreboard({ pairs, totals, compact }: { pairs: Pair[]; totals: Record<string, number>; compact?: boolean }) {
@@ -99,7 +102,7 @@ export function Scoreboard({ pairs, totals, compact }: { pairs: Pair[]; totals: 
   return (
     <div className="scoreboard" style={compact ? { gap: '0.6vh' } : undefined}>
       {rows.map(({ pair, total, place }) => (
-        <motion.div layout key={pair.id} transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+        <motion.div layout layoutDependency={place} key={pair.id} transition={{ type: 'spring', stiffness: 120, damping: 18 }}
           className={'score-row' + (place === 1 && total > 0 ? ' leader' : '')}>
           <span className="place">{place}</span>
           <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>

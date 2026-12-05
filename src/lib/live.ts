@@ -42,22 +42,24 @@ export function useLive(): Live {
 
   useEffect(() => {
     alive.current = true;
-    const take = (g: Game) => setGame((cur) => (newer(cur, g) ? g : cur));
+    const take = (g: Game) => setGame((cur) => (newer(cur, g) && JSON.stringify(cur) !== JSON.stringify(g) ? g : cur));
     const fetchGame = async () => {
       const { data } = await supabase.from('game').select('*').eq('id', 1).single();
       if (alive.current && data) take(data as Game);
     };
+    // Refetches that bring back the same data keep the old array, so nothing re-renders.
+    const same = <T,>(next: T) => (cur: T) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next);
     const fetchPairs = async () => {
       const { data } = await supabase.from('pairs').select('*').order('slot');
-      if (alive.current && data) setPairs(data as Pair[]);
+      if (alive.current && data) setPairs(same(data as Pair[]));
     };
     const fetchScores = async () => {
       const { data } = await supabase.from('score_events').select('*').order('id');
-      if (alive.current && data) setScores(data as ScoreEvent[]);
+      if (alive.current && data) setScores(same(data as ScoreEvent[]));
     };
     const fetchCounts = async () => {
       const { data } = await supabase.from('answer_counts').select('*');
-      if (alive.current && data) setCounts(data as Count[]);
+      if (alive.current && data) setCounts(same(data as Count[]));
     };
     const all = () => Promise.all([fetchGame(), fetchPairs(), fetchScores(), fetchCounts()]);
 

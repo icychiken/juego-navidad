@@ -121,7 +121,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   let resolution = resFor(quality, host.clientWidth, host.clientHeight);
   // No MSAA (sprites carry their own soft edges), opaque canvas, and no texture garbage collection:
   // the replay poses sit unused for the whole race and must not be dropped and re-uploaded mid-replay.
-  await app.init({ resizeTo: host, backgroundAlpha: 1, background: '#06202b', antialias: false, resolution, autoDensity: true, preference: 'webgl', textureGCActive: false });
+  await app.init({ resizeTo: host, backgroundAlpha: 1, background: '#06202b', antialias: false, resolution, autoDensity: true, preference: 'webgl', powerPreference: 'high-performance', textureGCActive: false });
   host.appendChild(app.canvas);
   app.ticker.stop(); // we render from our own loop
   const W = host.clientWidth, H = host.clientHeight;
@@ -413,7 +413,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
 
   // Near rail in front of the horses
   const nearRail = rail(TRACK_BOT + H * 0.06);
-  nearRail.filters = [blurGround];
+  // The near rail stays sharp: a second pass of the ground blur cost a full extra render per frame.
   world.addChild(nearRail);
 
   // Photo flash
@@ -426,6 +426,14 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   // Upload every texture to the GPU now (the replay poses would otherwise upload mid-replay).
   const gl = app.renderer as unknown as { texture?: { initSource?: (s: Texture['source']) => void } };
   for (const t of [...bodyFrames, ...markFrames, ...tailFrames, ...maneFrames]) { try { gl.texture?.initSource?.(t.source); } catch { /* uploads on first use */ } }
+
+  // Compile every filter now (blurs and the replay's sepia), so the photo finish does not stall.
+  try {
+    for (const fl of [blurFar, blurNear, blurGround, zoomBlur]) fl.enabled = true;
+    app.stage.filters = [cm]; app.render();
+    app.stage.filters = [];
+    for (const fl of [blurFar, blurNear, blurGround, zoomBlur]) fl.enabled = false;
+  } catch { /* compiled on first use */ }
 
   const setQuality = (q: number) => {
     quality = q;
