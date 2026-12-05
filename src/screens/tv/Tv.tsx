@@ -10,6 +10,8 @@ import type { Game, Pair } from '../../logic/types';
 import { Curtain, Knit, PairTag, Snow, TimerRing, Tri } from '../../components/common';
 import { PinGate } from '../../components/PinGate';
 import { R1, R2, R3, R4, R5, R7 } from './rounds';
+import { LittleNotice } from './little';
+import { LITTLE_STEP } from '../../logic/flow';
 import { R6 } from './race';
 import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
 
@@ -37,7 +39,7 @@ export default function Tv() {
       <Curtain k={`${g.round}`} />
       <main className="tv-stage">
         <AnimatePresence mode="wait">
-          <motion.div key={`${g.round}-${g.phase}-${g.round === 3 || g.round === 7 ? 'x' : g.item}-${g.round === 5 ? g.step : ''}`}
+          <motion.div key={`${g.round}-${g.phase}-${g.round === 3 || g.round === 7 ? 'x' : g.item}-${g.round === 5 || g.round === 1 ? g.step : ''}`}
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.35 }} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             <Stage g={g} live={live} data={data} />
@@ -68,7 +70,7 @@ function Stage({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
   if (g.phase === 'scores') return <Scores g={g} live={live} />;
   const props = { g, live, data };
   switch (g.round) {
-    case 1: return <R1 {...props} />;
+    case 1: return g.phase === 'play' && g.step === LITTLE_STEP ? <LittleNotice g={g} /> : <R1 {...props} />;
     case 2: return <R2 {...props} />;
     case 3: return <R3 {...props} />;
     case 4: return <R4 {...props} />;

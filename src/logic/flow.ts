@@ -8,7 +8,12 @@ export interface FlowCtx {
   boardSize: (idx: number) => number;
   /** Pairs taking part (R4 drawer rotation and R7 reveal steps), ordered by slot. */
   pairIds: string[];
+  /** R1: questions for the youngest of each pair get a big notice first (step 1, no timer). */
+  isLittle?: (idx: number) => boolean;
 }
+
+/** R1 step that shows the "pregunta del peque" notice before the question. */
+export const LITTLE_STEP = 1;
 
 const LAST = 7;
 /** Steps of the final ceremony after the first screen: 3rd, 2nd, winner, prizes, goodbye. */
@@ -21,6 +26,7 @@ export function nextRound(after: number, skipped: number[]): number {
 
 function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   const cfg = roundCfg(round)!;
+  if (round === 1 && ctx.isLittle?.(idx)) return { phase: 'play', item: idx, step: LITTLE_STEP, timer_stop: true };
   const p: Patch = { phase: 'play', item: idx, step: 0 };
   if (cfg.seconds) p.timer_seconds = cfg.seconds;
   else p.timer_stop = true;
@@ -53,6 +59,7 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
       return with_(startItem(R, 0, ctx));
     case 'play': {
       const cfg = roundCfg(R)!;
+      if (R === 1 && g.step === LITTLE_STEP) return with_({ step: 0, timer_seconds: cfg.seconds ?? 20 });
       if ((R === 5 || R === 7 || R === 6) && g.step === 0) return with_({ step: 1, timer_seconds: cfg.seconds2 });
       if (R === 6 && g.step === 1) return with_({ step: 2, timer_stop: true, race_start: true });
       return with_({ phase: 'reveal', step: 0, timer_stop: true });
@@ -75,6 +82,7 @@ export function nextLabel(g: Game, ctx: FlowCtx): string {
   const p = nextPatch(g, ctx);
   if (!p) return 'Fin del juego';
   if (g.round === 8) return ['Desvelar 3.er puesto', 'Desvelar 2.º puesto', '¡Desvelar ganador!', 'Premios especiales', 'Despedida'][g.step] ?? 'Siguiente';
+  if (g.round === 1 && g.phase === 'play' && g.step === LITTLE_STEP) return 'Mostrar la pregunta';
   if (p.round !== undefined && p.round !== g.round) return p.round === 8 ? 'Ir al podio' : `Empezar ronda ${p.round}`;
   if (p.phase === 'play' && g.phase === 'intro') return 'Empezar';
   if (p.phase === 'play') return `Siguiente (${(p.item ?? 0) + 1}/${ctx.itemsCount(g.round)})`;

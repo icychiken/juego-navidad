@@ -1,3 +1,4 @@
+import { LittleNotice } from '../tv/little';
 import { useEffect, useMemo, useState } from 'react';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
@@ -13,12 +14,12 @@ import type { Stroke } from '../../lib/draw';
  * real data): the scoreboard between rounds, the quiz and board reveals, and the final ceremony.
  */
 const SCREENS = {
-  listos: 'Empieza el juego', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
+  listos: 'Empieza el juego', peque: 'Aviso: pregunta del peque', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
   r2: 'Reto con reloj (ronda 2)', r3: 'Tablero (ronda 3)', r4: 'Dibujo en directo (ronda 4)', r5: 'Votos (ronda 5)',
   r7: 'Apuesta y resultado (ronda 7)', podio: 'Ceremonia final',
 } as const;
 type Screen = keyof typeof SCREENS;
-const STEPS: Record<Screen, number> = { listos: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 6, r4: 0, r5: 0, r7: 1, podio: 5 };
+const STEPS: Record<Screen, number> = { listos: 0, peque: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 6, r4: 0, r5: 0, r7: 1, podio: 5 };
 
 // A reindeer drawn stroke by stroke for the drawing round (normalised 0..1 canvas coordinates).
 const ring = (cx: number, cy: number, rx: number, ry: number, n = 36): [number, number][] =>
@@ -105,6 +106,7 @@ export default function TvDemo() {
         {screen === 'marcador' && <ScoresReveal g={{ ...base, round: 5, phase: 'scores' }} live={scored(5)} />}
         {screen === 'r1' && <R1 g={{ ...base, round: 1 }} live={live} data={{ ...data, items: data.items.filter((i) => i.round === 1), answers: data.answers.filter((a) => a.round === 1) }} />}
         {screen === 'r3' && <R3 g={{ ...base, round: 3, step }} live={live} data={{ ...data, items: data.items.filter((i) => i.round === 3), answers: data.answers.filter((a) => a.round === 3) }} />}
+        {screen === 'peque' && <LittleNotice g={{ ...base, round: 1, phase: 'play', step: 1 }} />}
         {screen === 'podio' && <Ceremony g={{ ...base, round: 8, phase: 'intro', step }} live={live} />}
         {screen === 'listos' && <Lobby g={{ ...base, round: 0, lobby_stage: 'ready' }} live={live} />}
         {screen === 'intro' && <RoundIntro g={{ ...base, round: Math.min(7, Math.max(1, Number(q.get('ronda') ?? step + 1))), phase: 'intro' }} live={live} />}

@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLive, type Live } from '../../lib/live';
 import { getPin, setPin, useHostPairs, useRoundData, type RoundData } from '../../lib/hostData';
 import { host } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
 import { ROUNDS, roundCfg } from '../../config/rounds';
-import { nextLabel, nextPatch, type FlowCtx } from '../../logic/flow';
+import { LITTLE_STEP, nextLabel, nextPatch, type FlowCtx } from '../../logic/flow';
 import type { Game, HostPair } from '../../logic/types';
 import { Knit, PairTag } from '../../components/common';
 import { PinGate } from '../../components/PinGate';
@@ -61,6 +61,7 @@ function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
     const joined = live.pairs.filter((p) => p.joined).sort((a, b) => a.slot - b.slot);
     return {
       pairIds: joined.map((p) => p.id),
+      isLittle: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.little,
       boardSize: (idx) => data.items.find((i) => i.idx === idx)?.solution?.board?.length ?? 0,
       itemsCount: (r) => {
         if (r !== g.round) return 1;
@@ -100,6 +101,14 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
     }
   };
   const next = nextPatch(g, ctx);
+  // Pregunta del peque: el aviso se queda 6 s en la tele y luego sale la pregunta sola.
+  const littleNotice = g.round === 1 && g.phase === 'play' && g.step === LITTLE_STEP;
+  useEffect(() => {
+    if (!littleNotice || !next) return;
+    const id = setTimeout(() => set(next), 6000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [littleNotice, g.item]);
   const needsItems = g.round >= 1 && g.round <= 7 && g.round !== 6 && !data.loaded;
   const joined = live.pairs.filter((p) => p.joined);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];

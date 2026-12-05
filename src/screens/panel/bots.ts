@@ -32,6 +32,7 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
       if (g.phase !== 'play') continue;
       switch (g.round) {
         case 1:
+          if (g.step !== 0) break;
           later(rnd(1500, 16000), () => phone.submit(t, { choice: Math.random() < 0.6 ? item?.solution?.index ?? 0 : Math.floor(Math.random() * 4) }));
           break;
         case 3: {

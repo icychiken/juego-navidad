@@ -37,7 +37,7 @@ function Head({ g, item, total, right }: { g: Game; item?: Item; total?: number;
       <div style={{ flex: 1 }}>
         <div className="muted" style={{ fontSize: '0.8em', marginBottom: '1vh' }}>
           {total ? `${g.item + 1} de ${total}` : ''}
-          {item?.meta?.little && <span className="gold" style={{ marginLeft: '1em' }}>🧒 Pregunta del peque · the youngest answers</span>}
+          {item?.meta?.little && <span style={{ marginLeft: '1em', background: 'var(--gold)', color: 'var(--fir)', fontWeight: 700, borderRadius: 99, padding: '0.25em 0.9em', fontSize: '1.15em' }}>🧒 Pregunta del peque · contesta el más joven</span>}
         </div>
         <Prompt item={item} lead={g.round === 4 ? 'ca' : 'es'} />
       </div>

@@ -121,6 +121,16 @@ const g = (over: Partial<Game>): Game => ({
 const ctx: FlowCtx = { itemsCount: (r) => (r === 4 ? 3 : r === 7 ? 1 : 2), boardSize: () => 2, pairIds: ['p1', 'p2', 'p3'] };
 
 describe('flow', () => {
+  it('a little-one question opens with the notice, then the timed question', () => {
+    const c: FlowCtx = { ...ctx, isLittle: (i) => i === 1 };
+    expect(nextPatch(g({ round: 1 }), c)).toMatchObject({ phase: 'play', item: 0, step: 0, timer_seconds: 20 });
+    const notice = nextPatch(g({ round: 1, phase: 'reveal', item: 0 }), c)!;
+    expect(notice).toMatchObject({ phase: 'play', item: 1, step: 1, timer_stop: true });
+    expect(notice.timer_seconds).toBeUndefined();
+    expect(nextLabel(g({ round: 1, phase: 'play', item: 1, step: 1 }), c)).toBe('Mostrar la pregunta');
+    expect(nextPatch(g({ round: 1, phase: 'play', item: 1, step: 1 }), c)).toMatchObject({ step: 0, timer_seconds: 20 });
+    expect(nextPatch(g({ round: 1, phase: 'play', item: 1, step: 0 }), c)).toMatchObject({ phase: 'reveal' });
+  });
   it('lobby → first round intro, skipping skipped rounds', () => {
     expect(nextPatch(g({}), ctx)).toMatchObject({ round: 1, phase: 'intro' });
     expect(nextPatch(g({ skipped: [1, 2] }), ctx)).toMatchObject({ round: 3 });

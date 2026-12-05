@@ -6,6 +6,7 @@ import { SHAPES } from '../../components/common';
 import { HorseFigure } from '../../components/Horse';
 import { HORSES } from '../../config/horses';
 import { Center, type Ctx } from './Phone';
+import { LITTLE_STEP } from '../../logic/flow';
 
 export function PhoneRound({ ctx }: { ctx: Ctx }) {
   const { g } = ctx;
@@ -50,6 +51,9 @@ function Q1({ ctx }: { ctx: Ctx }) {
   const { g, item, status } = ctx;
   const chosen: number | undefined = status?.answer?.choice;
   const over = useTimeUp(g.timer_ends_at);
+  if (g.phase === 'play' && g.step === LITTLE_STEP) {
+    return <Center big="🧒" text="¡Pregunta del peque!" sub="Dadle el móvil al más joven de la pareja · Give the phone to the youngest" />;
+  }
   if (g.phase === 'reveal') {
     const correct = item?.solution?.index;
     if (chosen === undefined) return <Center big="⌛" text="No contestasteis a tiempo" sub={`Era la ${SHAPES[correct] ?? ''}`} />;
@@ -60,7 +64,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">Pregunta {g.item + 1}{item?.meta?.little ? ' · 🧒 contesta el peque' : ''}</span>
+        <span className="muted">Pregunta {g.item + 1}{item?.meta?.little && <b className="gold"> · 🧒 contesta el peque</b>}</span>
         <Clock endsAt={g.timer_ends_at} />
       </div>
       <h2>{item?.prompt?.es}</h2>
