@@ -134,14 +134,14 @@ if (IS_FAMILION) {
   const r4 = ROUNDS.find((r) => r.n === 4)!;
   r4.tagline = { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' };
   r4.rules[1] = { es: 'Quien dibuja gana 25 por cada pareja que acierta.', en: 'The drawers get 25 per pair that guesses.' };
-  ROUNDS.find((r) => r.n === 1)!.name = { es: 'Quiz navideño', en: 'Christmas quiz' };
+  ROUNDS.find((r) => r.n === 1)!.name = { es: 'Cultura general', en: 'General knowledge' };
   const r3 = ROUNDS.find((r) => r.n === 3)!;
   r3.name = { es: 'Lo que votó la mesa', en: 'What the table voted' };
-  ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis de la Navidad?', en: 'How much do you know about Christmas?' };
+  ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis?', en: 'How much do you know?' };
   r3.tagline = { es: '¿Quién es más probable que…?', en: 'Who is most likely to…?' };
   r3.rules = [
-    { es: '¿Quién es más probable que…? Cada persona vota en secreto a alguien de la mesa con su móvil.', en: 'Who is most likely to…? Everyone secretly votes for someone at the table.' },
-    { es: 'Luego cada equipo adivina quién ha salido más votado: 40 puntos por cada voto que recibió.', en: 'Then each team guesses who got the most votes: 40 points per vote that person got.' },
+    { es: '¿Quién es más probable que…? Todos votasteis en secreto en la encuesta del principio.', en: 'Who is most likely to…? Everyone voted in secret at the start.' },
+    { es: 'Ahora adivinad quién salió más votado: 40 puntos por cada voto que recibió.', en: 'Now guess who got the most votes: 40 points per vote that person got.' },
   ];
   // Teams, not pairs: groups of friends can be 2 or 3.
   const team = (t: string) => t

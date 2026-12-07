@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IS_FAMILION } from '../../config/edition';
-import { ROOM } from '../../lib/room';
+import { ROOM, roomLink } from '../../lib/room';
 import { RoomCode } from '../../components/RoomGate';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
@@ -188,6 +188,13 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
 function Main({ ctx }: { ctx: Ctx }) {
   const { g, live, me } = ctx;
   if (g.round === 0) {
+    if (IS_FAMILION) return (
+      <>
+        <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." />
+        <a className="btn" href={roomLink('votar')}>Contestar la encuesta secreta</a>
+        <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Cada persona, una vez, antes de empezar.</p>
+      </>
+    );
     return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
   }
   if (g.round === 8) {

@@ -1,3 +1,4 @@
+import { phone } from '../../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND, IS_FAMILION } from '../../config/edition';
 import { ROOM, roomLink } from '../../lib/room';
@@ -152,6 +153,13 @@ export function Answered({ n, of, label = 'han respondido' }: { n: number; of: n
 /** Familion lobby: everyone opens the voting page now, so round 3 starts with it ready on every phone. */
 function VoteQr() {
   const [qr, setQr] = useState('');
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const tick = () => phone.lobbyVoters().then((x) => setN(x ?? 0)).catch(() => {});
+    tick();
+    const t = setInterval(tick, 3000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     QRCode.toDataURL(roomLink('votar'), { margin: 0, width: 360, color: { dark: '#0e3a2c', light: '#fbf6ec' } }).then(setQr);
   }, []);
@@ -159,8 +167,9 @@ function VoteQr() {
     <div className="rowx" style={{ marginTop: '3vh', gap: '1.2em', alignItems: 'center', flexWrap: 'nowrap' }}>
       {qr && <img src={qr} alt="Código QR para votar" style={{ width: '15vh', height: '15vh', borderRadius: 10, background: '#fbf6ec', padding: 8, flexShrink: 0 }} />}
       <div style={{ fontSize: '0.95em' }}>
-        <b className="gold">Y cada persona, con su propio móvil:</b><br />
-        escanead este otro para votar en secreto en la ronda 3. Dejad la página abierta.
+        <b className="gold">Encuesta secreta, antes de empezar:</b><br />
+        cada persona escanea este código con su móvil y contesta las preguntas.<br />
+        <span className="counter"><b>{n}</b> {n === 1 ? 'persona ha' : 'personas han'} contestado</span>
       </div>
     </div>
   );

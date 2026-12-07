@@ -62,13 +62,20 @@ export default function Panel() {
   );
 }
 
-function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
+function useFlowCtx(g: Game, live: Live, data: RoundData, pin: string): FlowCtx {
+  // R3: questions everybody already voted in the welcome skip the live vote.
+  const [voted, setVoted] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    if (g.round !== 3 || !pin) return;
+    host.survey(pin).then((r) => setVoted(new Set((r ?? []).map((x) => x.idx)))).catch(() => {});
+  }, [g.round, g.phase, g.item, pin]);
   return useMemo(() => {
     const joined = live.pairs.filter((p) => p.joined).sort((a, b) => a.slot - b.slot);
     return {
       pairIds: joined.map((p) => p.id),
       isLittle: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.little,
       isVote: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.vote,
+      preVoted: (idx) => voted.has(idx),
       boardSize: (idx) => data.items.find((i) => i.idx === idx)?.solution?.board?.length ?? 0,
       itemsCount: (r) => {
         if (r !== g.round) return 1;
@@ -78,13 +85,13 @@ function useFlowCtx(g: Game, live: Live, data: RoundData): FlowCtx {
         return Math.min(n, roundCfg(r)?.maxItems ?? n);
       },
     };
-  }, [g.round, live.pairs, data.items]);
+  }, [g.round, live.pairs, data.items, voted]);
 }
 
 function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   g: Game; live: Live; data: RoundData; pin: string; hostPairs: HostPair[]; bots: boolean; setBots: (b: boolean) => void;
 }) {
-  const ctx = useFlowCtx(g, live, data);
+  const ctx = useFlowCtx(g, live, data, pin);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const left = useCountdown(g.timer_ends_at);

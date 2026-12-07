@@ -3,10 +3,57 @@ import { useLive } from '../../lib/live';
 import { phone, reasonText } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
 import { voterId } from '../../lib/vote';
-import { ROOM } from '../../lib/room';
+import { ROOM, roomLink } from '../../lib/room';
 import { Knit, Snow } from '../../components/common';
 import { RoomCode } from '../../components/RoomGate';
 import type { Item } from '../../logic/types';
+
+/** Before round 3 (best in the welcome): every question of the survey, one after another. */
+function LobbyVote() {
+  const [qs, setQs] = useState<{ idx: number; prompt: { es: string }; options: { es: string }[] }[] | null>(null);
+  const [i, setI] = useState(0);
+  const [msg, setMsg] = useState('');
+  const key = `familion-encuesta-hecha-${ROOM}`;
+  const [done, setDone] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
+  const load = () => phone.lobbyQuestions().then((x) => setQs(x ?? [])).catch(() => setQs([]));
+  useEffect(() => { load(); }, []);
+  if (!qs) return <p className="muted">Cargando preguntas…</p>;
+  if (!qs.length) return <p>No hay encuesta en esta partida.</p>;
+  if (done || i >= qs.length) {
+    return (
+      <div className="card" style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: '2.4em' }}>✅</div>
+        <h2>¡Encuesta hecha!</h2>
+        <p>Tus votos son secretos. Saldrán en la ronda 3.</p>
+        <a className="btn" href={roomLink('jugar')} style={{ marginBottom: '0.6em' }}>Volver al juego</a>
+        <button className="btn ghost" onClick={() => { setDone(false); setI(0); try { localStorage.removeItem(key); } catch { /* */ } load(); }}>Cambiar mis respuestas</button>
+      </div>
+    );
+  }
+  const q = qs[i];
+  const tap = async (choice: number) => {
+    setMsg('');
+    try {
+      const r = await phone.lobbyVote(voterId(), q.idx, choice);
+      if (!r.ok) { setMsg(reasonText(r.reason)); return; }
+      if (i + 1 >= qs.length) { setDone(true); try { localStorage.setItem(key, '1'); } catch { /* */ } } else setI(i + 1);
+    } catch { setMsg(reasonText()); }
+  };
+  return (
+    <>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}>
+        <span className="muted">Encuesta secreta · {i + 1} de {qs.length}</span>
+        <button className="btn ghost small" onClick={load}>Actualizar nombres</button>
+      </div>
+      <h2 style={{ margin: 0 }}>{q.prompt?.es}</h2>
+      <div className="pick-list">
+        {q.options.map((o, k) => <button key={k} className="pick" onClick={() => tap(k)}>{o.es}</button>)}
+      </div>
+      {i > 0 && <button className="btn ghost small" onClick={() => setI(i - 1)}>← Anterior</button>}
+      {msg && <p role="status" className="gold" style={{ margin: 0 }}>{msg}</p>}
+    </>
+  );
+}
 
 /**
  * Familion, round 3: anyone at the table opens this from the TV's QR and votes in secret.
@@ -39,6 +86,7 @@ export default function Vote() {
   let body: React.ReactNode;
   if (!ROOM) body = <RoomCode />;
   else if (!g) body = <p className="muted">Conectando…</p>;
+  else if (g.round < 3) body = <LobbyVote />;
   else if (!open || !item) {
     body = (
       <div className="card" style={{ textAlign: 'center' }}>

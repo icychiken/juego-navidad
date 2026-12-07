@@ -12,6 +12,8 @@ export interface FlowCtx {
   isLittle?: (idx: number) => boolean;
   /** R3 voted on the spot: step 0 everyone votes an option, step 1 the teams guess the most voted. */
   isVote?: (idx: number) => boolean;
+  /** R3 question already voted before the game (in the welcome): skip the live vote, go straight to guessing. */
+  preVoted?: (idx: number) => boolean;
 }
 
 /** R3 voted on the spot: seconds to vote, then seconds for the teams to guess. */
@@ -34,7 +36,8 @@ function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   const cfg = roundCfg(round)!;
   if (round === 1 && ctx.isLittle?.(idx)) return { phase: 'play', item: idx, step: LITTLE_STEP, timer_stop: true };
   const p: Patch = { phase: 'play', item: idx, step: 0 };
-  if (round === 3 && ctx.isVote?.(idx)) p.timer_seconds = VOTE_SECONDS;
+  if (round === 3 && ctx.isVote?.(idx) && ctx.preVoted?.(idx)) { p.step = 1; p.timer_seconds = GUESS_SECONDS; }
+  else if (round === 3 && ctx.isVote?.(idx)) p.timer_seconds = VOTE_SECONDS;
   else if (cfg.seconds) p.timer_seconds = cfg.seconds;
   else p.timer_stop = true;
   if (round === 4) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';

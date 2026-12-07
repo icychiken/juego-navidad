@@ -154,6 +154,10 @@ describe('survey grouping', () => {
 });
 
 describe('flow', () => {
+  it('a question voted before the game goes straight to guessing', () => {
+    const c: FlowCtx = { ...ctx, isVote: () => true, preVoted: () => true };
+    expect(nextPatch(g({ round: 3 }), c)).toMatchObject({ phase: 'play', item: 0, step: 1, timer_seconds: 20 });
+  });
   it('a voted survey question: vote, then guess, then reveal', () => {
     const c: FlowCtx = { ...ctx, isVote: () => true };
     expect(nextPatch(g({ round: 3 }), c)).toMatchObject({ phase: 'play', item: 0, step: 0, timer_seconds: 25 });
