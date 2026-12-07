@@ -44,7 +44,13 @@ export function ScoresReveal({ g, live }: { g: Game; live: Live }) {
     for (const e of live.scores as ScoreEvent[]) if (e.round === g.round) m[e.pair_id] = (m[e.pair_id] ?? 0) + e.points;
     return m;
   }, [live.scores, g.round]);
-  const before = useMemo(() => Object.fromEntries(players.map((p) => [p.id, (live.totals[p.id] ?? 0) - (gained[p.id] ?? 0)])), [players, live.totals, gained]);
+  // Totals and score events arrive separately: never show a "before" below zero while one of them is still loading.
+  const before = useMemo(() => Object.fromEntries(players.map((p) => {
+    const t = live.totals[p.id] ?? 0, gain = gained[p.id] ?? 0;
+    return [p.id, gain > 0 && t < gain ? 0 : t - gain];
+  })), [players, live.totals, gained]);
+  // Nobody had points yet (first round): no ▲▼ arrows, everyone started tied.
+  const anyBefore = players.some((p) => (before[p.id] ?? 0) !== 0);
   const [stage, setStage] = useState(reduce ? 2 : 0); // 0 old order, 1 points pop in, 2 new order
   useEffect(() => {
     if (reduce) return;
@@ -60,7 +66,7 @@ export function ScoresReveal({ g, live }: { g: Game; live: Live }) {
       <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Marcador <span className="sub" style={{ fontSize: '0.5em' }}>Scoreboard</span></h1>
       <div className="race-board">
         {rows.map(({ pair, total, place }) => {
-          const up = stage === 2 ? oldPlace[pair.id] - place : 0;
+          const up = stage === 2 && anyBefore ? oldPlace[pair.id] - place : 0;
           const plus = gained[pair.id] ?? 0;
           return (
             <motion.div layout layoutDependency={place} key={pair.id} transition={{ type: 'spring', stiffness: 90, damping: 16 }} className={'race-row' + (place === 1 && stage === 2 && total > 0 ? ' leader' : '')}>
