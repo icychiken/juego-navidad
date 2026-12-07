@@ -6,6 +6,7 @@ import {
 import { materialsOf, nextLabel, nextPatch, nextRound, skipChallenge, type FlowCtx } from './flow';
 import type { Answer, Game, Item } from './types';
 import { r3Matched } from './derive';
+import { stem } from './survey';
 
 const T0 = '2026-12-24T20:00:00.000Z';
 const at = (s: number) => new Date(Date.parse(T0) + s * 1000).toISOString();
@@ -132,6 +133,15 @@ describe('R3 one answer', () => {
     const item = { idx: 0, solution: { board } } as unknown as Item;
     const answers = [{ pair_id: 'p', idx: 0, payload: { answers: ['pavo', 'turrón'] } }] as unknown as Answer[];
     expect(r3Matched(item, answers)).toEqual({ p: [2] });
+  });
+});
+
+describe('survey grouping', () => {
+  it('joins singular and plural answers', () => {
+    expect(stem('turrón')).toBe(stem('Turrones'));
+    expect(stem('calcetines')).toBe(stem('calcetín'));
+    expect(stem('pavo')).toBe('pavo');
+    expect(stem('gambas')).toBe('gamba');
   });
 });
 

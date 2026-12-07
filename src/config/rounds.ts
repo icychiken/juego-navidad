@@ -135,7 +135,21 @@ if (IS_FAMILION) {
   r4.tagline = { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' };
   r4.rules[1] = { es: 'Quien dibuja gana 25 por cada pareja que acierta.', en: 'The drawers get 25 per pair that guesses.' };
   ROUNDS.find((r) => r.n === 1)!.name = { es: 'Quiz navideño', en: 'Christmas quiz' };
-  ROUNDS.find((r) => r.n === 3)!.name = { es: 'Lo que dijeron todos', en: 'What everyone said' };
+  const r3 = ROUNDS.find((r) => r.n === 3)!;
+  r3.name = { es: 'Lo que dijeron todos', en: 'What everyone said' };
+  ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis de la Navidad?', en: 'How much do you know about Christmas?' };
+  r3.tagline = { es: 'Adivina lo más repetido en la encuesta', en: 'Guess the top survey answers' };
+  r3.rules = r3.rules.map((r) => ({ ...r, es: r.es.replace('más dijo la familia', 'más se repitió en la encuesta').replace('Cada familiar que dijo', 'Cada persona que dijo') }));
+  // Teams, not pairs: groups of friends can be 2 or 3.
+  const team = (t: string) => t
+    .replace(/Todas las parejas/g, 'Todos los equipos').replace(/todas las parejas/g, 'todos los equipos')
+    .replace(/\bde la pareja\b/g, 'del equipo').replace(/\bla pareja\b/g, 'el equipo').replace(/\bLa pareja\b/g, 'El equipo')
+    .replace(/\bUna pareja\b/g, 'Un equipo').replace(/\buna pareja\b/g, 'un equipo')
+    .replace(/\bparejas\b/g, 'equipos').replace(/\bpareja\b/g, 'equipo');
+  for (const r of ROUNDS) {
+    r.tagline = { ...r.tagline, es: team(r.tagline.es) };
+    r.rules = r.rules.map((x) => ({ ...x, es: team(x.es) }));
+  }
   // No Catalan round here: wherever the game shows the Catalan name, show the Spanish one.
   for (const r of ROUNDS) r.name = { ...r.name, ca: r.name.es };
 }

@@ -1,3 +1,4 @@
+import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useRef, useState } from 'react';
 import { phone, reasonText } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
@@ -101,7 +102,7 @@ function Q3({ ctx }: { ctx: Ctx }) {
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Encuesta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
       {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
-      <p className="muted" style={{ margin: 0 }}>Una sola respuesta: la que creáis que más dijo la familia.</p>
+      <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Una sola respuesta: la que creáis que más se repitió en la encuesta.' : 'Una sola respuesta: la que creáis que más dijo la familia.'}</p>
       <input className="field" value={val} maxLength={60} disabled={over} aria-label="Vuestra respuesta"
         placeholder="Vuestra respuesta" onChange={(e) => setVal(e.target.value)} />
       <button className="btn" disabled={over || !val.trim()}>{sent ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>
@@ -121,7 +122,7 @@ function Q4({ ctx }: { ctx: Ctx }) {
   if (g.phase === 'reveal') {
     const w = item?.solution?.word;
     const pts = myPoints(ctx, `r4:${g.item}`);
-    return <Center big={pts > 0 ? '🎉' : '🎨'} text={w ? `Era: ${w.ca ?? w.es}` : 'Mirad la tele'} sub={pts > 0 ? `+${pts} puntos` : w ? [w.es, w.en].filter(Boolean).join(' · ') : ''} />;
+    return <Center big={pts > 0 ? '🎉' : '🎨'} text={w ? `Era: ${IS_FAMILION ? w.es : w.ca ?? w.es}` : 'Mirad la tele'} sub={pts > 0 ? `+${pts} puntos` : w ? [IS_FAMILION ? '' : w.es, w.en].filter(Boolean).join(' · ') : ''} />;
   }
   if (drawing) return <Drawer ctx={ctx} word={word} />;
   return <Guesser ctx={ctx} />;
@@ -163,12 +164,12 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">Dibuixeu! · ¡Dibujad!</span><Clock endsAt={g.timer_ends_at} />
+        <span className="muted">{IS_FAMILION ? '¡Dibujad!' : 'Dibuixeu! · ¡Dibujad!'}</span><Clock endsAt={g.timer_ends_at} />
       </div>
       <div className="card" style={{ textAlign: 'center' }}>
-        <div className="muted" style={{ fontSize: '0.85em' }}>Paraula secreta · Palabra secreta</div>
-        <div className="display gold" style={{ fontSize: '2em' }}>{word?.ca ?? word?.es ?? '…'}</div>
-        {word && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
+        <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta' : 'Paraula secreta · Palabra secreta'}</div>
+        <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
+        {word && <div className="sub">{[IS_FAMILION ? '' : word.es, word.en].filter(Boolean).join(' · ')}</div>}
         <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>Sin letras ni números · No letters or numbers</div>
       </div>
       <div className="draw-pad">
@@ -191,9 +192,9 @@ function Guesser({ ctx }: { ctx: Ctx }) {
   const mine: { text: string }[] = status?.answer?.guesses ?? [];
   return (
     <>
-      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Què és? · ¿Qué es?</span><Clock endsAt={g.timer_ends_at} /></div>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{IS_FAMILION ? '¿Qué es?' : 'Què és? · ¿Qué es?'}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>Mirad el dibujo en la tele y escribid qué es</h2>
-      <p className="gold" style={{ margin: 0 }}>En català: +25 punts!</p>
+      {!IS_FAMILION && <p className="gold" style={{ margin: 0 }}>En català: +25 punts!</p>}
       <form className="rowx" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { send(ctx, { text: v.trim() }, 'Enviado'); setV(''); } }}>
         <input className="field" style={{ flex: 1 }} value={v} onChange={(e) => setV(e.target.value)} maxLength={40} disabled={over}
           aria-label="Vuestra respuesta" placeholder="Escribid aquí" autoComplete="off" />

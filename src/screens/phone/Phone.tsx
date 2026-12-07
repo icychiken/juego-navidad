@@ -54,7 +54,7 @@ export default function Phone() {
   else if (!token) body = IS_FAMILION
     ? <CreateTeam live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />
     : <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
-  else if (!me) body = <Center big="⏳" text="Cargando vuestra pareja…" />;
+  else if (!me) body = <Center big="⏳" text={IS_FAMILION ? 'Cargando vuestro equipo…' : 'Cargando vuestra pareja…'} />;
   else if (!me.team_name) body = <TeamSetup token={token} me={me} done={refresh} />;
   else body = <Main ctx={{ g, live, token, me, status, item, refresh, toast }} />;
 
@@ -141,7 +141,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
       </div>
       {pick?.joined && (
         <div className="card">
-          <p style={{ marginTop: 0 }}>Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.</p>
+          <p style={{ marginTop: 0 }}>{IS_FAMILION ? 'Este equipo ya entró desde otro móvil. Pedid su código de 4 letras al presentador (lo ve en su mando).' : 'Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.'}</p>
           <form onSubmit={(e) => { e.preventDefault(); go(pick, code); }} className="rowx">
             <input className="field" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.3em' }} maxLength={4}
               aria-label="Código de 4 letras" value={code} onChange={(e) => setCode(e.target.value)} />
@@ -235,7 +235,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
     <>
       <div className="muted">Ronda {g.round}</div>
       <h1>{lead ? cfg.name.ca : cfg.name.es}</h1>
-      <p className="sub" style={{ margin: 0 }}>{lead ? `${cfg.name.es} · ${cfg.name.en}` : cfg.name.en}</p>
+      <p className="sub" style={{ margin: 0 }}>{lead && !IS_FAMILION ? `${cfg.name.es} · ${cfg.name.en}` : cfg.name.en}</p>
       <div className="card">
         {cfg.rules.map((r, i) => <p key={i} style={{ margin: i ? '0.6em 0 0' : 0 }}>{r.es}</p>)}
       </div>

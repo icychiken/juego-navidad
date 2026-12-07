@@ -1,3 +1,4 @@
+import { IS_FAMILION } from '../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Pair, Tri as TriT } from '../logic/types';
@@ -33,8 +34,9 @@ export const Knit = ({ thin }: { thin?: boolean }) => <div className={thin ? 'kn
 /** Spanish main line with the English subtitle under it. `lead="ca"` puts Catalan first (round 4). */
 export function Tri({ t, lead = 'es', className, subClass = 'sub' }: { t?: TriT | null; lead?: 'es' | 'ca'; className?: string; subClass?: string }) {
   if (!t) return null;
-  const main = lead === 'ca' && t.ca ? t.ca : t.es;
-  const subs = (lead === 'ca' && t.ca ? [t.es, t.en] : [t.en]).filter(Boolean);
+  const L = IS_FAMILION ? 'es' : lead;
+  const main = L === 'ca' && t.ca ? t.ca : t.es;
+  const subs = (L === 'ca' && t.ca ? [t.es, t.en] : [t.en]).filter(Boolean);
   return (
     <span className={className}>
       <span>{main}</span>

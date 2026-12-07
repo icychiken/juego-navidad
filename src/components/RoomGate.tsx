@@ -62,7 +62,7 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
         <p className="muted" style={{ margin: 0 }}>{SLOGAN}</p>
         {route === 'tv' ? (
           <>
-            <p style={{ margin: 0 }}>Abre esta página en el ordenador conectado a la tele y crea la partida. Luego, cada pareja se une con su móvil.</p>
+            <p style={{ margin: 0 }}>Abre esta página en el ordenador conectado a la tele y crea la partida. Luego, cada equipo se une con su móvil.</p>
             <button className="btn" onClick={create} disabled={busy}>{busy ? 'Creando…' : 'Crear una partida'}</button>
           </>
         ) : (

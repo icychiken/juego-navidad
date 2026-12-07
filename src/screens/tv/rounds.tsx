@@ -1,3 +1,4 @@
+import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useMemo, useRef } from 'react';
 import { RetoAnim, type RetoKind } from './retos';
 import { AnimatePresence, motion } from 'motion/react';
@@ -130,7 +131,7 @@ export function R2({ g, live, data }: P) {
     .sort((a, b) => b.pts - a.pts);
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
-      <Head g={g} item={item} total={total} />
+      <RetoHead g={g} item={item} total={total} />
       <div className="center fill">
         {left !== null ? (
           <motion.div key={Math.ceil(left)} initial={{ scale: 1.15 }} animate={{ scale: 1 }}
@@ -141,7 +142,6 @@ export function R2({ g, live, data }: P) {
           retoKind(item) ? (
             <>
               <RetoAnim kind={retoKind(item)!} />
-              {item?.meta?.materials && <p className="muted" style={{ margin: '1vh 0 0', fontSize: '0.95em' }}>Material: {item.meta.materials}</p>}
             </>
           ) : <p className="display" style={{ fontSize: '3em' }}>¿Preparados? <span className="sub">Ready?</span></p>
         ) : null}
@@ -153,6 +153,22 @@ export function R2({ g, live, data }: P) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** R2 header: the challenge's short name big, then what to do and the material, so the animation keeps its room. */
+function RetoHead({ g, item, total }: { g: Game; item?: Item; total: number }) {
+  const es = item?.prompt?.es ?? '';
+  const cut = es.indexOf(':');
+  const name = cut > 0 ? es.slice(0, cut) : es;
+  const how = cut > 0 ? es.slice(cut + 1).trim() : '';
+  return (
+    <div>
+      <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.6vh' }}>{total ? `${g.item + 1} de ${total}` : ''}</div>
+      <h2 className="display" style={{ fontSize: '2.6em', margin: 0, lineHeight: 1.05 }}>{name}</h2>
+      {how && <p style={{ margin: '0.8vh 0 0', fontSize: '1.05em', maxWidth: '70ch' }}>{how.charAt(0).toUpperCase() + how.slice(1)}.</p>}
+      {item?.meta?.materials && <p className="gold" style={{ margin: '0.6vh 0 0', fontSize: '0.9em' }}>Material: {item.meta.materials}</p>}
     </div>
   );
 }
@@ -223,26 +239,26 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
       <div className="canvas-frame"><canvas ref={cv} aria-label="Dibujo en directo" /></div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2vh' }}>
         <div>
-          <div className="muted" style={{ fontSize: '0.8em' }}>Dibuixa · Dibuja · Drawing</div>
+          <div className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Dibuja · Drawing' : 'Dibuixa · Dibuja · Drawing'}</div>
           {drawer && <div style={{ fontSize: '1.2em', marginTop: '0.4em' }}><PairTag pair={drawer} /></div>}
         </div>
         {reveal && word ? (
           <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-            <div className="display gold" style={{ fontSize: '3em' }}>{word.ca ?? word.es}</div>
-            <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>
+            <div className="display gold" style={{ fontSize: '3em' }}>{IS_FAMILION ? word.es : word.ca ?? word.es}</div>
+            <div className="sub">{[IS_FAMILION ? '' : word.es, word.en].filter(Boolean).join(' · ')}</div>
           </motion.div>
         ) : (
           <Timer g={g} total={cfg.seconds!} />
         )}
         <div>
-          <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>Ho han endevinat · Lo han adivinado</div>
+          <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado' : 'Ho han endevinat · Lo han adivinado'}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
             <AnimatePresence>
               {guesses.map((x, i) => {
                 const p = byId(live, x.pair_id);
                 return p && (
                   <motion.div key={x.pair_id} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
-                    <PairTag pair={p} /> {i === 0 && '🥇'} {x.catalan && <span className="gold">· en català!</span>}
+                    <PairTag pair={p} /> {i === 0 && '🥇'} {x.catalan && !IS_FAMILION && <span className="gold">· en català!</span>}
                   </motion.div>
                 );
               })}

@@ -36,7 +36,7 @@ export function MaterialsChecklist({ pin }: { pin: string }) {
       <h2 className="display" style={{ margin: '0 0 0.3em' }}>{done ? 'Material listo ✓' : 'Prepara esto antes de empezar'}</h2>
       <p className="muted" style={{ margin: '0 0 0.6em', fontSize: '0.9em' }}>Para los retos de 1 minuto (ronda 2). Si os falta algo, el reto se puede saltar en ese momento.</p>
       {list.map((m) => (
-        <label key={m.reto} className="rowx" style={{ alignItems: 'flex-start', marginBottom: '0.4em' }}>
+        <label key={m.reto} style={{ display: 'flex', gap: '0.6em', alignItems: 'flex-start', marginBottom: '0.4em' }}>
           <input type="checkbox" checked={ok.includes(m.reto)} onChange={() => toggle(m.reto)} style={{ marginTop: '0.3em' }} />
           <span><b>{m.reto}:</b> {m.materials}</span>
         </label>

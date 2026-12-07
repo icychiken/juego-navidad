@@ -14,6 +14,14 @@ export interface Group {
 
 const uniq = <T,>(xs: T[]) => [...new Set(xs)];
 
+/** Grouping key: normalized text without a plural ending, so "turrón" and "turrones" land together. */
+export function stem(t: string): string {
+  const n = normalize(t);
+  if (n.length > 5 && /[^aeiou]es$/.test(n)) return n.slice(0, -2);
+  if (n.length > 3 && n.endsWith('s') && !n.endsWith('ss')) return n.slice(0, -1);
+  return n;
+}
+
 /** Most common original spelling of a set of answers. */
 function commonest(texts: string[]): string {
   const c = new Map<string, number>();
@@ -30,12 +38,12 @@ export function buildGroups(responses: SurveyResp[], idx: number, board: BoardSl
   const rs = responses.filter((r) => r.idx === idx && r.answer.trim());
   const slots = board.map((s, i) => ({
     key: `b${i}`, label: s.text.es, en: s.text.en,
-    names: new Set([s.text.es, s.text.en ?? '', ...(s.aliases ?? [])].map(normalize).filter(Boolean)),
+    names: new Set([s.text.es, s.text.en ?? '', ...(s.aliases ?? [])].map(stem).filter(Boolean)),
     texts: [] as string[], respondents: [] as string[],
   }));
   const free = new Map<string, { texts: string[]; respondents: string[] }>();
   for (const r of rs) {
-    const n = normalize(r.answer);
+    const n = stem(r.answer);
     if (!n) continue;
     const slot = slots.find((s) => s.names.has(n));
     if (slot) { slot.texts.push(r.answer.trim()); slot.respondents.push(r.respondent); continue; }

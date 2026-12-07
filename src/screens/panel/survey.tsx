@@ -11,7 +11,7 @@ export async function autoBoards(pin: string): Promise<number> {
   let n = 0;
   for (const q of it ?? []) {
     if (q.solution?.board?.length) continue;
-    const board = toBoard(buildGroups(r ?? [], q.idx, [], 6));
+    const board = toBoard(buildGroups(r ?? [], q.idx, [], 6)).map((b) => ({ ...b, text: { ...b.text, es: b.text.es.charAt(0).toUpperCase() + b.text.es.slice(1) } }));
     if (board.length) { await host.setBoard(pin, q.idx, board); n++; }
   }
   return n;

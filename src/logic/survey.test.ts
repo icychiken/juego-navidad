@@ -27,7 +27,7 @@ describe('survey', () => {
 
   it('builds the board with counts and aliases, and reloads it into the same groups', () => {
     let gs = mergeGroups(buildGroups(rs, 0), ['n:siesta', 'n:lasiesta', 'n:dormir']);
-    gs = mergeGroups(gs, ['n:jugaracartas', 'n:cartas']);
+    gs = mergeGroups(gs, ['n:jugaracarta', 'n:carta']);
     gs = gs.map((g) => ({ ...g, onBoard: g.respondents.length >= 2, ...(g.key === 'n:siesta' ? { label: 'Dormir la siesta', en: 'Nap' } : {}) }));
     const board = toBoard(gs);
     expect(board.map((b) => [b.text.es, b.count])).toEqual([['Dormir la siesta', 4], ['cartas', 2]]);

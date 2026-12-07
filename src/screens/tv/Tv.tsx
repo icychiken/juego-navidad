@@ -84,7 +84,7 @@ export default function Tv() {
         {cfg && <span className="round-name">Ronda {g.round} · {cfg.name.es}</span>}
         {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}</span>}
         {g.round === 8 && <span className="round-name">¡Final!</span>}
-        <span>{players.length} parejas conectadas</span>
+        <span>{players.length} {IS_FAMILION ? 'equipos' : 'parejas'} conectad{IS_FAMILION ? 'os' : 'as'}</span>
         {!live.online && <span style={{ color: 'var(--gold-2)' }}>Reconectando…</span>}
         {slowTv && g.round !== 6 && <span className="gold" role="status">⚠️ La tele va a unos 30 fps: enchufa el cargador y quita el Ahorro de energía de Chrome</span>}
         <span className="spacer" />
@@ -191,8 +191,8 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
     <div className="lobby-grid">
       <div>
         <h1 className="tv-title">{IS_FAMILION ? BRAND : <>Juego de<br />Navidad</>}</h1>
-        <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>Una persona de cada pareja: escanead el código con el móvil.</p>
-        <p className="sub">One person per pair: scan the code with your phone.</p>
+        <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>{IS_FAMILION ? 'Un móvil por equipo: escanead el código y cread vuestro equipo.' : 'Una persona de cada pareja: escanead el código con el móvil.'}</p>
+        <p className="sub">{IS_FAMILION ? 'One phone per team: scan the code and create your team.' : 'One person per pair: scan the code with your phone.'}</p>
         <div className="tag-cloud" style={{ marginTop: '3vh' }}>
           <AnimatePresence>
             {joined.map((p) => (
@@ -203,7 +203,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
             ))}
           </AnimatePresence>
         </div>
-        <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} parejas dentro</p>
+        <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'equipos' : 'parejas'} dentro</p>
       </div>
       <div className="center">
         <div className="qr-card">{qr && <img src={qr} alt="Código QR para unirse al juego" />}</div>
