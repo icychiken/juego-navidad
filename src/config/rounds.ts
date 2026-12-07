@@ -51,7 +51,7 @@ export const ROUNDS: RoundCfg[] = [
     name: { es: 'Lo que dijo la familia', en: 'The family said…', ca: 'El que va dir la família' },
     tagline: { es: 'Adivina lo que más respondió la familia', en: 'Guess the family’s top answers' },
     rules: [
-      { es: 'Cada pareja escribe una sola respuesta: la que creáis que más dijo la familia. Cada familiar que dijo lo mismo vale 20 puntos.', en: 'Each pair writes just one answer. Each relative who said the same is worth 20 points.' },
+      { es: 'Cada pareja escribe una sola respuesta: la que creáis que más dijo la familia. Cada familiar que dijo lo mismo vale 40 puntos.', en: 'Each pair writes just one answer. Each relative who said the same is worth 40 points.' },
     ],
     seconds: 60,
     maxItems: 7,

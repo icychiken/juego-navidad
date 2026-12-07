@@ -48,7 +48,7 @@ describe('scoring', () => {
     expect(autoMatchR3(board, ['se quita las zapatillas', 'zapatos fuera', 'café'])).toEqual([0, 1]);
     expect(autoMatchR3(board, ['pide cafe', 'quitarse los zapatos'])).toEqual([0]);
     const evs = scoreR3(board, { a: [0, 1, 1], b: [], c: [2] }, 0);
-    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 160], ['c', 20]]);
+    expect(evs.map((e) => [e.pair_id, e.points])).toEqual([['a', 320], ['c', 40]]);
   });
 
   it('R4: first 150, others 75, catalan +25, drawer 25 each', () => {

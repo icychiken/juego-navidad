@@ -55,12 +55,12 @@ export function matchOneR3(board: BoardSlot[], answer: string | undefined): numb
   return [hits.reduce((best, i) => ((board[i]?.count ?? 0) > (board[best]?.count ?? 0) ? i : best), hits[0])];
 }
 
-/** R3: 20 points per relative who gave a matched answer. */
+/** R3: 40 points per relative who gave the matched answer (one answer per pair). */
 export function scoreR3(board: BoardSlot[], matched: Record<string, number[]>, idx: number): ScoreEvent[] {
   return Object.entries(matched)
     .map(([pair_id, slots]) => ({
       pair_id, round: 3,
-      points: [...new Set(slots)].reduce((s, i) => s + 20 * (board[i]?.count ?? 0), 0),
+      points: [...new Set(slots)].reduce((s, i) => s + 40 * (board[i]?.count ?? 0), 0),
       reason: `Encuesta ${idx + 1}`,
     }))
     .filter((e) => e.points > 0);
