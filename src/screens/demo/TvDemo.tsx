@@ -14,12 +14,12 @@ import type { Stroke } from '../../lib/draw';
  * real data): the scoreboard between rounds, the quiz and board reveals, and the final ceremony.
  */
 const SCREENS = {
-  listos: 'Empieza el juego', peque: 'Aviso: pregunta del peque', vasos: 'Reto: vasos con globo', papel: 'Reto: pies de elfo', caja: 'Reto: sacude la caja', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
+  listos: 'Empieza el juego', peque: 'Aviso: pregunta del peque', vasos: 'Reto: vasos con globo', papel: 'Reto: pies de elfo', caja: 'Reto: sacude la caja', calcetines: 'Reto: canasta de calcetines', galleta: 'Reto: galleta en la frente', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
   r2: 'Reto con reloj (ronda 2)', r3: 'Tablero (ronda 3)', r4: 'Dibujo en directo (ronda 4)', r5: 'Votos (ronda 5)',
   r7: 'Apuesta y resultado (ronda 7)', podio: 'Ceremonia final',
 } as const;
 type Screen = keyof typeof SCREENS;
-const STEPS: Record<Screen, number> = { listos: 0, peque: 0, vasos: 0, papel: 0, caja: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 7, r4: 0, r5: 0, r7: 1, podio: 5 };
+const STEPS: Record<Screen, number> = { listos: 0, peque: 0, vasos: 0, papel: 0, caja: 0, calcetines: 0, galleta: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 7, r4: 0, r5: 0, r7: 1, podio: 5 };
 
 // A reindeer drawn stroke by stroke for the drawing round (normalised 0..1 canvas coordinates).
 const ring = (cx: number, cy: number, rx: number, ry: number, n = 36): [number, number][] =>
@@ -45,7 +45,9 @@ const partial = (k: number): Stroke[] => {
 const REINDEER_PTS = REINDEER.reduce((a, s) => a + s.pts.length, 0);
 
 const reto = (anim: string, es: string, materials: string): Item => ({ round: 2, idx: 0, kind: 'challenge', prompt: { es }, options: null, solution: null, meta: { anim, materials } } as unknown as Item);
-const RETOS: Record<'vasos' | 'papel' | 'caja', Item> = {
+const RETOS: Record<'vasos' | 'papel' | 'caja' | 'calcetines' | 'galleta', Item> = {
+  calcetines: reto('calcetines', 'Canasta de calcetines: haced 5 bolas con calcetines y encestadlas en un cesto a tres pasos', '5 pares de calcetines y 1 cesto u olla por equipo'),
+  galleta: reto('galleta', 'Galleta en la frente: llevadla hasta la boca sin manos, solo moviendo la cara', '1 galleta por jugador'),
   vasos: reto('vasos', 'Pirámide de vasos con globo: montad una pirámide de 5 vasos (3 abajo y 2 arriba) sin tocarlos', '6 vasos y 3 globos por equipo'),
   papel: reto('papel', 'Pies de elfo: sentados y en calcetines, arrastrad el papel de regalo con los pies hasta dejarlo debajo de la silla', '1 silla y 1 tira de papel de regalo por equipo'),
   caja: reto('caja', 'Sacude la caja: con la caja atada a la cintura, sacad las 10 pelotas sin usar las manos', '1 caja de pañuelos, 1 cinturón y 10 pelotas por equipo'),
@@ -117,7 +119,7 @@ export default function TvDemo() {
         {screen === 'podio' && <Ceremony g={{ ...base, round: 8, phase: 'intro', step }} live={live} />}
         {screen === 'listos' && <Lobby g={{ ...base, round: 0, lobby_stage: 'ready' }} live={live} />}
         {screen === 'intro' && <RoundIntro g={{ ...base, round: Math.min(7, Math.max(1, Number(q.get('ronda') ?? step + 1))), phase: 'intro' }} live={live} />}
-        {(screen === 'vasos' || screen === 'papel' || screen === 'caja') && (
+        {(screen === 'vasos' || screen === 'papel' || screen === 'caja' || screen === 'calcetines' || screen === 'galleta') && (
           <R2 g={{ ...base, round: 2, phase: 'play', item: 0, timer_ends_at: null }} live={{ ...live, scores: [] }}
             data={{ ...data, items: [RETOS[screen]] }} />
         )}

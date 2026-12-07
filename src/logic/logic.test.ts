@@ -3,7 +3,7 @@ import { matches, normalize } from './text';
 import {
   applyTurron, autoMatchR3, matchOneR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, scoreYear, totals,
 } from './scoring';
-import { nextLabel, nextPatch, nextRound, type FlowCtx } from './flow';
+import { materialsOf, nextLabel, nextPatch, nextRound, skipChallenge, type FlowCtx } from './flow';
 import type { Answer, Game, Item } from './types';
 import { r3Matched } from './derive';
 
@@ -136,6 +136,19 @@ describe('R3 one answer', () => {
 });
 
 describe('flow', () => {
+  it('skipping a challenge goes to the next one, and after the last to the scores', () => {
+    const c: FlowCtx = { ...ctx, itemsCount: () => 2 };
+    expect(skipChallenge(g({ round: 2, phase: 'play', item: 0 }), c)).toMatchObject({ phase: 'play', item: 1, step: 0 });
+    expect(skipChallenge(g({ round: 2, phase: 'play', item: 1 }), c)).toMatchObject({ phase: 'scores', timer_stop: true });
+    expect(skipChallenge(g({ round: 1, phase: 'play', item: 0 }), c)).toBeNull();
+  });
+  it('lists the materials of each challenge by its short name', () => {
+    expect(materialsOf([
+      { idx: 1, prompt: { es: 'Galleta en la frente: con una galleta…' }, meta: { materials: '1 galleta por jugador' } },
+      { idx: 0, prompt: { es: 'Canasta de calcetines: haced 5 bolas…' }, meta: { materials: '5 pares de calcetines' } },
+      { idx: 2, prompt: { es: 'Sin nada' }, meta: {} },
+    ])).toEqual([{ reto: 'Canasta de calcetines', materials: '5 pares de calcetines' }, { reto: 'Galleta en la frente', materials: '1 galleta por jugador' }]);
+  });
   it('a little-one question opens with the notice, then the timed question', () => {
     const c: FlowCtx = { ...ctx, isLittle: (i) => i === 1 };
     expect(nextPatch(g({ round: 1 }), c)).toMatchObject({ phase: 'play', item: 0, step: 0, timer_seconds: 20 });

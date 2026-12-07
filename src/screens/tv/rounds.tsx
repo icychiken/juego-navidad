@@ -115,9 +115,9 @@ export function R1({ g, live, data }: P) {
 /** Which how-to animation a challenge uses: meta.anim, or guessed from its name. */
 function retoKind(item: { prompt?: { es?: string }; meta?: { anim?: string } } | undefined): RetoKind | null {
   const a = item?.meta?.anim;
-  if (a === 'vasos' || a === 'papel' || a === 'caja') return a;
+  if (a === 'vasos' || a === 'papel' || a === 'caja' || a === 'calcetines' || a === 'galleta') return a;
   const es = item?.prompt?.es?.toLowerCase() ?? '';
-  return es.includes('globo') ? 'vasos' : es.includes('papel') ? 'papel' : es.includes('caja') ? 'caja' : null;
+  return es.includes('globo') ? 'vasos' : es.includes('calcet') ? 'calcetines' : es.includes('galleta') ? 'galleta' : es.includes('papel') ? 'papel' : es.includes('caja') ? 'caja' : null;
 }
 
 export function R2({ g, live, data }: P) {

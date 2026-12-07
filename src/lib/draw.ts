@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ROOM } from './room';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
@@ -17,7 +18,7 @@ export function useDrawChannel(key: string, role: 'drawer' | 'viewer') {
 
   useEffect(() => {
     setStrokes([]);
-    const ch = supabase.channel('draw-' + key, { config: { broadcast: { self: false } } });
+    const ch = supabase.channel('draw-' + (ROOM ? ROOM + '-' : '') + key, { config: { broadcast: { self: false } } });
     if (role === 'viewer') {
       ch.on('broadcast', { event: 'stroke' }, ({ payload }) => {
         const s = payload as Stroke;

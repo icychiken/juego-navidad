@@ -1,9 +1,11 @@
+import { IS_FAMILION } from '../../config/edition';
+import { ROOM, roomLink } from '../../lib/room';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { survey } from '../../lib/api';
 import { Knit, Snow } from '../../components/common';
 
-const ID_KEY = 'jn-survey-id';
+const ID_KEY = IS_FAMILION ? `familion-encuesta-${ROOM}` : 'jn-survey-id';
 function myId() {
   let id = localStorage.getItem(ID_KEY);
   if (!id) { id = crypto.randomUUID(); localStorage.setItem(ID_KEY, id); }
@@ -58,6 +60,12 @@ export default function Survey() {
             <p style={{ marginBottom: 0 }}>Tus respuestas están guardadas. No se las cuentes a nadie: se usarán en el juego. Puedes volver a esta página y cambiarlas mientras la encuesta siga abierta.</p>
             <p className="sub" style={{ marginBottom: 0 }}>Thank you! Your answers are saved. Keep them secret, they are part of the game.</p>
             <button className="btn ghost" style={{ marginTop: '1em' }} onClick={() => setState('idle')}>Cambiar mis respuestas</button>
+            {IS_FAMILION && (
+              <div className="rowx" style={{ marginTop: '0.8em', justifyContent: 'center' }}>
+                <button className="btn ghost" onClick={() => { localStorage.removeItem(ID_KEY); location.reload(); }}>Ahora contesta otra persona</button>
+                <a className="btn" href={roomLink('jugar')}>Volver al juego</a>
+              </div>
+            )}
           </motion.div>
         ) : !open ? (
           <div className="card"><h2>La encuesta está cerrada</h2><p className="sub" style={{ margin: 0 }}>The survey is closed. Thanks!</p></div>

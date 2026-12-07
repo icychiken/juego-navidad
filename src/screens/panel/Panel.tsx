@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { IS_FAMILION } from '../../config/edition';
+import { roomLink } from '../../lib/room';
+import { HostGate } from '../../components/RoomGate';
 import { broadcastGame, useLive, type Live } from '../../lib/live';
 import { getPin, setPin, useHostPairs, useRoundData, type RoundData } from '../../lib/hostData';
 import { host } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
 import { ROUNDS, roundCfg } from '../../config/rounds';
-import { LITTLE_STEP, nextLabel, nextPatch, type FlowCtx } from '../../logic/flow';
+import { LITTLE_STEP, nextLabel, nextPatch, skipChallenge, type FlowCtx } from '../../logic/flow';
+import { MaterialsChecklist } from '../../components/Materials';
 import type { Game, HostPair } from '../../logic/types';
 import { Knit, PairTag } from '../../components/common';
 import { PinGate } from '../../components/PinGate';
@@ -13,7 +17,7 @@ import { useBots } from './bots';
 import { RoundHelper } from './helpers';
 import { raceEntries } from '../../logic/derive';
 import { HORSES } from '../../config/horses';
-import { SurveyTab } from './survey';
+import { SurveyTab, autoBoards } from './survey';
 
 export default function Panel() {
   const [pin, setPinS] = useState(getPin());
@@ -26,7 +30,7 @@ export default function Panel() {
   useAutoScore(pin, g, live, data);
   useBots(bots, g, hostPairs, data);
 
-  if (!pin) return <PinGate title="Panel del presentador" onOk={setPinS} />;
+  if (!pin) return IS_FAMILION ? <HostGate route="panel" onOk={setPinS} /> : <PinGate title="Panel del presentador" onOk={setPinS} />;
   return (
     <>
       <Knit thin />
@@ -123,6 +127,12 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
     void set({ timer_add: -Math.floor(left - 3) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allIn, g.item, g.step]);
+  // Familion: nobody prepares the survey boards by hand; they are made from the answers when round 3 starts.
+  useEffect(() => {
+    if (!IS_FAMILION || g.round !== 3 || g.phase !== 'intro') return;
+    autoBoards(pin).then((n) => { if (n) data.reload?.(); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.round, g.phase]);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
 
   return (
@@ -150,6 +160,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
         {g.round >= 1 && g.round <= 7 && g.phase === 'play' && (
           <div className="rowx">
             {g.round === 2 && <button className="btn red" onClick={() => set({ timer_seconds: 60 })}>Arrancar 60 s</button>}
+            {g.round === 2 && left === null && <button className="btn ghost small" onClick={() => { const p = skipChallenge(g, ctx); if (p && confirm('¿Saltar este reto? No da puntos a nadie.')) set(p); }}>Saltar reto (falta material)</button>}
             <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_add: 15 })}>+15 s</button>
             <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_stop: true })}>Parar reloj</button>
           </div>
@@ -195,7 +206,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
         </div>
       </section>
       <section className="card">
-        {g.round === 0 ? <LobbyHelp live={live} hostPairs={hostPairs} /> :
+        {g.round === 0 ? <><LobbyHelp live={live} hostPairs={hostPairs} /><MaterialsChecklist pin={pin} /></> :
           g.round === 8 ? <p>{g.step < 5 ? 'Ceremonia final: pulsad el botón para desvelar cada puesto. Dejad unos segundos de redoble antes de cada uno.' : 'Fin del juego. ¡Feliz Navidad!'}</p> :
             <RoundHelper g={g} live={live} data={data} pin={pin} ctx={ctx} />}
       </section>
@@ -288,8 +299,8 @@ function Settings({ pin, onLogout }: { pin: string; onLogout: () => void }) {
       <div>
         <h3 style={{ marginTop: 0 }}>Enlaces</h3>
         <p>TV: <a className="gold" href={`${base}#/tv`} target="_blank">{base}#/tv</a></p>
-        <p>Jugadores: <a className="gold" href={`${base}#/jugar`} target="_blank">{base}#/jugar</a></p>
-        <p>Encuesta: <a className="gold" href={`${base}#/encuesta`} target="_blank">{base}#/encuesta</a></p>
+        <p>Jugadores: <a className="gold" href={IS_FAMILION ? roomLink('jugar') : `${base}#/jugar`} target="_blank">{IS_FAMILION ? roomLink('jugar') : `${base}#/jugar`}</a></p>
+        <p>Encuesta: <a className="gold" href={IS_FAMILION ? roomLink('encuesta') : `${base}#/encuesta`} target="_blank">{IS_FAMILION ? roomLink('encuesta') : `${base}#/encuesta`}</a></p>
       </div>
       <form className="rowx" onSubmit={async (e) => {
         e.preventDefault();

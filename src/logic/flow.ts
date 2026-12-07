@@ -77,6 +77,21 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
   }
 }
 
+/** R2: skip the current challenge before its 60 s start (missing material). Goes to the next one, or to the scores. */
+export function skipChallenge(g: Game, ctx: FlowCtx): Patch | null {
+  if (g.round !== 2 || g.phase !== 'play') return null;
+  const expect = { round: g.round, phase: g.phase, item: g.item, step: g.step };
+  if (g.item + 1 < ctx.itemsCount(2)) return { expect, ...startItem(2, g.item + 1, ctx) };
+  return { expect, phase: 'scores', step: 0, timer_stop: true };
+}
+
+/** Distinct materials of the round 2 challenges, in play order, for the "prepare this" list. */
+export function materialsOf(items: { idx: number; prompt?: { es?: string } | null; meta?: { materials?: string } | null }[]): { reto: string; materials: string }[] {
+  return [...items].sort((a, b) => a.idx - b.idx)
+    .filter((it) => it.meta?.materials)
+    .map((it) => ({ reto: (it.prompt?.es ?? '').split(':')[0].trim(), materials: it.meta!.materials! }));
+}
+
 /** Human label of what "next" will do, for the host button. */
 export function nextLabel(g: Game, ctx: FlowCtx): string {
   const p = nextPatch(g, ctx);

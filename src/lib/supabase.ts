@@ -1,11 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
+import { IS_FAMILION } from '../config/edition';
+import { ROOM } from './room';
 
 // Publishable key: safe to ship in the browser. All writes go through RPCs that check a pair token or the host PIN.
-export const SUPABASE_URL = 'https://qfphzqqlmtiupdvxuwpy.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_Mx3hci-bhfJP1uIQU7pTuQ_EfifGXyv';
+// Familion has its own project, with rooms; every request carries the room (x-room header).
+export const SUPABASE_URL = IS_FAMILION ? 'https://drmmfwijuhmyqfqsnwxh.supabase.co' : 'https://qfphzqqlmtiupdvxuwpy.supabase.co';
+const SUPABASE_KEY = IS_FAMILION ? 'sb_publishable_YCZ4DbK5ueUyjfTIfZKRKA_BwBK2o3B' : 'sb_publishable_Mx3hci-bhfJP1uIQU7pTuQ_EfifGXyv';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
+  global: { headers: ROOM ? { 'x-room': ROOM } : {} },
   // Heartbeat in a worker so a phone with the screen locked keeps (or quickly regains) its connection.
   realtime: {
     params: { eventsPerSecond: 60 },

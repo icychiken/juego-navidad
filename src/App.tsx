@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { BRAND, IS_FAMILION, SLOGAN } from './config/edition';
 import { Knit, Snow } from './components/common';
 
 const Tv = lazy(() => import('./screens/tv/Tv'));
@@ -32,11 +33,12 @@ function Home() {
       <Snow />
       <Knit />
       <div className="home">
-        <h1 className="display" style={{ fontSize: 'clamp(2.4em, 9vw, 5em)', margin: 0 }}>Juego de Navidad</h1>
+        <h1 className="display" style={{ fontSize: 'clamp(2.4em, 9vw, 5em)', margin: 0 }}>{BRAND}</h1>
+        {IS_FAMILION && <p style={{ margin: 0 }}>{SLOGAN}</p>}
         <p className="muted" style={{ margin: 0 }}>¿Qué pantalla es esta?</p>
-        <a className="btn" href="#/jugar">Soy jugador</a>
-        <a className="btn ghost" style={{ color: 'var(--snow)' }} href="#/tv">Esta es la tele</a>
-        <a className="btn ghost" style={{ color: 'var(--snow)' }} href="#/panel">Panel del presentador</a>
+        <a className="btn" href="#/jugar">{IS_FAMILION ? 'Unirme a una partida' : 'Soy jugador'}</a>
+        <a className="btn ghost" style={{ color: 'var(--snow)' }} href="#/tv">{IS_FAMILION ? 'Crear una partida (en la tele)' : 'Esta es la tele'}</a>
+        {!IS_FAMILION && <a className="btn ghost" style={{ color: 'var(--snow)' }} href="#/panel">Panel del presentador</a>}
       </div>
     </>
   );

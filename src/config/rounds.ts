@@ -1,3 +1,4 @@
+import { IS_FAMILION } from './edition';
 import type { Tri } from '../logic/types';
 
 export interface RoundCfg {
@@ -125,3 +126,16 @@ export const PAIR_COLORS = ['#e5484d', '#30a46c', '#3e8ef7', '#f5b83d', '#a06cd5
 export const pairColor = (slot: number) => PAIR_COLORS[((slot % PAIR_COLORS.length) + PAIR_COLORS.length) % PAIR_COLORS.length];
 
 export const EMOJIS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🔔', '⭐', '🧦', '🍫', '🐧'];
+
+// Familion: no family-specific or Catalan-only wording.
+if (IS_FAMILION) {
+  const r2 = ROUNDS.find((r) => r.n === 2)!;
+  r2.rules[1] = { es: 'Cada reto lo hace un miembro de la pareja: elegid quién sale.', en: 'One member of each pair does each challenge.' };
+  const r4 = ROUNDS.find((r) => r.n === 4)!;
+  r4.tagline = { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' };
+  r4.rules[1] = { es: 'Quien dibuja gana 25 por cada pareja que acierta.', en: 'The drawers get 25 per pair that guesses.' };
+  ROUNDS.find((r) => r.n === 1)!.name = { es: 'Quiz navideño', en: 'Christmas quiz' };
+  ROUNDS.find((r) => r.n === 3)!.name = { es: 'Lo que dijeron todos', en: 'What everyone said' };
+  // No Catalan round here: wherever the game shows the Catalan name, show the Spanish one.
+  for (const r of ROUNDS) r.name = { ...r.name, ca: r.name.es };
+}

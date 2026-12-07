@@ -8,6 +8,7 @@ export type Result = { ok: boolean; reason?: string; [k: string]: any };
 /** Phone side: every call carries the pair token. */
 export const phone = {
   join: (pairId: string, code?: string) => rpc<string>('join_pair', { p_pair: pairId, p_code: code ?? null }),
+  createPair: (members: string) => rpc<{ pair: string; token: string; code: string }>('create_pair', { p_members: members }),
   setTeam: (t: string, name: string, emoji: string) => rpc<void>('set_team', { p_token: t, p_name: name, p_emoji: emoji }),
   status: (t: string) => rpc<{ pair: any; score: number; answer: any; vote: number | null }>('my_status', { p_token: t }),
   turron: (t: string) => rpc<Result>('use_turron', { p_token: t }),

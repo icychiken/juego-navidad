@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ROOM } from './room';
 import { supabase } from './supabase';
 import { syncClock } from './clock';
 import type { Game, Pair, ScoreEvent } from '../logic/types';
@@ -26,6 +27,10 @@ export interface Live {
  * ms). Whichever arrives first wins; an older row never replaces a newer one.
  */
 let fast: ReturnType<typeof supabase.channel> | null = null;
+// Familion: only this room's rows (reads and live changes).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const inRoom = <Q,>(q: Q): Q => (ROOM ? (q as any).eq('room', ROOM) : q);
+const roomFilter = ROOM ? { filter: `room=eq.${ROOM}` } : {};
 export function broadcastGame(g: Game) {
   void fast?.send({ type: 'broadcast', event: 'game', payload: g });
 }
@@ -44,21 +49,21 @@ export function useLive(): Live {
     alive.current = true;
     const take = (g: Game) => setGame((cur) => (newer(cur, g) && JSON.stringify(cur) !== JSON.stringify(g) ? g : cur));
     const fetchGame = async () => {
-      const { data } = await supabase.from('game').select('*').eq('id', 1).single();
+      const { data } = await inRoom(supabase.from('game').select('*').eq('id', 1)).single();
       if (alive.current && data) take(data as Game);
     };
     // Refetches that bring back the same data keep the old array, so nothing re-renders.
     const same = <T,>(next: T) => (cur: T) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next);
     const fetchPairs = async () => {
-      const { data } = await supabase.from('pairs').select('*').order('slot');
+      const { data } = await inRoom(supabase.from('pairs').select('*')).order('slot');
       if (alive.current && data) setPairs(same(data as Pair[]));
     };
     const fetchScores = async () => {
-      const { data } = await supabase.from('score_events').select('*').order('id');
+      const { data } = await inRoom(supabase.from('score_events').select('*')).order('id');
       if (alive.current && data) setScores(same(data as ScoreEvent[]));
     };
     const fetchCounts = async () => {
-      const { data } = await supabase.from('answer_counts').select('*');
+      const { data } = await inRoom(supabase.from('answer_counts').select('*'));
       if (alive.current && data) setCounts(same(data as Count[]));
     };
     const all = () => Promise.all([fetchGame(), fetchPairs(), fetchScores(), fetchCounts()]);
@@ -67,17 +72,17 @@ export function useLive(): Live {
     all();
     const ch = supabase
       .channel('live-' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'game' }, (p) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game', ...roomFilter }, (p) => {
         if (p.new && (p.new as Game).id) take(p.new as Game);
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs' }, fetchPairs)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events' }, fetchScores)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts' }, fetchCounts)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs', ...roomFilter }, fetchPairs)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events', ...roomFilter }, fetchScores)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts', ...roomFilter }, fetchCounts)
       .subscribe((status) => {
         setOnline(status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') all();
       });
-    const fastCh = supabase.channel('juego-directo', { config: { broadcast: { self: false } } })
+    const fastCh = supabase.channel('juego-directo' + (ROOM ? '-' + ROOM : ''), { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'game' }, ({ payload }) => { if (payload?.id) take(payload as Game); })
       .subscribe();
     fast = fastCh;

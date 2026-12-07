@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { IS_FAMILION } from '../../config/edition';
+import { ROOM, roomLink } from '../../lib/room';
+import { RoomCode } from '../../components/RoomGate';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
 import { phone, reasonText } from '../../lib/api';
@@ -8,7 +11,7 @@ import type { Game, Item, Pair } from '../../logic/types';
 import { Knit, PairTag, Snow } from '../../components/common';
 import { PhoneRound } from './rounds';
 
-const TOKEN_KEY = 'jn-token';
+const TOKEN_KEY = IS_FAMILION ? `familion-token-${ROOM}` : 'jn-token';
 
 export interface Status { pair: Pair; score: number; answer: any; vote: number | null }
 
@@ -46,8 +49,11 @@ export default function Phone() {
   const me = status?.pair ?? live.pairs.find((p) => p.id === status?.pair?.id);
 
   let body: React.ReactNode;
-  if (!g) body = <Center big="🎄" text="Conectando…" />;
-  else if (!token) body = <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
+  if (IS_FAMILION && !ROOM) body = <RoomCode />;
+  else if (!g) body = <Center big="🎄" text="Conectando…" />;
+  else if (!token) body = IS_FAMILION
+    ? <CreateTeam live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />
+    : <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
   else if (!me) body = <Center big="⏳" text="Cargando vuestra pareja…" />;
   else if (!me.team_name) body = <TeamSetup token={token} me={me} done={refresh} />;
   else body = <Main ctx={{ g, live, token, me, status, item, refresh, toast }} />;
@@ -77,6 +83,37 @@ export function Center({ big, text, sub }: { big: string; text: string; sub?: st
       <h2 style={{ marginTop: '0.4em' }}>{text}</h2>
       {sub && <p className="sub">{sub}</p>}
     </div>
+  );
+}
+
+/** Familion: each group makes its own team on its phone; a team that is already in can come back with its code. */
+function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
+  const [names, setNames] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [back, setBack] = useState(false);
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try { onToken((await phone.createPair(names)).token); }
+    catch (x) { setErr(/llena/.test((x as Error).message) ? 'Ya hay 12 equipos en esta partida.' : 'No se ha podido crear. Probad otra vez.'); setBusy(false); }
+  };
+  if (back) return <Join live={live} onToken={onToken} />;
+  return (
+    <>
+      <h1>Cread vuestro equipo</h1>
+      <p className="sub" style={{ margin: 0 }}>Un móvil por equipo. Lo ideal: equipos de 2 o 3.</p>
+      <form className="card" onSubmit={create} style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
+        <label>
+          <b>¿Quiénes sois?</b>
+          <input className="field" style={{ marginTop: '0.4em' }} value={names} onChange={(e) => setNames(e.target.value)}
+            maxLength={40} placeholder="Por ejemplo: Ana y Marc" required />
+        </label>
+        <button className="btn" disabled={busy || !names.trim()}>{busy ? 'Creando…' : 'Crear equipo'}</button>
+      </form>
+      {err && <p role="alert" className="gold">{err}</p>}
+      {live.pairs.length > 0 && <button className="btn ghost" style={{ color: 'var(--snow)' }} onClick={() => setBack(true)}>Ya tenemos equipo (cambio de móvil)</button>}
+    </>
   );
 }
 
@@ -150,6 +187,7 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
 function Main({ ctx }: { ctx: Ctx }) {
   const { g, live, me } = ctx;
   if (g.round === 0) {
+    if (IS_FAMILION) return <LobbySurvey me={me} />;
     return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
   }
   if (g.round === 8) {
@@ -163,6 +201,23 @@ function Main({ ctx }: { ctx: Ctx }) {
     return <Center big="📊" text={r ? `Vais ${r.place}.º` : 'Marcador'} sub={r ? `${r.total} puntos · mirad la tele` : ''} />;
   }
   return <PhoneRound ctx={ctx} />;
+}
+
+/** Familion lobby: while the others join, everyone answers the round 3 survey on their own phone. */
+function LobbySurvey({ me }: { me: Pair }) {
+  const link = roomLink('encuesta');
+  const text = `Encuesta secreta del juego (2 minutos): ${link}`;
+  return (
+    <>
+      <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." />
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6em' }}>
+        <b>Mientras esperáis: encuesta de 2 minutos</b>
+        <p style={{ margin: 0 }}>Cada persona contesta desde su propio móvil, en secreto. Saldrá en la ronda 3.</p>
+        <a className="btn" href={link}>Contestar yo</a>
+        <a className="btn ghost" style={{ color: 'var(--snow)' }} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>Pasar el enlace por WhatsApp</a>
+      </div>
+    </>
+  );
 }
 
 function Intro({ ctx }: { ctx: Ctx }) {

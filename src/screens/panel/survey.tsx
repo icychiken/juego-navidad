@@ -1,7 +1,21 @@
+import { IS_FAMILION } from '../../config/edition';
+import { roomLink } from '../../lib/room';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { host } from '../../lib/api';
 import { buildGroups, mergeGroups, toBoard, type Group, type SurveyResp } from '../../logic/survey';
 import type { Game, Item } from '../../logic/types';
+
+/** Builds a board for every round 3 question that has none yet, from the survey answers. Returns how many it made. */
+export async function autoBoards(pin: string): Promise<number> {
+  const [r, it] = await Promise.all([host.survey(pin), host.items(pin, 3)]);
+  let n = 0;
+  for (const q of it ?? []) {
+    if (q.solution?.board?.length) continue;
+    const board = toBoard(buildGroups(r ?? [], q.idx, [], 6));
+    if (board.length) { await host.setBoard(pin, q.idx, board); n++; }
+  }
+  return n;
+}
 
 /** Panel tab: share the survey link, watch answers arrive and turn them into the round 3 boards. */
 export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
@@ -12,7 +26,7 @@ export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
   const [sel, setSel] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState('');
-  const link = `${location.origin}${location.pathname}#/encuesta`;
+  const link = IS_FAMILION ? roomLink('encuesta') : `${location.origin}${location.pathname}#/encuesta`;
 
   const load = useCallback(async () => {
     const [r, it] = await Promise.all([host.survey(pin), host.items(pin, 3)]);
@@ -47,6 +61,13 @@ export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
     flash('Tablero guardado');
   };
 
+  const autoAll = async () => {
+    const n = await autoBoards(pin);
+    const fresh = await load();
+    regroup(fresh.r, fresh.it, idx);
+    flash(n ? `${n} tableros creados` : 'No hay tableros nuevos que crear');
+  };
+
   const share = `¡Hola! Para el juego de Navidad necesitamos que contestes esta encuesta cortita (2 minutos). Es secreta, no le cuentes a nadie lo que pones 🤫🎄 ${link}`;
 
   return (
@@ -64,6 +85,7 @@ export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
             await host.clearSurvey(pin);
             const { r, it } = await load(); regroup(r, it, idx); flash('Respuestas vaciadas');
           }}>Vaciar respuestas</button>
+          <button className="btn red" onClick={autoAll}>Crear tableros automáticamente</button>
           {msg && <span className="gold">{msg}</span>}
         </div>
         <div>

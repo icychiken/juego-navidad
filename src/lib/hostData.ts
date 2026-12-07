@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { IS_FAMILION } from '../config/edition';
+import { ROOM } from './room';
 import { host } from './api';
 import type { Answer, HostPair, Item, Vote } from '../logic/types';
 
-const PIN_KEY = 'jn-host-pin';
+const PIN_KEY = IS_FAMILION ? `familion-key-${ROOM}` : 'jn-host-pin';
 export const getPin = () => localStorage.getItem(PIN_KEY) ?? '';
 export const setPin = (p: string) => (p ? localStorage.setItem(PIN_KEY, p) : localStorage.removeItem(PIN_KEY));
 
@@ -11,6 +13,8 @@ export interface RoundData {
   answers: Answer[];
   votes: Vote[];
   loaded: boolean;
+  /** Fetch the round's content again (e.g. after the boards were built). */
+  reload?: () => void;
 }
 
 /** Host-only data for one round (content with solutions, answers, votes). Refetches when `version` changes. */
@@ -19,6 +23,7 @@ export function useRoundData(pin: string, round: number, version: number): Round
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [votes, setVotes] = useState<Vote[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [k, setK] = useState(0);
 
   useEffect(() => {
     let on = true;
@@ -26,7 +31,7 @@ export function useRoundData(pin: string, round: number, version: number): Round
     if (!pin || round < 1 || round > 7) { setItems([]); return; }
     host.items(pin, round).then((x) => { if (on) { setItems(x ?? []); setLoaded(true); } }).catch(() => {});
     return () => { on = false; };
-  }, [pin, round]);
+  }, [pin, round, k]);
 
   useEffect(() => {
     let on = true;
@@ -38,7 +43,7 @@ export function useRoundData(pin: string, round: number, version: number): Round
     return () => { on = false; clearTimeout(t); };
   }, [pin, round, version]);
 
-  return { items, answers, votes, loaded };
+  return { items, answers, votes, loaded, reload: () => setK((x) => x + 1) };
 }
 
 export function useHostPairs(pin: string, version: unknown): [HostPair[], () => void] {

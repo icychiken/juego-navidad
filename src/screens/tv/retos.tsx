@@ -21,7 +21,7 @@ const C = {
 const OL = C.ink; // outline
 const OW = 5; // outline width
 
-export type RetoKind = 'vasos' | 'papel' | 'caja';
+export type RetoKind = 'vasos' | 'papel' | 'caja' | 'calcetines' | 'galleta';
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -63,6 +63,18 @@ const STEPS: Record<RetoKind, Step[]> = {
     { from: 6.5, text: 'Todo debajo de la silla' },
     { from: 8.4, text: '¡Conseguido!' },
   ],
+  calcetines: [
+    { from: 0, text: 'Desde tres pasos' },
+    { from: 2.0, text: 'Lanza la bola al cesto' },
+    { from: 4.9, text: 'Si fallas, recoge y repite' },
+    { from: 8.4, text: '¡Las 5 dentro!' },
+  ],
+  galleta: [
+    { from: 0, text: 'Galleta en la frente' },
+    { from: 1.8, text: 'Muévela con la cara' },
+    { from: 6.6, text: '¡A la boca, sin manos!' },
+    { from: 8.4, text: '¡Conseguido!' },
+  ],
   caja: [
     { from: 0, text: 'Manos en la cabeza' },
     { from: 2.0, text: 'Mueve la cadera' },
@@ -70,7 +82,7 @@ const STEPS: Record<RetoKind, Step[]> = {
     { from: 8.4, text: '¡Caja vacía!' },
   ],
 };
-const KEYS: Record<RetoKind, number[]> = { vasos: [1.9, 3.2, 9.2], papel: [0.8, 3.6, 9.2], caja: [0.8, 3.6, 9.2] };
+const KEYS: Record<RetoKind, number[]> = { vasos: [1.9, 3.2, 9.2], papel: [0.8, 3.6, 9.2], caja: [0.8, 3.6, 9.2], calcetines: [0.8, 2.5, 9.2], galleta: [0.8, 4.2, 9.2] };
 
 export function RetoAnim({ kind }: { kind: RetoKind }) {
   const reduce = useReducedMotion();
@@ -88,6 +100,8 @@ export function RetoAnim({ kind }: { kind: RetoKind }) {
           {kind === 'vasos' && <Vasos t={t} />}
           {kind === 'papel' && <Papel t={t} />}
           {kind === 'caja' && <Caja t={t} />}
+          {kind === 'calcetines' && <Calcetines t={t} />}
+          {kind === 'galleta' && <Galleta t={t} />}
         </g>
       </svg>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.7em', fontSize: '2.1em', fontWeight: 800, minHeight: '1.6em' }}>
@@ -509,6 +523,148 @@ function Caja({ t }: { t: number }) {
       </g>
       <Confetti t={t} at={8.45} x={480} y={160} />
       <Check t={t} at={8.5} x={780} y={150} />
+    </g>
+  );
+}
+
+/* ---------------------------------------------------------------- 4 · canasta de calcetines */
+
+const BASKET = { x: 770, y: FLOOR, w: 150, h: 96 };
+// throw start times; the third one misses and rolls away, then three fast ones
+const THROWS = [{ at: 2.0, d: 0.85, miss: false }, { at: 3.4, d: 0.85, miss: false }, { at: 4.9, d: 0.85, miss: true },
+  { at: 6.1, d: 0.6, miss: false }, { at: 6.95, d: 0.6, miss: false }, { at: 7.75, d: 0.6, miss: false }];
+const SOCK_COLORS = [C.cran, C.green, C.gold, '#2a62c9', C.cran, C.green];
+
+function SockBall({ x, y, r = 22, c, rot = 0 }: { x: number; y: number; r?: number; c: string; rot?: number }) {
+  return (
+    <g transform={`rotate(${rot} ${x} ${y})`}>
+      <circle cx={x} cy={y} r={r} fill={c} stroke={OL} strokeWidth={OW - 1} />
+      <path d={`M${x - r * 0.9} ${y - r * 0.25} Q${x} ${y - r * 0.55} ${x + r * 0.9} ${y - r * 0.25} M${x - r * 0.9} ${y + r * 0.25} Q${x} ${y - r * 0.05} ${x + r * 0.9} ${y + r * 0.25}`} stroke={C.snow} strokeWidth={5} fill="none" />
+    </g>
+  );
+}
+
+function Calcetines({ t }: { t: number }) {
+  const ex = 200, hip = { x: ex, y: 300 };
+  const inBasket = THROWS.filter((w) => !w.miss && t >= w.at + w.d).length;
+  const done = t >= 8.4;
+  // current throw: arm winds back (anticipation) then whips forward
+  const cur = THROWS.find((w) => t >= w.at - 0.35 && t < w.at + 0.15);
+  const wind = cur ? (t < cur.at ? -Math.sin(prog(t, cur.at - 0.35, cur.at) * Math.PI / 2) : prog(t, cur.at, cur.at + 0.15)) : 0;
+  const armAng = done ? -1.15 : -0.6 + wind * 0.75; // radians from horizontal (negative = up)
+  const shoulder = { x: ex + 8, y: 196 };
+  const hand = { x: shoulder.x + Math.cos(armAng) * 120, y: shoulder.y + Math.sin(armAng) * 120 };
+  const pile = 5 - THROWS.filter((w) => t >= w.at).length + (t > THROWS[2].at + THROWS[2].d + 1.0 ? 1 : 0);
+  return (
+    <g>
+      {/* three steps marked on the floor */}
+      {[0, 1, 2].map((i) => <path key={i} d={`M${330 + i * 120} ${FLOOR + 18} l26 0`} stroke={C.snow} strokeWidth={6} strokeLinecap="round" opacity={0.5} />)}
+      <text x={420} y={FLOOR + 50} textAnchor="middle" fontSize={22} fontWeight={700} fill={C.snow} opacity={0.75}>3 pasos</text>
+      {/* basket */}
+      <Shadow x={BASKET.x} y={FLOOR + 4} w={170} />
+      <path d={`M${BASKET.x - BASKET.w / 2} ${FLOOR - BASKET.h} L${BASKET.x + BASKET.w / 2} ${FLOOR - BASKET.h} L${BASKET.x + BASKET.w * 0.4} ${FLOOR} L${BASKET.x - BASKET.w * 0.4} ${FLOOR} Z`} fill={C.wood} stroke={OL} strokeWidth={OW} strokeLinejoin="round" />
+      {[0.25, 0.5, 0.75].map((k) => <line key={k} x1={BASKET.x - BASKET.w / 2 + 6} y1={FLOOR - BASKET.h * (1 - k)} x2={BASKET.x + BASKET.w / 2 - 6} y2={FLOOR - BASKET.h * (1 - k)} stroke={C.woodDark} strokeWidth={5} />)}
+      {/* balls already inside peek over the rim */}
+      {Array.from({ length: inBasket }, (_, i) => <SockBall key={i} x={BASKET.x - 45 + i * 22} y={FLOOR - BASKET.h + 4 - (i % 2) * 8} r={18} c={SOCK_COLORS[i]} />)}
+      <ellipse cx={BASKET.x} cy={FLOOR - BASKET.h} rx={BASKET.w / 2} ry={12} fill="none" stroke={OL} strokeWidth={OW} />
+      {/* pile at the elf's feet */}
+      {Array.from({ length: Math.max(0, pile) }, (_, i) => <SockBall key={i} x={ex + 60 + (i % 3) * 30} y={FLOOR - 20 - Math.floor(i / 3) * 26} r={16} c={SOCK_COLORS[(i + 3) % 6]} />)}
+      {/* the elf, side view facing right */}
+      <Shadow x={ex} y={FLOOR + 4} w={120} />
+      <Bone pts={[[hip.x - 6, hip.y], [hip.x - 14, FLOOR - 70], [hip.x - 10, FLOOR - 14]]} w={30} c={C.greenDark} />
+      <Bone pts={[[hip.x + 6, hip.y], [hip.x + 20, FLOOR - 70], [hip.x + 26, FLOOR - 14]]} w={30} c={C.green} />
+      <path d={`M${hip.x - 16} ${FLOOR - 4} L${hip.x - 14} ${FLOOR - 26} L${hip.x + 30} ${FLOOR - 22} Q${hip.x + 50} ${FLOOR - 14} ${hip.x + 44} ${FLOOR - 4} Z`} fill={C.cran} stroke={OL} strokeWidth={OW} strokeLinejoin="round" />
+      <path d={`M${hip.x - 38} ${hip.y + 12} L${hip.x - 34} 170 Q${hip.x} 150 ${hip.x + 34} 170 L${hip.x + 38} ${hip.y + 12} Z`} fill={C.cran} stroke={OL} strokeWidth={OW} strokeLinejoin="round" />
+      <line x1={hip.x - 36} y1={hip.y - 6} x2={hip.x + 36} y2={hip.y - 6} stroke={C.greenDark} strokeWidth={12} />
+      <g transform={`translate(${2 * ex} 0) scale(-1 1)`}><ElfHead x={ex} y={124} t={t} happy={done ? 1 : 0} /></g>
+      <Bone pts={[[shoulder.x, shoulder.y], [(shoulder.x + hand.x) / 2 + 6, (shoulder.y + hand.y) / 2 + 8], [hand.x, hand.y]]} w={20} c={C.cranDark} />
+      <Hand x={hand.x} y={hand.y} />
+      {/* balls in the air */}
+      {THROWS.map((w, i) => {
+        const k = prog(t, w.at, w.at + w.d);
+        if (t < w.at || k >= 1 && !w.miss) return null;
+        const x0 = ex + 110, y0 = 160, x1 = w.miss ? BASKET.x + 120 : BASKET.x, y1 = w.miss ? FLOOR - 22 : FLOOR - BASKET.h + 6;
+        if (w.miss && k >= 1) {
+          // bounces off the rim and rolls back towards the elf
+          const r = prog(t, w.at + w.d, w.at + w.d + 1.0);
+          if (r >= 1) return null;
+          return <SockBall key={i} x={lerp(x1, ex + 140, easeOut(r))} y={FLOOR - 22 - Math.abs(Math.sin(r * 8)) * 26 * (1 - r)} c={SOCK_COLORS[i]} rot={-r * 400} />;
+        }
+        const x = lerp(x0, x1, k), y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * 170;
+        return <SockBall key={i} x={x} y={y} c={SOCK_COLORS[i]} rot={k * 360} />;
+      })}
+      {THROWS[2] && t > THROWS[2].at + THROWS[2].d - 0.05 && t < THROWS[2].at + THROWS[2].d + 0.6 && (
+        <text x={BASKET.x + 40} y={FLOOR - BASKET.h - 40} fontSize={34} fontWeight={800} fill={C.gold}>¡Fuera!</text>
+      )}
+      <Pill x={24} y={468} text={`Dentro ${Math.min(5, inBasket)}/5`} on={done} />
+      {t > 6.0 && t < 8.4 && <Pill x={806} y={78} text="⏩ ×2" />}
+      <Confetti t={t} at={8.45} x={BASKET.x} y={FLOOR - BASKET.h} />
+      <Check t={t} at={8.5} x={520} y={150} />
+    </g>
+  );
+}
+
+/* ---------------------------------------------------------------- 5 · galleta en la frente */
+
+function Galleta({ t }: { t: number }) {
+  const cx = 480, cy = 250, R = 150;
+  const done = t >= 8.4;
+  // the cookie's path down the face: forehead, eyebrow, cheek, chin side, mouth
+  const P = [[cx + 10, cy - 88], [cx + 45, cy - 60], [cx + 70, cy - 5], [cx + 40, cy + 55], [cx + 4, cy + 78]] as const;
+  const T = [1.8, 3.0, 4.2, 5.4, 6.6, 7.6];
+  let seg = 0; for (let i = 0; i < 4; i++) if (t >= T[i + 1]) seg = i + 1;
+  const segK = seg < 4 ? ease(prog(t, T[seg], T[seg + 1])) : 1;
+  const a = P[Math.min(seg, 4)], b = P[Math.min(seg + 1, 4)];
+  const pos = t < T[0] ? P[0] : seg >= 4 ? P[4] : [lerp(a[0], b[0], segK), lerp(a[1], b[1], segK)];
+  // the face works: brows up, cheeks scrunch, head tilts towards the cookie
+  const working = t >= T[0] && t < 7.6;
+  const wig = working ? Math.sin(t * 9) : 0;
+  const tilt = t < 1.2 ? -lerp(0, 14, ease(prog(t, 0.2, 1.0))) : working ? -14 + wig * 6 + seg * 3 : 0;
+  const mouthOpen = t >= 6.2 && t < 7.8 ? Math.sin(prog(t, 6.2, 7.8) * Math.PI) : 0;
+  const eaten = t >= 7.4;
+  const chew = done ? Math.abs(Math.sin(t * 10)) * 0.5 : 0;
+  return (
+    <g>
+      {/* body and arms crossed behind the back (no hands) */}
+      <path d={`M${cx - 170} 500 Q${cx - 160} ${cy + 140} ${cx} ${cy + 130} Q${cx + 160} ${cy + 140} ${cx + 170} 500 Z`} fill={C.cran} stroke={OL} strokeWidth={OW} />
+      <path d={`M${cx - 40} ${cy + 136} L${cx} ${cy + 176} L${cx + 40} ${cy + 136}`} fill={C.snow} stroke={OL} strokeWidth={OW - 1} strokeLinejoin="round" />
+      <text x={cx + 230} y={cy + 190} fontSize={40} textAnchor="middle">🚫✋</text>
+      <g transform={`rotate(${tilt} ${cx} ${cy + 120})`}>
+        {/* ears */}
+        {[-1, 1].map((sd) => <path key={sd} d={`M${cx + sd * R * 0.92} ${cy - 10} L${cx + sd * R * 1.45} ${cy - 70} L${cx + sd * R * 1.0} ${cy + 40} Z`} fill={C.skin} stroke={OL} strokeWidth={OW} strokeLinejoin="round" />)}
+        <ellipse cx={cx} cy={cy} rx={R} ry={R * 1.05} fill={C.skin} stroke={OL} strokeWidth={OW} />
+        {/* hat */}
+        <path d={`M${cx - R * 1.0} ${cy - R * 0.62} Q${cx - R * 0.2} ${cy - R * 2.0} ${cx + R * 1.25} ${cy - R * 1.6} Q${cx + R * 0.6} ${cy - R * 1.1} ${cx + R * 1.0} ${cy - R * 0.62} Z`} fill={C.green} stroke={OL} strokeWidth={OW} strokeLinejoin="round" transform={`rotate(${wig * 3} ${cx} ${cy - R})`} />
+        <circle cx={cx + R * 1.28} cy={cy - R * 1.58} r={22} fill={C.gold} stroke={OL} strokeWidth={OW - 1} />
+        <rect x={cx - R * 1.04} y={cy - R * 0.78} width={R * 2.08} height={R * 0.26} rx={R * 0.13} fill={C.gold} stroke={OL} strokeWidth={OW - 1} />
+        {/* brows (up while working), eyes looking at the cookie */}
+        {[-1, 1].map((sd) => (
+          <g key={sd}>
+            <path d={`M${cx + sd * 70 - 26} ${cy - 40 - (working ? 10 + wig * 6 : 0)} q26 -14 52 0`} stroke={OL} strokeWidth={7} fill="none" strokeLinecap="round" />
+            <circle cx={cx + sd * 60} cy={cy - 8} r={22} fill="#fff" stroke={OL} strokeWidth={4} />
+            <circle cx={cx + sd * 60 + clamp((pos[0] - cx) * 0.06, -8, 8)} cy={cy - 8 + clamp((pos[1] - cy) * 0.06, -9, 9)} r={10} fill={OL} />
+          </g>
+        ))}
+        <circle cx={cx - 90} cy={cy + 40} r={26} fill="#f2a39a" opacity={0.8} />
+        <circle cx={cx + 90 - wig * 4} cy={cy + 40 - wig * 3} r={26 + Math.abs(wig) * 4} fill="#f2a39a" opacity={0.8} />
+        <ellipse cx={cx} cy={cy + 22} rx={16} ry={13} fill={C.skinDark} />
+        {/* mouth: reaches for the cookie, then chews */}
+        {done
+          ? <path d={`M${cx - 40} ${cy + 76} Q${cx} ${cy + 104 + chew * 10} ${cx + 40} ${cy + 76}`} stroke={OL} strokeWidth={OW + 1} fill="#7a2230" strokeLinecap="round" />
+          : <ellipse cx={cx + 6 + mouthOpen * 6} cy={cy + 82} rx={22 + mouthOpen * 14} ry={6 + mouthOpen * 22} fill="#7a2230" stroke={OL} strokeWidth={OW - 1} />}
+        {/* the cookie */}
+        {!eaten && (
+          <g transform={`rotate(${wig * 8} ${pos[0]} ${pos[1]})`}>
+            <circle cx={pos[0]} cy={pos[1]} r={36} fill="#e2b66e" stroke={OL} strokeWidth={OW} />
+            <circle cx={pos[0]} cy={pos[1]} r={27} fill="none" stroke="#c9934a" strokeWidth={3} strokeDasharray="4 6" />
+            {[[-10, -8], [9, -4], [-2, 10], [12, 12]].map(([dx, dy], i) => <circle key={i} cx={pos[0] + dx} cy={pos[1] + dy} r={2.5} fill="#9a6a30" />)}
+          </g>
+        )}
+        {done && [0, 1, 2, 3].map((i) => <circle key={i} cx={cx - 30 + i * 22} cy={cy + 118 + (i % 2) * 8 + prog(t, 8.4, 9.4) * 40} r={4} fill="#e2b66e" opacity={1 - prog(t, 8.6, 9.6)} />)}
+      </g>
+      {working && <text x={cx - 330} y={140} fontSize={36} fontWeight={800} fill={C.gold} opacity={0.6 + 0.4 * Math.abs(wig)}>¡Muecas!</text>}
+      <Confetti t={t} at={8.45} x={cx} y={120} />
+      <Check t={t} at={8.5} x={170} y={330} />
     </g>
   );
 }

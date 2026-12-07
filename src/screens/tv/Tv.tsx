@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BRAND, IS_FAMILION } from '../../config/edition';
+import { ROOM, roomLink } from '../../lib/room';
+import { HostGate } from '../../components/RoomGate';
+import { MaterialsTv } from '../../components/Materials';
 import QRCode from 'qrcode';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
@@ -15,7 +19,7 @@ import { LITTLE_STEP } from '../../logic/flow';
 import { R6 } from './race';
 import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
 
-export const joinUrl = () => `${location.origin}${location.pathname}#/jugar`;
+export const joinUrl = () => (IS_FAMILION ? roomLink('jugar') : `${location.origin}${location.pathname}#/jugar`);
 
 /**
  * True when this screen draws at about 30 fps (Chrome's Energy Saver on battery, a 30 Hz output…).
@@ -55,7 +59,7 @@ export default function Tv() {
   useTvSounds(g);
   useThinkingMusic(g);
 
-  if (!pin) return <PinGate title="Pantalla de la TV" onOk={setPinS} />;
+  if (!pin) return IS_FAMILION ? <HostGate route="tv" onOk={setPinS} /> : <PinGate title="Pantalla de la TV" onOk={setPinS} />;
   if (!g) return <div className="tv center"><Snow /><p className="display" style={{ fontSize: '2em' }}>Conectando…</p></div>;
 
   const cfg = roundCfg(g.round);
@@ -78,7 +82,7 @@ export default function Tv() {
       </main>
       <footer className="tv-foot">
         {cfg && <span className="round-name">Ronda {g.round} · {cfg.name.es}</span>}
-        {g.round === 0 && <span className="round-name">Juego de Navidad</span>}
+        {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}</span>}
         {g.round === 8 && <span className="round-name">¡Final!</span>}
         <span>{players.length} parejas conectadas</span>
         {!live.online && <span style={{ color: 'var(--gold-2)' }}>Reconectando…</span>}
@@ -145,6 +149,20 @@ export function Answered({ n, of, label = 'han respondido' }: { n: number; of: n
   return <div className="counter"><b>{n}</b> / {of} {label}</div>;
 }
 
+/** Familion: small QR that gives the presenter's phone the room key (the remote control). */
+function PresenterQr() {
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(roomLink('panel', `&k=${encodeURIComponent(getPin())}`), { margin: 0, width: 300, color: { dark: '#0e3a2c', light: '#fbf6ec' } }).then(setQr);
+  }, []);
+  return (
+    <div className="rowx" style={{ marginTop: '2vh', gap: '1em', alignItems: 'center', fontSize: '0.8em' }}>
+      {qr && <img src={qr} alt="Código QR del mando del presentador" style={{ width: '9vh', height: '9vh', borderRadius: 8, background: '#fbf6ec', padding: 6 }} />}
+      <span className="muted" style={{ textAlign: 'left' }}>Mando del presentador:<br />escanéalo solo tú</span>
+    </div>
+  );
+}
+
 /* ---------------- Bienvenida ---------------- */
 export function Lobby({ g, live }: { g: Game; live: Live }) {
   const [qr, setQr] = useState('');
@@ -172,7 +190,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
   return (
     <div className="lobby-grid">
       <div>
-        <h1 className="tv-title">Juego de<br />Navidad</h1>
+        <h1 className="tv-title">{IS_FAMILION ? BRAND : <>Juego de<br />Navidad</>}</h1>
         <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>Una persona de cada pareja: escanead el código con el móvil.</p>
         <p className="sub">One person per pair: scan the code with your phone.</p>
         <div className="tag-cloud" style={{ marginTop: '3vh' }}>
@@ -189,7 +207,13 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
       </div>
       <div className="center">
         <div className="qr-card">{qr && <img src={qr} alt="Código QR para unirse al juego" />}</div>
-        <p className="muted" style={{ fontSize: '0.7em', marginTop: '2vh', wordBreak: 'break-all' }}>{joinUrl()}</p>
+        {IS_FAMILION ? (
+          <>
+            <p style={{ fontSize: '1.4em', margin: '2vh 0 0' }}>Código: <b className="gold" style={{ letterSpacing: '0.2em' }}>{ROOM}</b></p>
+            <PresenterQr />
+            <MaterialsTv pin={getPin()} />
+          </>
+        ) : <p className="muted" style={{ fontSize: '0.7em', marginTop: '2vh', wordBreak: 'break-all' }}>{joinUrl()}</p>}
       </div>
     </div>
   );
