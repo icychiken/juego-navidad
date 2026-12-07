@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { RetoAnim, type RetoKind } from './retos';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
@@ -111,6 +112,14 @@ export function R1({ g, live, data }: P) {
 }
 
 /* ---------- Ronda 2: retos físicos ---------- */
+/** Which how-to animation a challenge uses: meta.anim, or guessed from its name. */
+function retoKind(item: { prompt?: { es?: string }; meta?: { anim?: string } } | undefined): RetoKind | null {
+  const a = item?.meta?.anim;
+  if (a === 'vasos' || a === 'papel' || a === 'caja') return a;
+  const es = item?.prompt?.es?.toLowerCase() ?? '';
+  return es.includes('globo') ? 'vasos' : es.includes('papel') ? 'papel' : es.includes('caja') ? 'caja' : null;
+}
+
 export function R2({ g, live, data }: P) {
   const item = itemOf(data, g.item);
   const total = Math.min(data.items.length, roundCfg(2)!.maxItems ?? 99);
@@ -129,7 +138,12 @@ export function R2({ g, live, data }: P) {
             {Math.ceil(left)}
           </motion.div>
         ) : g.phase === 'play' && placed.length === 0 ? (
-          <p className="display" style={{ fontSize: '3em' }}>¿Preparados? <span className="sub">Ready?</span></p>
+          retoKind(item) ? (
+            <>
+              <RetoAnim kind={retoKind(item)!} />
+              {item?.meta?.materials && <p className="muted" style={{ margin: '1vh 0 0', fontSize: '0.95em' }}>Material: {item.meta.materials}</p>}
+            </>
+          ) : <p className="display" style={{ fontSize: '3em' }}>¿Preparados? <span className="sub">Ready?</span></p>
         ) : null}
         <div style={{ display: 'flex', gap: '0.8em', flexWrap: 'wrap', justifyContent: 'center', marginTop: '2vh' }}>
           {placed.map(({ p, pts }, i) => (

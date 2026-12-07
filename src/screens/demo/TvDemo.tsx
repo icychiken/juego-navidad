@@ -14,12 +14,12 @@ import type { Stroke } from '../../lib/draw';
  * real data): the scoreboard between rounds, the quiz and board reveals, and the final ceremony.
  */
 const SCREENS = {
-  listos: 'Empieza el juego', peque: 'Aviso: pregunta del peque', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
+  listos: 'Empieza el juego', peque: 'Aviso: pregunta del peque', vasos: 'Reto: vasos con globo', papel: 'Reto: pies de elfo', caja: 'Reto: sacude la caja', intro: 'Presentación de ronda', marcador: 'Marcador entre rondas', r1: 'Revelar respuesta (ronda 1)',
   r2: 'Reto con reloj (ronda 2)', r3: 'Tablero (ronda 3)', r4: 'Dibujo en directo (ronda 4)', r5: 'Votos (ronda 5)',
   r7: 'Apuesta y resultado (ronda 7)', podio: 'Ceremonia final',
 } as const;
 type Screen = keyof typeof SCREENS;
-const STEPS: Record<Screen, number> = { listos: 0, peque: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 7, r4: 0, r5: 0, r7: 1, podio: 5 };
+const STEPS: Record<Screen, number> = { listos: 0, peque: 0, vasos: 0, papel: 0, caja: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 7, r4: 0, r5: 0, r7: 1, podio: 5 };
 
 // A reindeer drawn stroke by stroke for the drawing round (normalised 0..1 canvas coordinates).
 const ring = (cx: number, cy: number, rx: number, ry: number, n = 36): [number, number][] =>
@@ -43,6 +43,13 @@ const partial = (k: number): Stroke[] => {
   return out;
 };
 const REINDEER_PTS = REINDEER.reduce((a, s) => a + s.pts.length, 0);
+
+const reto = (anim: string, es: string, materials: string): Item => ({ round: 2, idx: 0, kind: 'challenge', prompt: { es }, options: null, solution: null, meta: { anim, materials } } as unknown as Item);
+const RETOS: Record<'vasos' | 'papel' | 'caja', Item> = {
+  vasos: reto('vasos', 'Pirámide de vasos con globo: montad una pirámide de 5 vasos (3 abajo y 2 arriba) sin tocarlos', '6 vasos y 3 globos por equipo'),
+  papel: reto('papel', 'Pies de elfo: sentados y en calcetines, arrastrad el papel de regalo con los pies hasta dejarlo debajo de la silla', '1 silla y 1 tira de papel de regalo por equipo'),
+  caja: reto('caja', 'Sacude la caja: con la caja atada a la cintura, sacad las 10 pelotas sin usar las manos', '1 caja de pañuelos, 1 cinturón y 10 pelotas por equipo'),
+};
 
 export default function TvDemo() {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -110,6 +117,10 @@ export default function TvDemo() {
         {screen === 'podio' && <Ceremony g={{ ...base, round: 8, phase: 'intro', step }} live={live} />}
         {screen === 'listos' && <Lobby g={{ ...base, round: 0, lobby_stage: 'ready' }} live={live} />}
         {screen === 'intro' && <RoundIntro g={{ ...base, round: Math.min(7, Math.max(1, Number(q.get('ronda') ?? step + 1))), phase: 'intro' }} live={live} />}
+        {(screen === 'vasos' || screen === 'papel' || screen === 'caja') && (
+          <R2 g={{ ...base, round: 2, phase: 'play', item: 0, timer_ends_at: null }} live={{ ...live, scores: [] }}
+            data={{ ...data, items: [RETOS[screen]] }} />
+        )}
         {screen === 'r2' && <R2 g={{ ...base, round: 2, phase: 'play', timer_ends_at: timerEnd }} live={{ ...live, scores: tick > 40 ? live.scores : live.scores.filter((x) => x.tag !== 'r2:0') }} data={{ ...data, items: data.items.filter((i) => i.round === 2) }} />}
         {screen === 'r4' && <R4 g={{ ...base, round: 4, phase: 'play', timer_ends_at: timerEnd, drawer_pair: 'd3' }} live={live}
           data={{ ...data, items: data.items.filter((i) => i.round === 4), answers: data.answers.filter((a) => a.round === 4 && (tick > 50 + (a.id - 20) * 8)) }} demoStrokes={partial(tick * (REINDEER_PTS / 50))} />}
