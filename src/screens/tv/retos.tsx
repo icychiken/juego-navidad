@@ -34,20 +34,20 @@ interface Step { from: number; text: string }
 const STEPS: Record<RetoKind, Step[]> = {
   vasos: [
     { from: 0, text: 'Mete el globo y sopla' },
-    { from: 2.1, text: 'Lleva el vaso, sin tocarlo' },
-    { from: 3.4, text: 'Deshincha y repite' },
+    { from: 2.5, text: 'Lleva el vaso, sin tocarlo' },
+    { from: 4.0, text: 'Deshincha y repite' },
     { from: 8.4, text: '¡Pirámide de 3 + 2!' },
   ],
   papel: [
     { from: 0, text: 'Sentado y en calcetines' },
-    { from: 1.2, text: 'Tira con los dedos de los pies' },
-    { from: 7.2, text: 'Todo debajo de la silla' },
+    { from: 2.0, text: 'Tira con los dedos de los pies' },
+    { from: 6.5, text: 'Todo debajo de la silla' },
     { from: 8.4, text: '¡Conseguido!' },
   ],
   caja: [
     { from: 0, text: 'Manos en la cabeza' },
-    { from: 1.2, text: 'Mueve la cadera' },
-    { from: 4.6, text: 'Dobla rodillas y salta' },
+    { from: 2.0, text: 'Mueve la cadera' },
+    { from: 5.2, text: 'Dobla rodillas y salta' },
     { from: 8.4, text: '¡Caja vacía!' },
   ],
 };
@@ -140,7 +140,8 @@ function cupPath(cx: number, baseY: number) {
 const START = [110, 190, 270, 350, 430].map((x) => ({ x, y: TABLE }));
 const PYR = [{ x: 620, y: TABLE }, { x: 694, y: TABLE }, { x: 768, y: TABLE }, { x: 657, y: TABLE - CUP.h }, { x: 731, y: TABLE - CUP.h }];
 // cup k is moved during [s, e]; the first one slowly, the rest fast
-const CUP_T = [[0, 3.6], [3.6, 4.8], [4.8, 6], [6, 7.2], [7.2, 8.4]] as const;
+// the first cup slowly (each caption stays on ~1.5–2.5 s, long enough to read), then the rest fast
+const CUP_T = [[0, 5], [5, 5.85], [5.85, 6.7], [6.7, 7.55], [7.55, 8.4]] as const;
 
 function Vasos({ t }: { t: number }) {
   let active = -1;
@@ -204,7 +205,7 @@ function Vasos({ t }: { t: number }) {
         const k = (t * 2.2 + i / 3) % 1;
         return <path key={i} d={`M${px - 50 - k * 16} ${150 + i * 12} q -18 -6 -30 0`} stroke={C.snow} strokeWidth={4} fill="none" opacity={1 - k} strokeLinecap="round" />;
       })}
-      {t > 3.6 && t < 8.4 && (
+      {t > 5 && t < 8.4 && (
         <g transform="translate(880 60)"><rect x={-56} y={-26} width={112} height={52} rx={26} fill={C.gold} /><text textAnchor="middle" y={11} fontSize={30} fontWeight={800} fill={C.fir}>×3 ⏩</text></g>
       )}
       <Check t={t} at={8.5} x={520} y={140} />
@@ -216,24 +217,24 @@ function Vasos({ t }: { t: number }) {
 
 const SEAT_Y = 292, HIP = { x: 600, y: 286 }, THIGH = 118, SHIN = 132, REST_X = 512;
 const PAPER0 = 70;
-const PULLS = 6, P0 = 1.2, P1 = 7.2;
+const PULLS = 5, P0 = 2.0, PD = 0.9, P1 = P0 + PULLS * PD;
 
 function Papel({ t }: { t: number }) {
   // how much paper has been pulled in (0..1) and where its far edge is
-  const pullK = (i: number) => ease(prog(t, P0 + i + 0.45, P0 + i + 1));
+  const pullK = (i: number) => ease(prog(t, P0 + (i + 0.45) * PD, P0 + (i + 1) * PD));
   let pulled = 0;
   for (let i = 0; i < PULLS; i++) pulled += pullK(i);
-  const push = ease(prog(t, 7.25, 8.3));
+  const push = ease(prog(t, P1 + 0.05, P1 + 1.1));
   // pile of crumpled paper right in front of (then under) the chair
-  const pileW = 40 + pulled * 18, pileH = 8 + pulled * 9;
+  const pileW = 40 + pulled * 22, pileH = 8 + pulled * 11;
   const pileRight = lerp(REST_X + 44, 690, push);
-  const edge = lerp(PAPER0 + pulled * 58, pileRight - pileW, push);
+  const edge = lerp(PAPER0 + pulled * 70, pileRight - pileW, push);
   const flatEnd = Math.max(edge, pileRight - pileW);
   // feet: the active foot reaches forward, curls its toes on the paper and drags it back
   const foot = (leg: 0 | 1) => {
     let x = REST_X + (leg ? 10 : 0), curl = 0, lift = 0;
     if (t >= P0 && t < P1) {
-      const i = Math.floor(t - P0), ph = (t - P0) - i;
+      const i = Math.floor((t - P0) / PD), ph = (t - P0) / PD - i;
       if (i % 2 === leg) {
         const reach = ease(prog(ph, 0, 0.35)), back = ease(prog(ph, 0.45, 1));
         x = lerp(lerp(REST_X, REST_X - 120, reach), REST_X, back) + (leg ? 10 : 0);
@@ -241,7 +242,7 @@ function Papel({ t }: { t: number }) {
         curl = prog(ph, 0.33, 0.45) * (1 - prog(ph, 0.9, 1));
       }
     }
-    if (t >= 7.2 && t < 8.4) x = lerp(REST_X, REST_X + 60, Math.sin(prog(t, 7.2, 8.4) * Math.PI)) + (leg ? 10 : 0);
+    if (t >= P1 && t < P1 + 1.2) x = lerp(REST_X, REST_X + 60, Math.sin(prog(t, P1, P1 + 1.2) * Math.PI)) + (leg ? 10 : 0);
     return { x, y: FLOOR - 12 - lift, curl };
   };
   const done = t >= 8.4;
@@ -305,9 +306,9 @@ function Papel({ t }: { t: number }) {
 
 function Caja({ t }: { t: number }) {
   // hips shake side to side (here: forwards/backwards in the side view, which moves the box),
-  // from 4.6 s knees bent and little jumps
-  const shaking = t >= 1.2 && t < 8.4;
-  const jumpPhase = t >= 4.6 && t < 8.4;
+  // from 5.2 s knees bent and little jumps
+  const shaking = t >= 2.0 && t < 8.4;
+  const jumpPhase = t >= 5.2 && t < 8.4;
   const sh = shaking ? Math.sin(t * 22) : 0;
   const jump = jumpPhase ? Math.abs(Math.sin(t * 6.5)) * 34 : 0;
   const bend = jumpPhase ? 1 : shaking ? 0.4 : 0;
@@ -315,7 +316,7 @@ function Caja({ t }: { t: number }) {
   const hipX = x0 + sh * 16, hipY = 300 - jump + bend * 26;
   const footY = FLOOR - Math.max(0, jump - 6);
   // balls leave the box at these times, the last one is stubborn (pops out and falls back once)
-  const OUT = [1.6, 2.2, 2.7, 3.4, 4.1, 4.9, 5.6, 6.2, 7.0, 8.1];
+  const OUT = [2.4, 2.9, 3.4, 4.0, 4.6, 5.3, 5.9, 6.5, 7.2, 8.1];
   const left = OUT.filter((s) => t < s).length;
   const boxX = hipX + 52, boxY = hipY - 20;
   const done = t >= 8.4;
