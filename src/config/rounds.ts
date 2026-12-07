@@ -138,6 +138,7 @@ if (IS_FAMILION) {
   const r3 = ROUNDS.find((r) => r.n === 3)!;
   r3.name = { es: 'Lo que votó la mesa', en: 'What the table voted' };
   ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis?', en: 'How much do you know?' };
+  ROUNDS.find((r) => r.n === 1)!.rules.splice(1);
   r3.tagline = { es: '¿Quién es más probable que…?', en: 'Who is most likely to…?' };
   r3.rules = [
     { es: '¿Quién es más probable que…? Todos votasteis en secreto en la encuesta del principio.', en: 'Who is most likely to…? Everyone voted in secret at the start.' },
