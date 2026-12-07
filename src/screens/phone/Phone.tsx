@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IS_FAMILION } from '../../config/edition';
-import { ROOM, roomLink } from '../../lib/room';
+import { ROOM } from '../../lib/room';
 import { RoomCode } from '../../components/RoomGate';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
@@ -187,7 +187,6 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
 function Main({ ctx }: { ctx: Ctx }) {
   const { g, live, me } = ctx;
   if (g.round === 0) {
-    if (IS_FAMILION) return <LobbySurvey me={me} />;
     return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
   }
   if (g.round === 8) {
@@ -201,23 +200,6 @@ function Main({ ctx }: { ctx: Ctx }) {
     return <Center big="📊" text={r ? `Vais ${r.place}.º` : 'Marcador'} sub={r ? `${r.total} puntos · mirad la tele` : ''} />;
   }
   return <PhoneRound ctx={ctx} />;
-}
-
-/** Familion lobby: while the others join, everyone answers the round 3 survey on their own phone. */
-function LobbySurvey({ me }: { me: Pair }) {
-  const link = roomLink('encuesta');
-  const text = `Encuesta secreta del juego (2 minutos): ${link}`;
-  return (
-    <>
-      <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." />
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6em' }}>
-        <b>Mientras esperáis: encuesta de 2 minutos</b>
-        <p style={{ margin: 0 }}>Cada persona contesta desde su propio móvil, en secreto. Saldrá en la ronda 3.</p>
-        <a className="btn" href={link}>Contestar yo</a>
-        <a className="btn ghost" style={{ color: 'var(--snow)' }} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>Pasar el enlace por WhatsApp</a>
-      </div>
-    </>
-  );
 }
 
 function Intro({ ctx }: { ctx: Ctx }) {

@@ -36,6 +36,11 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           later(rnd(1500, 16000), () => phone.submit(t, { choice: Math.random() < 0.6 ? item?.solution?.index ?? 0 : Math.floor(Math.random() * 4) }));
           break;
         case 3: {
+          const opts = item?.options as { es: string }[] | null | undefined;
+          if (item?.meta?.vote && opts?.length) {
+            if (g.step === 1) later(rnd(2000, 15000), () => phone.submit(t, { answers: [pick(opts).es] }));
+            break;
+          }
           const board: { text: { es: string } }[] = item?.solution?.board ?? [];
           later(rnd(3000, 30000), () => phone.submit(t, { answers: [Math.random() < 0.7 ? pick(board)?.text.es ?? 'no sé' : 'turrón'] }));
           break;

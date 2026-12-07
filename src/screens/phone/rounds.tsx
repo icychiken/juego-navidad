@@ -1,3 +1,4 @@
+import { voterId } from '../../lib/vote';
 import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useRef, useState } from 'react';
 import { phone, reasonText } from '../../lib/api';
@@ -89,7 +90,49 @@ function Q1({ ctx }: { ctx: Ctx }) {
 }
 
 /* ---------- R3 ---------- */
+/** R3 voted on the spot. Step 0: the phone's holder votes like everyone else. Step 1: the team guesses the most voted. */
+function Q3Vote({ ctx }: { ctx: Ctx }) {
+  const { g, item, status, toast } = ctx;
+  const opts = (item?.options ?? []) as { es: string; en?: string }[];
+  const over = useTimeUp(g.timer_ends_at);
+  const [mine, setMine] = useState<number | null>(null);
+  useEffect(() => { setMine(null); }, [g.item]);
+  const guess: string = status?.answer?.answers?.[0] ?? '';
+  if (g.phase === 'reveal') return <Center big="👀" text="¡Mirad la tele!" sub="Se destapan los votos" />;
+  const voting = g.step === 0;
+  const tap = async (i: number) => {
+    if (over) return;
+    if (voting) {
+      const r = await phone.tableVote(voterId(), i);
+      if (r.ok) { setMine(i); toast('Voto guardado ✓'); } else toast(reasonText(r.reason));
+    } else send(ctx, { answers: [opts[i].es] }, 'Elegida ✓ Podéis cambiarla hasta el final');
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}>
+        <span className="muted">{voting ? 'Vota tú, en secreto' : 'Ahora, en equipo'}</span><Clock endsAt={g.timer_ends_at} />
+      </div>
+      <h2 style={{ margin: 0 }}>{item?.prompt?.es}</h2>
+      <p className="muted" style={{ margin: 0 }}>{voting
+        ? 'Tu voto personal. Los demás votan con su móvil desde el QR de la tele.'
+        : '¿Qué opción ha votado más gente? 40 puntos por cada persona que la votó.'}</p>
+      <div className="pick-list">
+        {opts.map((o, i) => {
+          const on = voting ? mine === i : guess === o.es;
+          return <button key={i} className={'pick' + (on ? ' on' : '')} disabled={over} onClick={() => tap(i)}>{o.es}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Q3({ ctx }: { ctx: Ctx }) {
+  const { item } = ctx;
+  if (item?.meta?.vote && item.options) return <Q3Vote ctx={ctx} />;
+  return <Q3Text ctx={ctx} />;
+}
+
+function Q3Text({ ctx }: { ctx: Ctx }) {
   const { g, item, status } = ctx;
   const sent: string = status?.answer?.answers?.[0] ?? '';
   const [val, setVal] = useState('');

@@ -90,3 +90,11 @@ export function toBoard(groups: Group[]): BoardSlot[] {
       aliases: uniq(g.texts.filter((t) => normalize(t) !== normalize(g.label))),
     }));
 }
+
+/** Board of a voted question: every option with how many people chose it. */
+export function voteBoard(options: { es: string; en?: string }[], votes: { answer: string }[]) {
+  return options.map((o) => ({
+    text: { es: o.es, ...(o.en ? { en: o.en } : {}) },
+    count: votes.filter((v) => v.answer === o.es).length,
+  }));
+}

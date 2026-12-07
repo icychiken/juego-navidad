@@ -1,5 +1,10 @@
+import { GUESS_SECONDS, VOTE_SECONDS } from '../../logic/flow';
+import { getPin } from '../../lib/hostData';
+import { host } from '../../lib/api';
+import { roomLink } from '../../lib/room';
+import QRCode from 'qrcode';
 import { IS_FAMILION } from '../../config/edition';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RetoAnim, type RetoKind } from './retos';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Live } from '../../lib/live';
@@ -186,6 +191,10 @@ export function R3({ g, live, data }: P) {
   const opened = (rank: number) => reveal && order.length - 1 - rank < g.step;
   // Each slot opens with a chime, brighter the higher it is on the board.
   useEffect(() => { if (reveal && g.step > 0) sfx.ding(Math.max(0, order.length - g.step)); }, [reveal, g.step, order.length]);
+  const voted = !!item?.meta?.vote && !!item?.options;
+  // Voted on the spot: the board is saved when the vote closes, so fetch it again for the reveal.
+  useEffect(() => { if (voted && reveal && g.step === 0) data.reload?.(); }, [voted, reveal, g.step, g.item]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (voted && !reveal) return <R3Vote g={g} live={live} item={item!} total={total} />;
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
       <Head g={g} item={item} total={total} right={!reveal && (
@@ -213,6 +222,57 @@ export function R3({ g, live, data }: P) {
       ) : (
         <div className="center fill"><p className="muted" style={{ fontSize: '1.3em' }}>Escribid <b className="gold">una sola respuesta</b> en el móvil · Write just one answer</p></div>
       )}
+    </div>
+  );
+}
+
+/** R3 voted on the spot: step 0 everyone votes with the QR, step 1 the teams guess the most voted. */
+function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; total: number }) {
+  const voting = g.step === 0;
+  const opts = (item.options ?? []) as { es: string; en?: string }[];
+  const [qr, setQr] = useState('');
+  const [votes, setVotes] = useState(0);
+  useEffect(() => {
+    QRCode.toDataURL(roomLink('votar'), { margin: 1, width: 520, color: { dark: '#0e3a2c', light: '#fbf6ec' } }).then(setQr);
+  }, []);
+  useEffect(() => {
+    if (!voting) return;
+    let on = true;
+    const tick = () => host.survey(getPin()).then((r) => { if (on) setVotes((r ?? []).filter((x) => x.idx === g.item).length); }).catch(() => {});
+    tick();
+    const t = setInterval(tick, 2000);
+    return () => { on = false; clearInterval(t); };
+  }, [voting, g.item]);
+  return (
+    <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.6vh' }}>{g.item + 1} de {total} · {voting ? 'Votación secreta' : 'Ahora adivinad'}</div>
+      <h2 className="tv-prompt" style={{ margin: 0 }}>{item.prompt?.es}</h2>
+      <div style={{ display: 'flex', gap: '3vw', alignItems: 'center', flex: 1, marginTop: '2vh' }}>
+        <div style={{ flex: 1, display: 'grid', gap: '1.4vh' }}>
+          {opts.map((o, i) => (
+            <motion.div key={i} className="slot open" initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>
+              <span className="n">{String.fromCharCode(65 + i)}</span>
+              <span className="txt">{o.es}</span>
+            </motion.div>
+          ))}
+        </div>
+        <div className="center" style={{ gap: '1.2vh', width: '30vw' }}>
+          {voting ? (
+            <>
+              <div className="qr-card" style={{ width: '24vh', height: '24vh' }}>{qr && <img src={qr} alt="Código QR para votar" />}</div>
+              <p style={{ margin: 0, fontSize: '1.05em', textAlign: 'center' }}>Cada persona, desde su móvil:<br /><b className="gold">escanea y vota en secreto</b></p>
+              <Timer g={g} total={VOTE_SECONDS} />
+              <div className="counter"><b>{votes}</b> {votes === 1 ? 'voto' : 'votos'}</div>
+            </>
+          ) : (
+            <>
+              <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>¿Qué ha votado <b className="gold">más gente</b>?<br /><span className="muted" style={{ fontSize: '0.8em' }}>Elegid en el móvil del equipo · 40 puntos por cada voto</span></p>
+              <Timer g={g} total={GUESS_SECONDS} />
+              <Answered n={live.answered} of={players(live).length} />
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

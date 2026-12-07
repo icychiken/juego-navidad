@@ -136,10 +136,13 @@ if (IS_FAMILION) {
   r4.rules[1] = { es: 'Quien dibuja gana 25 por cada pareja que acierta.', en: 'The drawers get 25 per pair that guesses.' };
   ROUNDS.find((r) => r.n === 1)!.name = { es: 'Quiz navideño', en: 'Christmas quiz' };
   const r3 = ROUNDS.find((r) => r.n === 3)!;
-  r3.name = { es: 'Lo que dijeron todos', en: 'What everyone said' };
+  r3.name = { es: 'Lo que votó la mesa', en: 'What the table voted' };
   ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis de la Navidad?', en: 'How much do you know about Christmas?' };
-  r3.tagline = { es: 'Adivina lo más repetido en la encuesta', en: 'Guess the top survey answers' };
-  r3.rules = r3.rules.map((r) => ({ ...r, es: r.es.replace('más dijo la familia', 'más se repitió en la encuesta').replace('Cada familiar que dijo', 'Cada persona que dijo') }));
+  r3.tagline = { es: 'Votad en secreto y adivinad qué piensa la mesa', en: 'Vote in secret, then guess what the table thinks' };
+  r3.rules = [
+    { es: 'Cada persona vota en secreto desde su móvil con el QR de la tele.', en: 'Everyone votes in secret on their phone with the QR on the TV.' },
+    { es: 'Luego cada equipo adivina qué opción ha votado más gente: 40 puntos por cada voto de la opción elegida.', en: 'Then each team guesses the most voted option: 40 points per vote it got.' },
+  ];
   // Teams, not pairs: groups of friends can be 2 or 3.
   const team = (t: string) => t
     .replace(/Todas las parejas/g, 'Todos los equipos').replace(/todas las parejas/g, 'todos los equipos')

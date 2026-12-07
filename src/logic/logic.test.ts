@@ -7,6 +7,7 @@ import { materialsOf, nextLabel, nextPatch, nextRound, skipChallenge, type FlowC
 import type { Answer, Game, Item } from './types';
 import { r3Matched } from './derive';
 import { stem } from './survey';
+import { voteBoard } from './survey';
 
 const T0 = '2026-12-24T20:00:00.000Z';
 const at = (s: number) => new Date(Date.parse(T0) + s * 1000).toISOString();
@@ -136,6 +137,13 @@ describe('R3 one answer', () => {
   });
 });
 
+describe('vote board', () => {
+  it('counts the votes of every option, zero included', () => {
+    expect(voteBoard([{ es: 'A' }, { es: 'B', en: 'b' }, { es: 'C' }], [{ answer: 'A' }, { answer: 'B' }, { answer: 'A' }]))
+      .toEqual([{ text: { es: 'A' }, count: 2 }, { text: { es: 'B', en: 'b' }, count: 1 }, { text: { es: 'C' }, count: 0 }]);
+  });
+});
+
 describe('survey grouping', () => {
   it('joins singular and plural answers', () => {
     expect(stem('turrón')).toBe(stem('Turrones'));
@@ -146,6 +154,13 @@ describe('survey grouping', () => {
 });
 
 describe('flow', () => {
+  it('a voted survey question: vote, then guess, then reveal', () => {
+    const c: FlowCtx = { ...ctx, isVote: () => true };
+    expect(nextPatch(g({ round: 3 }), c)).toMatchObject({ phase: 'play', item: 0, step: 0, timer_seconds: 25 });
+    expect(nextLabel(g({ round: 3, phase: 'play', step: 0 }), c)).toBe('Cerrar votación');
+    expect(nextPatch(g({ round: 3, phase: 'play', step: 0 }), c)).toMatchObject({ step: 1, timer_seconds: 20 });
+    expect(nextPatch(g({ round: 3, phase: 'play', step: 1 }), c)).toMatchObject({ phase: 'reveal', step: 0 });
+  });
   it('skipping a challenge goes to the next one, and after the last to the scores', () => {
     const c: FlowCtx = { ...ctx, itemsCount: () => 2 };
     expect(skipChallenge(g({ round: 2, phase: 'play', item: 0 }), c)).toMatchObject({ phase: 'play', item: 1, step: 0 });
