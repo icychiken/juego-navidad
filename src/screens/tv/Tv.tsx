@@ -210,7 +210,9 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
         <h1 className="tv-title">{IS_FAMILION ? BRAND : <>Juego de<br />Navidad</>}</h1>
         <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>{IS_FAMILION ? 'Un móvil por equipo: escanead el código y cread vuestro equipo.' : 'Una persona de cada pareja: escanead el código con el móvil.'}</p>
         <p className="sub">{IS_FAMILION ? 'One phone per team: scan the code and create your team.' : 'One person per pair: scan the code with your phone.'}</p>
-        <div className="tag-cloud" style={{ marginTop: '3vh' }}>
+        {IS_FAMILION && <VoteQr />}
+        <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'equipos' : 'parejas'} dentro</p>
+        <div className="tag-cloud" style={{ marginTop: '1.5vh', ...(IS_FAMILION && joined.length > 4 ? { fontSize: '0.75em' } : {}) }}>
           <AnimatePresence>
             {joined.map((p) => (
               <motion.span key={p.id} initial={{ scale: 0, rotate: -8 }} animate={{ scale: 1, rotate: 0 }}
@@ -220,8 +222,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
             ))}
           </AnimatePresence>
         </div>
-        <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'equipos' : 'parejas'} dentro</p>
-        {IS_FAMILION && <VoteQr />}
+
       </div>
       <div className="center">
         <div className="qr-card">{qr && <img src={qr} alt="Código QR para unirse al juego" />}</div>
