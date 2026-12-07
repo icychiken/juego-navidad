@@ -92,9 +92,10 @@ export function toBoard(groups: Group[]): BoardSlot[] {
 }
 
 /** Board of a voted question: every option with how many people chose it. */
-export function voteBoard(options: { es: string; en?: string }[], votes: { answer: string }[]) {
-  return options.map((o) => ({
+export function voteBoard(options: { es: string; en?: string }[], votes: { answer: string }[], dropZero = false) {
+  const all = options.map((o) => ({
     text: { es: o.es, ...(o.en ? { en: o.en } : {}) },
     count: votes.filter((v) => v.answer === o.es).length,
   }));
+  return dropZero ? all.filter((b) => b.count > 0) : all;
 }

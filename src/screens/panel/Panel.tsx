@@ -1,3 +1,4 @@
+import { phone } from '../../lib/api';
 import { voteBoard } from '../../logic/survey';
 import { useEffect, useMemo, useState } from 'react';
 import { IS_FAMILION } from '../../config/edition';
@@ -132,15 +133,17 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   // Voted on the spot: when the vote closes (step 1), the votes become the board the teams are scored against.
   useEffect(() => {
     if (g.round !== 3 || g.phase !== 'play' || g.step !== 1 || !ctx.isVote?.(g.item)) return;
-    const item = data.items.find((i) => i.idx === g.item);
-    if (!item?.options) return;
-    host.survey(pin).then((r) => host.setBoard(pin, g.item, voteBoard(item.options as { es: string; en?: string }[], (r ?? []).filter((x) => x.idx === g.item))))
-      .then(() => data.reload?.()).catch(() => {});
+    const people = data.items.find((i) => i.idx === g.item)?.meta?.vote === 'people';
+    Promise.all([phone.item(), host.survey(pin)]).then(([cur, r]) => {
+      const opts = (cur?.options ?? []) as { es: string; en?: string }[];
+      if (!opts.length) return;
+      return host.setBoard(pin, g.item, voteBoard(opts, (r ?? []).filter((x) => x.idx === g.item), people));
+    }).then(() => data.reload?.()).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.round, g.phase, g.step, g.item]);
   // Familion: nobody prepares the survey boards by hand; they are made from the answers when round 3 starts.
   useEffect(() => {
-    if (!IS_FAMILION || g.round !== 3 || g.phase !== 'intro') return;
+    if (!IS_FAMILION || g.round !== 3 || g.phase !== 'intro' || data.items.some((i) => i.meta?.vote)) return;
     autoBoards(pin).then((n) => { if (n) data.reload?.(); }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.round, g.phase]);

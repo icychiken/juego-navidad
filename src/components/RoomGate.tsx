@@ -45,10 +45,10 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
       else setErr('Este enlace de presentador ya no vale. Crea una partida nueva desde la tele.');
     }).catch(() => setErr('No hay conexión. Comprueba internet y vuelve a probar.'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const create = async () => {
+  const create = async (level: 'familia' | 'adultos') => {
     setBusy(true); setErr('');
     try {
-      const r = await rpc<{ code: string; key: string }>('create_room');
+      const r = await rpc<{ code: string; key: string }>('create_room', { p_level: level });
       localStorage.setItem(`familion-key-${r.code}`, r.key);
       goToRoom(r.code, 'tv');
     } catch { setErr('No se ha podido crear la partida. Comprueba internet y vuelve a probar.'); setBusy(false); }
@@ -63,7 +63,10 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
         {route === 'tv' ? (
           <>
             <p style={{ margin: 0 }}>Abre esta página en el ordenador conectado a la tele y crea la partida. Luego, cada equipo se une con su móvil.</p>
-            <button className="btn" onClick={create} disabled={busy}>{busy ? 'Creando…' : 'Crear una partida'}</button>
+            <p style={{ margin: 0 }}><b>¿Quién juega?</b></p>
+            <button className="btn" onClick={() => create('familia')} disabled={busy}>{busy ? 'Creando…' : 'Para toda la familia'}</button>
+            <button className="btn red" onClick={() => create('adultos')} disabled={busy}>{busy ? 'Creando…' : 'Solo adultos (+18)'}</button>
+            <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Solo cambian las preguntas de «¿Quién es más probable que…?». El resto del juego es igual.</p>
           </>
         ) : (
           <p style={{ margin: 0 }}>Para llevar la partida desde el móvil, escanea el código «Mando del presentador» que sale en la tele.</p>

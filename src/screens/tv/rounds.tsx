@@ -1,3 +1,4 @@
+import { phone } from '../../lib/api';
 import { GUESS_SECONDS, VOTE_SECONDS } from '../../logic/flow';
 import { getPin } from '../../lib/hostData';
 import { host } from '../../lib/api';
@@ -191,7 +192,7 @@ export function R3({ g, live, data }: P) {
   const opened = (rank: number) => reveal && order.length - 1 - rank < g.step;
   // Each slot opens with a chime, brighter the higher it is on the board.
   useEffect(() => { if (reveal && g.step > 0) sfx.ding(Math.max(0, order.length - g.step)); }, [reveal, g.step, order.length]);
-  const voted = !!item?.meta?.vote && !!item?.options;
+  const voted = !!item?.meta?.vote;
   // Voted on the spot: the board is saved when the vote closes, so fetch it again for the reveal.
   useEffect(() => { if (voted && reveal && g.step === 0) data.reload?.(); }, [voted, reveal, g.step, g.item]); // eslint-disable-line react-hooks/exhaustive-deps
   if (voted && !reveal) return <R3Vote g={g} live={live} item={item!} total={total} />;
@@ -229,7 +230,9 @@ export function R3({ g, live, data }: P) {
 /** R3 voted on the spot: step 0 everyone votes with the QR, step 1 the teams guess the most voted. */
 function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; total: number }) {
   const voting = g.step === 0;
-  const opts = (item.options ?? []) as { es: string; en?: string }[];
+  // Options come from the server: for «¿quién es más probable…?» they are the people at the table.
+  const [opts, setOpts] = useState<{ es: string; en?: string }[]>((item.options ?? []) as { es: string }[]);
+  useEffect(() => { phone.item().then((x) => setOpts((x?.options ?? []) as { es: string }[])).catch(() => {}); }, [g.item, g.step, live.pairs.length]);
   const [qr, setQr] = useState('');
   const [votes, setVotes] = useState(0);
   useEffect(() => {
@@ -248,7 +251,7 @@ function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; tot
       <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.6vh' }}>{g.item + 1} de {total} · {voting ? 'Votación secreta' : 'Ahora adivinad'}</div>
       <h2 className="tv-prompt" style={{ margin: 0 }}>{item.prompt?.es}</h2>
       <div style={{ display: 'flex', gap: '3vw', alignItems: 'center', flex: 1, marginTop: '2vh' }}>
-        <div style={{ flex: 1, display: 'grid', gap: '1.4vh' }}>
+        <div style={{ flex: 1, display: 'grid', gap: '1.4vh', gridTemplateColumns: opts.length > 5 ? '1fr 1fr' : '1fr', columnGap: '1.2vw' }}>
           {opts.map((o, i) => (
             <motion.div key={i} className="slot open" initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}>
               <span className="n">{String.fromCharCode(65 + i)}</span>

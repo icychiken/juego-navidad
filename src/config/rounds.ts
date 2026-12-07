@@ -138,10 +138,10 @@ if (IS_FAMILION) {
   const r3 = ROUNDS.find((r) => r.n === 3)!;
   r3.name = { es: 'Lo que votó la mesa', en: 'What the table voted' };
   ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis de la Navidad?', en: 'How much do you know about Christmas?' };
-  r3.tagline = { es: 'Votad en secreto y adivinad qué piensa la mesa', en: 'Vote in secret, then guess what the table thinks' };
+  r3.tagline = { es: '¿Quién es más probable que…?', en: 'Who is most likely to…?' };
   r3.rules = [
-    { es: 'Cada persona vota en secreto desde su móvil con el QR de la tele.', en: 'Everyone votes in secret on their phone with the QR on the TV.' },
-    { es: 'Luego cada equipo adivina qué opción ha votado más gente: 40 puntos por cada voto de la opción elegida.', en: 'Then each team guesses the most voted option: 40 points per vote it got.' },
+    { es: '¿Quién es más probable que…? Cada persona vota en secreto a alguien de la mesa con su móvil.', en: 'Who is most likely to…? Everyone secretly votes for someone at the table.' },
+    { es: 'Luego cada equipo adivina quién ha salido más votado: 40 puntos por cada voto que recibió.', en: 'Then each team guesses who got the most votes: 40 points per vote that person got.' },
   ];
   // Teams, not pairs: groups of friends can be 2 or 3.
   const team = (t: string) => t

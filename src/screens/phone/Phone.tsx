@@ -105,10 +105,11 @@ function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => voi
       <p className="sub" style={{ margin: 0 }}>Un móvil por equipo. Lo ideal: equipos de 2 o 3.</p>
       <form className="card" onSubmit={create} style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
         <label>
-          <b>¿Quiénes sois?</b>
+          <b>¿Cómo os llamáis?</b>
           <input className="field" style={{ marginTop: '0.4em' }} value={names} onChange={(e) => setNames(e.target.value)}
             maxLength={40} placeholder="Por ejemplo: Ana y Marc" required />
         </label>
+        <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Escribid el nombre de cada uno, separados por «y» o comas: saldrán en las votaciones.</p>
         <button className="btn" disabled={busy || !names.trim()}>{busy ? 'Creando…' : 'Crear equipo'}</button>
       </form>
       {err && <p role="alert" className="gold">{err}</p>}

@@ -128,7 +128,7 @@ function Q3Vote({ ctx }: { ctx: Ctx }) {
 
 function Q3({ ctx }: { ctx: Ctx }) {
   const { item } = ctx;
-  if (item?.meta?.vote && item.options) return <Q3Vote ctx={ctx} />;
+  if (item?.meta?.vote) return <Q3Vote ctx={ctx} />;
   return <Q3Text ctx={ctx} />;
 }
 
