@@ -259,10 +259,12 @@ function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; tot
         <div className="center" style={{ gap: '1.2vh', width: '30vw' }}>
           {voting ? (
             <>
-              <div className="qr-card">{qr && <img src={qr} alt="Código QR para votar" style={{ width: '26vh', height: '26vh' }} />}</div>
-              <p style={{ margin: 0, fontSize: '1.05em', textAlign: 'center' }}>Cada persona, desde su móvil:<br /><b className="gold">escanea y vota en secreto</b></p>
-              <Timer g={g} total={VOTE_SECONDS} />
-              <div className="counter"><b>{votes}</b> {votes === 1 ? 'voto' : 'votos'}</div>
+              <div className="qr-card">{qr && <img src={qr} alt="Código QR para votar" style={{ width: '24vh', height: '24vh' }} />}</div>
+              <p style={{ margin: 0, fontSize: '1em', textAlign: 'center' }}>Cada persona, desde su móvil:<br /><b className="gold">escanea y vota en secreto</b></p>
+              <div className="rowx" style={{ gap: '1.5vw', alignItems: 'center', fontSize: '0.8em' }}>
+                <Timer g={g} total={VOTE_SECONDS} />
+                <div className="counter" style={{ fontSize: '1.4em' }}><b>{votes}</b> {votes === 1 ? 'voto' : 'votos'}</div>
+              </div>
             </>
           ) : (
             <>
