@@ -112,6 +112,17 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   }, [littleNotice, g.item]);
   const needsItems = g.round >= 1 && g.round <= 7 && g.round !== 6 && !data.loaded;
   const joined = live.pairs.filter((p) => p.joined);
+  // Todos han contestado (o votado): el reloj se acorta a 3 s para no esperar en balde.
+  // Los puntos por rapidez no cambian (no se toca la hora de inicio) y "+15 s" lo vuelve a alargar.
+  const waitingOn = g.phase !== 'play' ? null
+    : (g.round === 1 && g.step === 0) || g.round === 3 || (g.round === 5 && g.step === 0) ? live.answered
+    : g.round === 5 && g.step === 1 ? live.votes : null;
+  const allIn = waitingOn !== null && joined.length > 0 && waitingOn >= joined.length && left !== null && left > 4;
+  useEffect(() => {
+    if (!allIn || left === null) return;
+    void set({ timer_add: -Math.floor(left - 3) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allIn, g.item, g.step]);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
 
   return (

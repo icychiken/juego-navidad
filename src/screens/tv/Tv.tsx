@@ -69,8 +69,9 @@ export default function Tv() {
       <main className="tv-stage">
         <AnimatePresence mode="wait">
           <motion.div key={`${g.round}-${g.phase}-${g.round === 3 || g.round === 7 ? 'x' : g.item}-${g.round === 5 || g.round === 1 ? g.step : ''}`}
-            initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.35 }} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+            // Quick exit (opacity only), then the new screen eases in: ~0.45 s in total instead of 0.7 s.
+            initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
+            transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             <Stage g={g} live={live} data={data} />
           </motion.div>
         </AnimatePresence>

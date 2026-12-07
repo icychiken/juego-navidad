@@ -30,25 +30,24 @@ function useLoopTime(reduce: boolean | null) {
 }
 
 interface Step { from: number; text: string }
+// Three short steps (three or four words each, readable from the sofa) and the goal, held ~1.5 s.
 const STEPS: Record<RetoKind, Step[]> = {
   vasos: [
-    { from: 0, text: 'Mete el globo desinflado en un vaso' },
-    { from: 0.9, text: 'Sopla: el globo se agarra al vaso' },
-    { from: 2.1, text: 'Llévalo a la pirámide sin tocar el vaso' },
-    { from: 3.4, text: 'Deshincha, saca el globo… ¡y a por el siguiente!' },
-    { from: 8.4, text: '¡Pirámide de 3 + 2 terminada!' },
+    { from: 0, text: 'Mete el globo y sopla' },
+    { from: 2.1, text: 'Lleva el vaso, sin tocarlo' },
+    { from: 3.4, text: 'Deshincha y repite' },
+    { from: 8.4, text: '¡Pirámide de 3 + 2!' },
   ],
   papel: [
-    { from: 0, text: 'Sentado y en calcetines, papel delante' },
-    { from: 1.2, text: 'Agarra el papel con los dedos de los pies y tira' },
-    { from: 4, text: 'Pie izquierdo, pie derecho… ¡sin manos!' },
-    { from: 7.2, text: 'Empuja el bollo debajo de la silla' },
-    { from: 8.4, text: '¡Todo el papel debajo de la silla!' },
+    { from: 0, text: 'Sentado y en calcetines' },
+    { from: 1.2, text: 'Tira con los dedos de los pies' },
+    { from: 7.2, text: 'Todo debajo de la silla' },
+    { from: 8.4, text: '¡Conseguido!' },
   ],
   caja: [
-    { from: 0, text: 'Caja atada a la cintura, 10 pelotas dentro' },
-    { from: 1.2, text: 'Manos en la cabeza: ¡a mover las caderas!' },
-    { from: 4.6, text: 'Rodillas dobladas y saltitos' },
+    { from: 0, text: 'Manos en la cabeza' },
+    { from: 1.2, text: 'Mueve la cadera' },
+    { from: 4.6, text: 'Dobla rodillas y salta' },
     { from: 8.4, text: '¡Caja vacía!' },
   ],
 };
@@ -61,14 +60,14 @@ export function RetoAnim({ kind }: { kind: RetoKind }) {
   const fade = clamp(Math.min((t - 0) / 0.25, (LOOP - t) / 0.35)); // soft loop seam
   return (
     <div className="center" style={{ gap: '1.6vh', width: '100%' }}>
-      <svg viewBox="0 0 960 500" style={{ width: 'min(62vw, 105vh)', height: 'auto', opacity: fade, borderRadius: 24, background: 'rgba(255,255,255,0.06)' }} role="img" aria-label="Cómo se hace el reto">
+      <svg viewBox="0 0 960 500" style={{ height: 'min(46vh, 30vw)', width: 'auto', aspectRatio: '960 / 500', opacity: fade, borderRadius: 24, background: 'rgba(255,255,255,0.06)' }} role="img" aria-label="Cómo se hace el reto">
         {kind === 'vasos' && <Vasos t={t} />}
         {kind === 'papel' && <Papel t={t} />}
         {kind === 'caja' && <Caja t={t} />}
       </svg>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.7em', fontSize: '1.55em', fontWeight: 700, minHeight: '1.6em' }}>
-        <span style={{ background: si === steps.length - 1 ? 'var(--gold)' : 'var(--cranberry)', color: si === steps.length - 1 ? 'var(--fir)' : 'var(--snow)', borderRadius: 99, minWidth: '1.7em', height: '1.7em', display: 'grid', placeItems: 'center', fontSize: '0.8em' }}>
-          {si === steps.length - 1 ? '✓' : si + 1}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.7em', fontSize: '2.1em', fontWeight: 800, minHeight: '1.6em' }}>
+        <span style={{ background: si === steps.length - 1 ? 'var(--gold)' : 'var(--cranberry)', color: si === steps.length - 1 ? 'var(--fir)' : 'var(--snow)', borderRadius: 99, minWidth: '2.4em', height: '1.7em', padding: '0 0.4em', display: 'grid', placeItems: 'center', fontSize: '0.6em' }}>
+          {si === steps.length - 1 ? '✓' : `${si + 1}/${steps.length - 1}`}
         </span>
         <span key={si}>{steps[si].text}</span>
       </div>
