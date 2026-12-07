@@ -1,5 +1,6 @@
 import { rpc } from './supabase';
 import type { SurveyResp } from '../logic/survey';
+import type { FeedbackForm, FeedbackRow } from '../logic/feedback';
 import type { BoardSlot } from '../logic/scoring';
 import type { Answer, Game, HostPair, Item, Patch, ScoreEvent, Vote } from '../logic/types';
 
@@ -30,6 +31,16 @@ export const survey = {
     rpc<Result>('submit_survey', { p_respondent: id, p_name: name, p_answers: answers }),
 };
 
+/** Opinion form + app waitlist (anyone with the link; each device keeps its own id and can edit). */
+export const feedback = {
+  mine: (id: string) => rpc<FeedbackForm | null>('my_feedback', { p_respondent: id }),
+  submit: (id: string, f: FeedbackForm, source: string) =>
+    rpc<Result>('submit_feedback', {
+      p_respondent: id, p_liked: f.liked, p_change: f.change, p_would_pay: f.would_pay, p_price: f.price,
+      p_email: f.email, p_notify: f.notify, p_source: source,
+    }),
+};
+
 /** Host side: every call carries the presenter PIN. */
 export const host = {
   check: (p: string) => rpc<boolean>('host_check', { p }),
@@ -52,6 +63,7 @@ export const host = {
   setBoard: (p: string, idx: number, board: BoardSlot[]) => rpc<void>('host_set_board', { p, p_idx: idx, p_board: board }),
   setSurveyOpen: (p: string, open: boolean) => rpc<void>('host_set_survey_open', { p, p_open: open }),
   clearSurvey: (p: string) => rpc<void>('host_clear_survey', { p }),
+  feedback: (p: string) => rpc<FeedbackRow[]>('host_feedback', { p }),
 };
 
 /** Friendly Spanish text for RPC refusals. */

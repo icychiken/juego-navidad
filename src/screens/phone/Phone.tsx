@@ -154,7 +154,15 @@ function Main({ ctx }: { ctx: Ctx }) {
   }
   if (g.round === 8) {
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
-    return <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? `Habéis quedado ${r.place}.º con ${r.total} puntos` : 'Fin del juego'} sub="¡Gracias por jugar! Feliz Navidad · Merry Christmas" />;
+    return (
+      <>
+        <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? `Habéis quedado ${r.place}.º con ${r.total} puntos` : 'Fin del juego'} sub="¡Gracias por jugar! Feliz Navidad · Merry Christmas" />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4em' }}>
+          <a className="btn" href="#/opinion?de=final">¿Qué os ha parecido?</a>
+          <span className="sub" style={{ fontSize: '0.85em' }}>1 minuto · Tell us what you thought</span>
+        </div>
+      </>
+    );
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
   if (g.phase === 'scores') {

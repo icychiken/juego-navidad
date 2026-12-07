@@ -14,6 +14,7 @@ import { RoundHelper } from './helpers';
 import { raceEntries } from '../../logic/derive';
 import { HORSES } from '../../config/horses';
 import { SurveyTab } from './survey';
+import { OpinionsTab } from './opinions';
 
 export default function Panel() {
   const [pin, setPinS] = useState(getPin());
@@ -21,7 +22,7 @@ export default function Panel() {
   const g = live.game;
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
-  const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings'>('live');
+  const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'opinions' | 'settings'>('live');
   const [bots, setBots] = useState(false);
   useAutoScore(pin, g, live, data);
   useBots(bots, g, hostPairs, data);
@@ -37,6 +38,7 @@ export default function Panel() {
             <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Directo</button>
             <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>Equipos</button>
             <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>Encuesta</button>
+            <button className={tab === 'opinions' ? 'on' : ''} onClick={() => setTab('opinions')}>Opiniones</button>
             <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
           </nav>
           <span className="spacer" />
@@ -48,6 +50,8 @@ export default function Panel() {
           <Pairs pin={pin} hostPairs={hostPairs} reload={reloadPairs} g={g} />
         ) : tab === 'survey' ? (
           <SurveyTab pin={pin} g={g} />
+        ) : tab === 'opinions' ? (
+          <OpinionsTab pin={pin} />
         ) : (
           <Settings pin={pin} onLogout={() => { setPin(''); setPinS(''); }} />
         )}

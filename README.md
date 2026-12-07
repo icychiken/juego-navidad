@@ -5,6 +5,7 @@ Concurso familiar de Navidad con tres pantallas conectadas en tiempo real:
 - `#/tv` — la tele (marcador, preguntas, dibujos en directo). Pide la clave de presentador.
 - `#/jugar` — el móvil de cada pareja (se entra con el QR de la tele).
 - `#/panel` — el panel del presentador. Pide la clave de presentador.
+- `#/opinion` — formulario de opinión y lista de espera de la app (al acabar la partida, o con `?de=etiqueta` para saber de qué grupo viene). Las respuestas se ven en la pestaña Opiniones del panel.
 
 Hecho con React + Vite + TypeScript, Supabase (base de datos y tiempo real) y publicado en GitHub Pages.
 
