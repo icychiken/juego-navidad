@@ -37,7 +37,7 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           break;
         case 3: {
           const board: { text: { es: string } }[] = item?.solution?.board ?? [];
-          later(rnd(3000, 30000), () => phone.submit(t, { answers: [pick(board)?.text.es ?? 'no sé', pick(['dormir', pick(board)?.text.es ?? 'comer']), 'turrón'] }));
+          later(rnd(3000, 30000), () => phone.submit(t, { answers: [Math.random() < 0.7 ? pick(board)?.text.es ?? 'no sé' : 'turrón'] }));
           break;
         }
         case 4:

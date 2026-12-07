@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { matches, normalize } from './text';
 import {
-  applyTurron, autoMatchR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, scoreYear, totals,
+  applyTurron, autoMatchR3, matchOneR3, ranking, scoreR1, scoreR2, scoreR3, scoreR4, scoreR5, scoreR6, scoreR7, scoreYear, totals,
 } from './scoring';
 import { nextLabel, nextPatch, nextRound, type FlowCtx } from './flow';
-import type { Game } from './types';
+import type { Answer, Game, Item } from './types';
+import { r3Matched } from './derive';
 
 const T0 = '2026-12-24T20:00:00.000Z';
 const at = (s: number) => new Date(Date.parse(T0) + s * 1000).toISOString();
@@ -119,6 +120,20 @@ const g = (over: Partial<Game>): Game => ({
   scoreboard_hidden: false, drawer_pair: null, skipped: [], lobby_stage: 'ready', survey_open: true, race: null, updated_at: T0, ...over,
 });
 const ctx: FlowCtx = { itemsCount: (r) => (r === 4 ? 3 : r === 7 ? 1 : 2), boardSize: () => 2, pairIds: ['p1', 'p2', 'p3'] };
+
+describe('R3 one answer', () => {
+  const board = [{ text: { es: 'Turrón' }, count: 5 }, { text: { es: 'Turrón de chocolate' }, aliases: ['turron'], count: 2 }, { text: { es: 'Pavo' }, count: 1 }];
+  it('matches a single slot, the most voted if the answer fits several', () => {
+    expect(matchOneR3(board, 'turron')).toEqual([0]);
+    expect(matchOneR3(board, 'pavo')).toEqual([2]);
+    expect(matchOneR3(board, '')).toEqual([]);
+  });
+  it('only the first answer of an older three-answer payload counts', () => {
+    const item = { idx: 0, solution: { board } } as unknown as Item;
+    const answers = [{ pair_id: 'p', idx: 0, payload: { answers: ['pavo', 'turrón'] } }] as unknown as Answer[];
+    expect(r3Matched(item, answers)).toEqual({ p: [2] });
+  });
+});
 
 describe('flow', () => {
   it('a little-one question opens with the notice, then the timed question', () => {

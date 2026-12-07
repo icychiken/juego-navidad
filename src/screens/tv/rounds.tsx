@@ -165,7 +165,7 @@ export function R3({ g, live, data }: P) {
         </div>
       )} />
       {reveal ? (
-        <div className="board">
+        <div className={'board' + (order.length > 4 ? ' two' : '')} style={{ gridTemplateRows: `repeat(${order.length > 4 ? Math.ceil(order.length / 2) : order.length}, auto)` }}>
           {order.map(({ s, i }, rank) => {
             const open = opened(rank);
             const hits = Object.entries(matched).filter(([, slots]) => slots.includes(i)).map(([pid]) => byId(live, pid)).filter(Boolean) as Pair[];
@@ -181,7 +181,7 @@ export function R3({ g, live, data }: P) {
           })}
         </div>
       ) : (
-        <div className="center fill"><p className="muted">Escribid hasta 3 respuestas en el móvil · Write up to 3 answers</p></div>
+        <div className="center fill"><p className="muted" style={{ fontSize: '1.3em' }}>Escribid <b className="gold">una sola respuesta</b> en el móvil · Write just one answer</p></div>
       )}
     </div>
   );

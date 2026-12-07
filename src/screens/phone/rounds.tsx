@@ -90,23 +90,22 @@ function Q1({ ctx }: { ctx: Ctx }) {
 /* ---------- R3 ---------- */
 function Q3({ ctx }: { ctx: Ctx }) {
   const { g, item, status } = ctx;
-  const sent: string[] = status?.answer?.answers ?? [];
-  const [vals, setVals] = useState<string[]>(['', '', '']);
+  const sent: string = status?.answer?.answers?.[0] ?? '';
+  const [val, setVal] = useState('');
   const over = useTimeUp(g.timer_ends_at);
-  useEffect(() => { setVals([sent[0] ?? '', sent[1] ?? '', sent[2] ?? '']); }, [g.item, status?.answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setVal(sent); }, [g.item, status?.answer]); // eslint-disable-line react-hooks/exhaustive-deps
   if (g.phase === 'reveal') return <Center big="👀" text="¡Mirad la tele!" sub="Se destapan las respuestas" />;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { answers: vals }, 'Guardado ✓ Podéis cambiarlo hasta el final'); }}
+    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { answers: [val.trim()] }, 'Guardada ✓ Podéis cambiarla hasta el final'); }}
       style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Encuesta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
       {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
-      {vals.map((v, i) => (
-        <input key={i} className="field" value={v} maxLength={60} disabled={over} aria-label={`Respuesta ${i + 1}`}
-          placeholder={`Respuesta ${i + 1}`} onChange={(e) => setVals((a) => a.map((x, j) => (j === i ? e.target.value : x)))} />
-      ))}
-      <button className="btn" disabled={over || !vals.some((v) => v.trim())}>{sent.length ? 'Actualizar respuestas' : 'Enviar respuestas'}</button>
-      {sent.length > 0 && <p className="muted" style={{ margin: 0 }}>Enviadas: {sent.join(' · ')}</p>}
+      <p className="muted" style={{ margin: 0 }}>Una sola respuesta: la que creáis que más dijo la familia.</p>
+      <input className="field" value={val} maxLength={60} disabled={over} aria-label="Vuestra respuesta"
+        placeholder="Vuestra respuesta" onChange={(e) => setVal(e.target.value)} />
+      <button className="btn" disabled={over || !val.trim()}>{sent ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>
+      {sent && <p className="muted" style={{ margin: 0 }}>Enviada: {sent}</p>}
     </form>
   );
 }

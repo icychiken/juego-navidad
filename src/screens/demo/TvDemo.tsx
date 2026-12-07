@@ -19,7 +19,7 @@ const SCREENS = {
   r7: 'Apuesta y resultado (ronda 7)', podio: 'Ceremonia final',
 } as const;
 type Screen = keyof typeof SCREENS;
-const STEPS: Record<Screen, number> = { listos: 0, peque: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 6, r4: 0, r5: 0, r7: 1, podio: 5 };
+const STEPS: Record<Screen, number> = { listos: 0, peque: 0, intro: 6, marcador: 0, r1: 0, r2: 0, r3: 7, r4: 0, r5: 0, r7: 1, podio: 5 };
 
 // A reindeer drawn stroke by stroke for the drawing round (normalised 0..1 canvas coordinates).
 const ring = (cx: number, cy: number, rx: number, ry: number, n = 36): [number, number][] =>
@@ -74,8 +74,8 @@ export default function TvDemo() {
     const items: Item[] = [
       { round: 1, idx: 0, kind: 'choice', prompt: { es: '¿Cuál es la capital de Australia?', en: 'What is the capital of Australia?' },
         options: [{ es: 'Sídney', en: 'Sydney' }, { es: 'Canberra' }, { es: 'Melbourne' }, { es: 'Perth' }], solution: { index: 1 }, meta: {} },
-      { round: 3, idx: 0, kind: 'survey', prompt: { es: '¿Cuál es la mejor comida de Navidad?', en: 'What is the best Christmas food?' }, options: null,
-        solution: { board: [{ text: { es: 'El pavo', en: 'The turkey' }, count: 5 }, { text: { es: 'Los canelones', en: 'Cannelloni' }, count: 3 }, { text: { es: 'El turrón', en: 'Nougat' }, count: 2 }, { text: { es: 'Las gambas', en: 'Prawns' }, count: 1 }, { text: { es: 'El roscón', en: 'King cake' }, count: 1 }, { text: { es: 'El cava', en: 'Cava' }, count: 1 }] }, meta: {} },
+      { round: 3, idx: 0, kind: 'survey', prompt: { es: '¿Cuál es la mejor comida de Navidad? Un solo producto, no vale una combinación.', en: 'What is the best Christmas food? One single item, no combinations.' }, options: null,
+        solution: { board: [{ text: { es: 'El pavo', en: 'The turkey' }, count: 5 }, { text: { es: 'Los canelones', en: 'Cannelloni' }, count: 3 }, { text: { es: 'El turrón', en: 'Nougat' }, count: 2 }, { text: { es: 'Las gambas', en: 'Prawns' }, count: 1 }, { text: { es: 'El roscón', en: 'King cake' }, count: 1 }, { text: { es: 'El cava', en: 'Cava' }, count: 1 }, { text: { es: 'El relleno', en: 'Stuffing' }, count: 1 }] }, meta: {} },
       { round: 2, idx: 0, kind: 'challenge', prompt: { es: 'Apilad 10 polvorones en una torre', en: 'Stack 10 polvorones into a tower' }, options: null, solution: null, meta: {} },
       { round: 4, idx: 0, kind: 'draw', prompt: { es: 'Dibuja la palabra secreta', en: 'Draw the secret word' }, options: null, solution: { word: { ca: 'Ren', es: 'Reno', en: 'Reindeer' }, accept: ['reno', 'ren', 'reindeer'], accept_ca: ['ren'] }, meta: {} },
       { round: 5, idx: 0, kind: 'quip', prompt: { es: '¿Qué le pide el abuelo a los Reyes Magos?', en: 'What does grandpa ask the Three Kings for?' }, options: null, solution: null, meta: {} },
@@ -87,7 +87,7 @@ export default function TvDemo() {
       ...pairs.map((p, i) => ({ id: 30 + i, pair_id: p.id, round: 5, idx: 0, payload: { text: ['Un mando que funcione', 'No sentarse al lado del cuñado', 'Silencio en el telediario', 'Unas zapatillas… otra vez', 'WiFi en el pueblo'][i] }, created_at: now, updated_at: now })),
       ...pairs.map((p, i) => ({ id: 40 + i, pair_id: p.id, round: 7, idx: 0, payload: { bet: [300, 150, 250, 100, 200][i], text: ['8', '9', 'ocho', '12', '8'][i] }, created_at: now, updated_at: now })),
       ...pairs.map((p, i) => ({ id: i, pair_id: p.id, round: 1, idx: 0, payload: { choice: [1, 0, 1, 2, 1][i] }, created_at: now, updated_at: now })),
-      ...pairs.map((p, i) => ({ id: 10 + i, pair_id: p.id, round: 3, idx: 0, payload: { answers: [['pavo', 'turrón'], ['canelones'], ['gambas', 'pavo'], ['jamón'], ['cava', 'roscón']][i] }, created_at: now, updated_at: now })),
+      ...pairs.map((p, i) => ({ id: 10 + i, pair_id: p.id, round: 3, idx: 0, payload: { answers: [['pavo'], ['canelones'], ['gambas'], ['jamón'], ['relleno']][i] }, created_at: now, updated_at: now })),
     ];
     const live = { game: null, pairs, scores, counts: [], online: true, totals, answered: 5, votes: 0, answersVersion: 0 } as Live;
     const votes = [0, 1, 1, 1, 4, 4, 3].map((a, i) => ({ id: i, pair_id: `d${i % 5}`, round: 5, idx: 0, answer_id: 30 + a, created_at: now }));

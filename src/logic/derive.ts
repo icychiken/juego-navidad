@@ -1,4 +1,4 @@
-import { autoMatchR3, defaultRaceBet, scoreR7, scoreYear, yearMultipliers, type BoardSlot, type R4Guess } from './scoring';
+import { matchOneR3, defaultRaceBet, scoreR7, scoreYear, yearMultipliers, type BoardSlot, type R4Guess } from './scoring';
 import { matches } from './text';
 import type { Answer, Item } from './types';
 
@@ -8,7 +8,8 @@ export function r3Matched(item: Item | undefined, answers: Answer[]): Record<str
   const out: Record<string, number[]> = {};
   for (const a of answers) {
     if (item && a.idx !== item.idx) continue;
-    out[a.pair_id] = a.payload?.host?.slots ?? autoMatchR3(board, a.payload?.answers ?? []);
+    // One answer per team: only the first counts (older payloads may hold up to three).
+    out[a.pair_id] = a.payload?.host?.slots ?? matchOneR3(board, a.payload?.answers?.[0]);
   }
   return out;
 }

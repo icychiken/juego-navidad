@@ -47,6 +47,14 @@ export function autoMatchR3(board: BoardSlot[], answers: string[]): number[] {
   return [...hit].sort((a, b) => a - b);
 }
 
+/** R3 with one answer per team: the single board slot it matches (the most voted if several). */
+export function matchOneR3(board: BoardSlot[], answer: string | undefined): number[] {
+  if (!answer?.trim()) return [];
+  const hits = autoMatchR3(board, [answer]);
+  if (hits.length <= 1) return hits;
+  return [hits.reduce((best, i) => ((board[i]?.count ?? 0) > (board[best]?.count ?? 0) ? i : best), hits[0])];
+}
+
 /** R3: 20 points per relative who gave a matched answer. */
 export function scoreR3(board: BoardSlot[], matched: Record<string, number[]>, idx: number): ScoreEvent[] {
   return Object.entries(matched)
