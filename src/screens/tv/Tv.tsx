@@ -149,6 +149,23 @@ export function Answered({ n, of, label = 'han respondido' }: { n: number; of: n
   return <div className="counter"><b>{n}</b> / {of} {label}</div>;
 }
 
+/** Familion lobby: everyone opens the voting page now, so round 3 starts with it ready on every phone. */
+function VoteQr() {
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(roomLink('votar'), { margin: 0, width: 360, color: { dark: '#0e3a2c', light: '#fbf6ec' } }).then(setQr);
+  }, []);
+  return (
+    <div className="rowx" style={{ marginTop: '3vh', gap: '1.2em', alignItems: 'center', flexWrap: 'nowrap' }}>
+      {qr && <img src={qr} alt="Código QR para votar" style={{ width: '15vh', height: '15vh', borderRadius: 10, background: '#fbf6ec', padding: 8, flexShrink: 0 }} />}
+      <div style={{ fontSize: '0.95em' }}>
+        <b className="gold">Y cada persona, con su propio móvil:</b><br />
+        escanead este otro para votar en secreto en la ronda 3. Dejad la página abierta.
+      </div>
+    </div>
+  );
+}
+
 /** Familion: small QR that gives the presenter's phone the room key (the remote control). */
 function PresenterQr() {
   const [qr, setQr] = useState('');
@@ -204,6 +221,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
           </AnimatePresence>
         </div>
         <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'equipos' : 'parejas'} dentro</p>
+        {IS_FAMILION && <VoteQr />}
       </div>
       <div className="center">
         <div className="qr-card">{qr && <img src={qr} alt="Código QR para unirse al juego" />}</div>

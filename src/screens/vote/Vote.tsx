@@ -43,8 +43,8 @@ export default function Vote() {
     body = (
       <div className="card" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '2.4em' }}>🗳️</div>
-        <h2>Deja esta página abierta</h2>
-        <p style={{ marginBottom: 0 }}>Cuando salga una votación en la tele, aquí aparecerán las opciones.</p>
+        <h2>¡Listo! Deja esta página abierta</h2>
+        <p style={{ marginBottom: 0 }}>En la ronda 3, cuando salga una votación en la tele, aquí aparecerán las opciones para votar en secreto.</p>
       </div>
     );
   } else {
