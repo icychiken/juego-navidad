@@ -6,7 +6,8 @@ import { useCountdown } from '../../lib/clock';
 import { paint, useDrawChannel, type Stroke } from '../../lib/draw';
 import { SHAPES } from '../../components/common';
 import { HorseFigure } from '../../components/Horse';
-import { HORSES } from '../../config/horses';
+import { HORSES, RACE_MIN_BET } from '../../config/horses';
+import { FINAL_RULES } from '../../config/rounds';
 import { Center, type Ctx } from './Phone';
 import { LITTLE_STEP } from '../../logic/flow';
 
@@ -14,7 +15,7 @@ export function PhoneRound({ ctx }: { ctx: Ctx }) {
   const { g } = ctx;
   switch (g.round) {
     case 1: return <Q1 ctx={ctx} />;
-    case 2: return <Center big="👀" text="¡Mirad la tele!" sub={ctx.item?.prompt?.es ?? 'Watch the TV'} />;
+    case 2: return ctx.item?.kind === 'hum' ? <QHum ctx={ctx} /> : <Center big="👀" text="¡Mirad la tele!" sub={ctx.item?.prompt?.es ?? 'Watch the TV'} />;
     case 3: return <Q3 ctx={ctx} />;
     case 4: return <Q4 ctx={ctx} />;
     case 5: return <Q5 ctx={ctx} />;
@@ -89,6 +90,57 @@ function Q1({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/* ---------- R2: tararea y adivina ---------- */
+type Song = { title: string; artist: string; year: number };
+
+function QHum({ ctx }: { ctx: Ctx }) {
+  const { g, item, me, token, status } = ctx;
+  const humming = g.drawer_pair === me.id;
+  const [song, setSong] = useState<Song | null>(null);
+  const [f, setF] = useState({ title: '', artist: '', year: '' });
+  const over = useTimeUp(g.timer_ends_at);
+  const sent = status?.answer as { title?: string; artist?: string; year?: string } | null;
+  useEffect(() => {
+    if (humming) phone.secretWord(token).then((w) => setSong(w as unknown as Song)).catch(() => setSong(null)); else setSong(null);
+  }, [humming, g.item, token]);
+  useEffect(() => { setF({ title: sent?.title ?? '', artist: sent?.artist ?? '', year: sent?.year ?? '' }); }, [g.item]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (g.phase === 'reveal') {
+    const s = item?.solution?.song as Song | undefined;
+    const pts = myPoints(ctx, `r2:${g.item}`);
+    return <Center big={pts > 0 ? '🎉' : '🎤'} text={s ? `${s.title}` : 'Mirad la tele'} sub={[s ? `${s.artist} · ${s.year}` : '', pts > 0 ? `+${pts} puntos` : ''].filter(Boolean).join(' · ')} />;
+  }
+  if (humming) {
+    return (
+      <>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡Te toca tararear!</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="card" style={{ textAlign: 'center' }}>
+          <div className="muted" style={{ fontSize: '0.85em' }}>Canción secreta</div>
+          <div className="display gold" style={{ fontSize: '2em', lineHeight: 1.1 }}>{song?.title ?? '…'}</div>
+          {song && <div className="sub">{song.artist} · {song.year}</div>}
+        </div>
+        <p style={{ margin: 0 }}>Tararéala para todos: <b>na-na-na</b>, sin decir la letra ni el título. Que no vean tu pantalla.</p>
+        <p className="muted" style={{ margin: 0 }}>Ganas 25 por cada uno que acierte la canción.</p>
+      </>
+    );
+  }
+  const upd = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { title: f.title.trim(), artist: f.artist.trim(), year: f.year.trim() }, 'Guardado ✓ Puedes cambiarlo hasta el final'); }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Canción {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
+      <h2 style={{ margin: 0 }}>¿Qué canción es?</h2>
+      <label>Canción <span className="muted">· 100</span>
+        <input className="field" value={f.title} onChange={upd('title')} maxLength={60} disabled={over} autoComplete="off" placeholder="Título" /></label>
+      <label>Grupo o artista <span className="muted">· 50</span>
+        <input className="field" value={f.artist} onChange={upd('artist')} maxLength={60} disabled={over} autoComplete="off" placeholder="Quién la canta" /></label>
+      <label>Año <span className="muted">· 50 exacto, 25 a 5 años o menos</span>
+        <input className="field" value={f.year} onChange={upd('year')} maxLength={4} disabled={over} inputMode="numeric" autoComplete="off" placeholder="Por ejemplo 1999" /></label>
+      <button className="btn" disabled={over || !(f.title.trim() || f.artist.trim() || f.year.trim())}>{sent ? 'Cambiar respuesta' : 'Enviar'}</button>
+      {sent && <p className="muted" style={{ margin: 0 }}>Enviado: {[sent.title, sent.artist, sent.year].map((x) => x || '—').join(' · ')}</p>}
+    </form>
+  );
+}
+
 /* ---------- R3 ---------- */
 /** R3 voted on the spot. Step 0: the phone's holder votes like everyone else. Step 1: the team guesses the most voted. */
 function Q3Vote({ ctx }: { ctx: Ctx }) {
@@ -110,7 +162,7 @@ function Q3Vote({ ctx }: { ctx: Ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">{voting ? 'Vota tú, en secreto' : 'Ahora, en equipo'}</span><Clock endsAt={g.timer_ends_at} />
+        <span className="muted">{voting ? 'Vota tú, en secreto' : IS_FAMILION ? 'Ahora, adivina' : 'Ahora, en equipo'}</span><Clock endsAt={g.timer_ends_at} />
       </div>
       <h2 style={{ margin: 0 }}>{item?.prompt?.es}</h2>
       <p className="muted" style={{ margin: 0 }}>{voting
@@ -171,6 +223,13 @@ function Q4({ ctx }: { ctx: Ctx }) {
   return <Guesser ctx={ctx} />;
 }
 
+function Pista({ ctx }: { ctx: Ctx }) {
+  const left = useCountdown(ctx.g.timer_ends_at);
+  const pista: string | undefined = ctx.item?.meta?.pista?.es;
+  if (!pista || left === null || left > 30) return null;
+  return <p className="card" style={{ margin: 0, background: 'var(--gold)', color: 'var(--fir)' }}><b>Pista:</b> {pista}</p>;
+}
+
 const INKS = ['#102a20', '#c8323b', '#1f7a4d', '#2a62c9', '#e0a21b'];
 
 function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?: string } | null }) {
@@ -214,6 +273,7 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
         <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
         {word && <div className="sub">{[IS_FAMILION ? '' : word.es, word.en].filter(Boolean).join(' · ')}</div>}
         <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>Sin letras ni números · No letters or numbers</div>
+        {ctx.item?.meta?.pista?.es && <div className="muted" style={{ fontSize: '0.8em' }}>A los 30 s los demás verán la pista: {ctx.item.meta.pista.es}</div>}
       </div>
       <div className="draw-pad">
         <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Lienzo para dibujar" />
@@ -236,7 +296,8 @@ function Guesser({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{IS_FAMILION ? '¿Qué es?' : 'Què és? · ¿Qué es?'}</span><Clock endsAt={g.timer_ends_at} /></div>
-      <h2>Mirad el dibujo en la tele y escribid qué es</h2>
+      <h2>{IS_FAMILION ? 'Mira el dibujo en la tele y escribe qué es' : 'Mirad el dibujo en la tele y escribid qué es'}</h2>
+      <Pista ctx={ctx} />
       {!IS_FAMILION && <p className="gold" style={{ margin: 0 }}>En català: +25 punts!</p>}
       <form className="rowx" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { send(ctx, { text: v.trim() }, 'Enviado'); setV(''); } }}>
         <input className="field" style={{ flex: 1 }} value={v} onChange={(e) => setV(e.target.value)} maxLength={40} disabled={over}
@@ -299,7 +360,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
   const mine: number | undefined = status?.answer?.horse;
   const myBet: number | undefined = status?.answer?.bet;
   const score = Math.max(0, status?.score ?? 0);
-  const min = Math.min(200, score);
+  const min = Math.min(RACE_MIN_BET, score);
   const [bet, setBet] = useState(min);
   const over = useTimeUp(g.timer_ends_at);
   useEffect(() => { phone.racePicks().then(setPicks).catch(() => {}); }, [g.step, live.answersVersion]);
@@ -336,7 +397,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
                 <HorseFigure horse={h} width={84} number={h.n + 1} />
                 <span style={{ flex: 1 }}>
                   <b>{h.name}</b>
-                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? 'Cogido por otro equipo' : on ? '¡Vuestro!' : h.jockey}</span>
+                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? (IS_FAMILION ? 'Cogido por otro jugador' : 'Cogido por otro equipo') : on ? '¡Vuestro!' : h.jockey}</span>
                 </span>
               </button>
             );
@@ -357,7 +418,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
         </div>
       ) : <p className="gold">Aún no tenéis caballo: el presentador os dará uno libre.</p>}
       <div className="card">
-        <p style={{ marginTop: 0 }}>Tenéis {score} puntos. Apuesta mínima: <b>{min}</b>{score < 200 ? ' (todo lo que tenéis)' : ''}.</p>
+        <p style={{ marginTop: 0 }}>Tenéis {score} puntos. Apuesta mínima: <b>{min}</b>{score < RACE_MIN_BET ? ' (todo lo que tenéis)' : ''}.</p>
         <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>
         {score > min && (
           <input type="range" min={min} max={score} step={10} value={bet} onChange={(e) => setBet(+e.target.value)} style={{ width: '100%' }} aria-label="Apuesta" disabled={over} />
@@ -376,13 +437,16 @@ function Q6({ ctx }: { ctx: Ctx }) {
 function Q7({ ctx }: { ctx: Ctx }) {
   const { g, item, status } = ctx;
   const score = Math.max(0, status?.score ?? 0);
-  const maxBet = Math.min(300, score);
-  const [bet, setBet] = useState(0);
+  const rescue = FINAL_RULES.rescuePoints > 0 && score < FINAL_RULES.rescueBelow;
+  const minBet = rescue ? 0 : Math.min(FINAL_RULES.minBet, score);
+  const maxBet = Math.min(FINAL_RULES.maxBet, score);
+  const [bet, setBet] = useState(minBet);
   const [v, setV] = useState('');
   const over = useTimeUp(g.timer_ends_at);
   const sentBet: number | undefined = status?.answer?.bet;
   const isYear = item?.kind === 'final_year';
-  useEffect(() => { setBet(0); setV(''); }, [g.item]);
+  useEffect(() => { setBet(minBet); setV(''); }, [g.item]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setBet((b) => Math.max(minBet, Math.min(b, maxBet))); }, [minBet, maxBet]);
   if (g.phase === 'reveal') {
     const pts = myPoints(ctx, `r7:${g.item}`);
     return <Center big={pts > 0 ? '🎉' : pts < 0 ? '😬' : '🥁'} text={pts > 0 ? `+${pts} puntos` : pts < 0 ? `−${-pts} puntos` : '¡Mirad la tele!'} sub={`Pregunta ${g.item + 1} de la final`} />;
@@ -394,29 +458,37 @@ function Q7({ ctx }: { ctx: Ctx }) {
         <div className="muted">Categoría</div>
         <h1>{item?.prompt?.category?.es}</h1>
         {item?.prompt?.category?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.category.en}</p>}
+        {rescue ? (
+          <div className="card">
+            <p style={{ margin: 0 }}>Te quedan menos de {FINAL_RULES.rescueBelow} puntos, así que en esta pregunta <b>no apuestas</b>.</p>
+            <p className="gold" style={{ margin: '0.5em 0 0' }}>Si aciertas, ganas {FINAL_RULES.rescuePoints} puntos. Si fallas, no pierdes nada.</p>
+          </div>
+        ) : (
         <div className="card">
-          <p style={{ marginTop: 0 }}>¿Cuánto apostáis? De 0 a <b>{maxBet}</b>.</p>
+          <p style={{ marginTop: 0 }}>{IS_FAMILION ? <>¿Cuánto apuestas? De {minBet} a <b>{maxBet}</b>.</> : <>¿Cuánto apostáis? De 0 a <b>{maxBet}</b>.</>}</p>
           <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>
-          <input type="range" min={0} max={maxBet} step={10} value={bet} onChange={(e) => setBet(+e.target.value)}
-            style={{ width: '100%' }} aria-label="Apuesta" disabled={over || maxBet === 0} />
+          <input type="range" min={minBet} max={maxBet} step={10} value={bet} onChange={(e) => setBet(+e.target.value)}
+            style={{ width: '100%' }} aria-label="Apuesta" disabled={over || maxBet <= minBet} />
           <div className="rowx" style={{ marginTop: '0.6em' }}>
-            <button className="btn ghost small" onClick={() => setBet(0)} disabled={over}>Nada</button>
+            <button className="btn ghost small" onClick={() => setBet(minBet)} disabled={over}>{minBet ? `Mínimo (${minBet})` : 'Nada'}</button>
             <button className="btn ghost small" onClick={() => setBet(maxBet)} disabled={over}>Todo ({maxBet})</button>
           </div>
         </div>
-        <button className="btn" disabled={over} onClick={() => send(ctx, { bet }, `Apuesta de ${bet} guardada ✓`)}>
+        )}
+        {!rescue && <button className="btn" disabled={over} onClick={() => send(ctx, { bet }, `Apuesta de ${bet} guardada ✓`)}>
           {sentBet !== undefined ? 'Cambiar apuesta' : 'Apostar'}
-        </button>
-        {sentBet !== undefined && <p className="muted" style={{ margin: 0 }}>Apuesta guardada: {sentBet}</p>}
+        </button>}
+        {!rescue && sentBet !== undefined && <p className="muted" style={{ margin: 0 }}>Apuesta guardada: {sentBet}</p>}
+        {!rescue && IS_FAMILION && sentBet === undefined && <p className="muted" style={{ margin: 0 }}>Si no apuestas, juegas con la mínima ({minBet}).</p>}
       </>
     );
   }
   return (
     <form onSubmit={(e) => { e.preventDefault(); send(ctx, { text: v }, 'Respuesta guardada ✓'); }} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
-      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Apuesta: {sentBet ?? 0}</span><Clock endsAt={g.timer_ends_at} /></div>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{rescue ? `Sin apuesta: si aciertas, +${FINAL_RULES.rescuePoints}` : `Apuesta: ${sentBet ?? minBet}`}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.question?.es}</h2>
       {item?.prompt?.question?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.question.en}</p>}
-      {isYear && <p className="gold" style={{ margin: 0 }}>Escribid el año. Gana quien más se acerque.</p>}
+      {isYear && <p className="gold" style={{ margin: 0 }}>{FINAL_RULES.yearBands ? 'Escribe el año. Exacto: todo; a 5 años o menos: la mitad.' : 'Escribid el año. Gana quien más se acerque.'}</p>}
       <input className="field" value={v} onChange={(e) => setV(e.target.value)} maxLength={isYear ? 4 : 60} disabled={over}
         inputMode={isYear ? 'numeric' : 'text'} aria-label="Respuesta" autoFocus placeholder={isYear ? 'Año' : 'Respuesta'} />
       <button className="btn" disabled={over || !v.trim()}>{status?.answer?.text ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>

@@ -35,6 +35,16 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           if (g.step !== 0) break;
           later(rnd(1500, 16000), () => phone.submit(t, { choice: Math.random() < 0.6 ? item?.solution?.index ?? 0 : Math.floor(Math.random() * 4) }));
           break;
+        case 2: {
+          if (item?.kind !== 'hum' || g.drawer_pair === b.id) break;
+          const song = item.solution?.song ?? {};
+          later(rnd(5000, 40000), () => phone.submit(t, {
+            title: Math.random() < 0.6 ? song.title : 'ni idea',
+            artist: Math.random() < 0.5 ? song.artist : '',
+            year: String((song.year ?? 2000) + Math.round(rnd(-8, 8))),
+          }));
+          break;
+        }
         case 3: {
           if (item?.meta?.vote) {
             if (g.step === 1) later(rnd(2000, 15000), async () => {
@@ -62,10 +72,10 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
             const free = [0, 1, 2, 3, 4, 5].filter((n) => !taken.has(n));
             if (free.length) await phone.submit(t, { horse: pick(free) });
           });
-          if (g.step === 1) later(rnd(2000, 20000), () => phone.submit(t, { bet: Math.round(rnd(200, 900) / 10) * 10 }));
+          if (g.step === 1) later(rnd(2000, 20000), () => phone.submit(t, { bet: Math.round(rnd(100, 900) / 10) * 10 }));
           break;
         case 7:
-          if (g.step === 0) later(rnd(2000, 15000), () => phone.submit(t, { bet: Math.round(rnd(0, 300) / 10) * 10 }));
+          if (g.step === 0) later(rnd(2000, 15000), () => phone.submit(t, { bet: Math.round(rnd(100, 1500) / 10) * 10 }));
           else later(rnd(3000, 25000), () => phone.submit(t, {
             text: item?.kind === 'final_year'
               ? String((item.solution?.year ?? 1900) + Math.round(rnd(-15, 15)))

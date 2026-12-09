@@ -4,8 +4,10 @@ import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { FlowCtx } from '../../logic/flow';
 import type { Game, Pair } from '../../logic/types';
-import { applyTurron, scoreR2 } from '../../logic/scoring';
-import { finalRows, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
+import { applyTurron, humHits, scoreR2, type HumSolution } from '../../logic/scoring';
+import { FINAL_RULES } from '../../config/rounds';
+import { RACE_MIN_BET } from '../../config/horses';
+import { finalRows, pointsWithout, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
 import { HORSES } from '../../config/horses';
 import { PairTag, SHAPES } from '../../components/common';
 
@@ -30,7 +32,7 @@ export function RoundHelper(props: P) {
       {g.phase === 'intro' && <p className="muted">Explica las reglas y recuerda el turrón dorado. Pulsa “Empezar” cuando estéis listos.</p>}
       {g.phase === 'scores' && <p className="muted">Comenta el marcador. Siguiente: la próxima ronda.</p>}
       {g.round === 1 && g.phase !== 'intro' && <H1 {...props} />}
-      {g.round === 2 && (g.phase === 'play' || g.phase === 'reveal') && <H2 {...props} />}
+      {g.round === 2 && (g.phase === 'play' || g.phase === 'reveal') && (item?.kind === 'hum' ? <HHum {...props} /> : <H2 {...props} />)}
       {g.round === 3 && (g.phase === 'play' || g.phase === 'reveal') && <H3 {...props} />}
       {g.round === 4 && (g.phase === 'play' || g.phase === 'reveal') && <H4 {...props} />}
       {g.round === 5 && (g.phase === 'play' || g.phase === 'reveal') && <H5 {...props} />}
@@ -45,7 +47,8 @@ function Solution({ g, item }: { g: Game; item: any }) {
   if (!s) return null;
   let text = '';
   if (g.round === 1) text = `${SHAPES[s.index]} ${item.options?.[s.index]?.es ?? ''}`;
-  if (g.round === 4) text = `${s.word?.ca ?? ''} / ${s.word?.es ?? ''}`;
+  if (g.round === 4) text = [s.word?.ca, s.word?.es].filter(Boolean).join(' / ') + (item.meta?.pista?.es ? ` · pista: ${item.meta.pista.es}` : '');
+  if (g.round === 2 && s.song) text = `${s.song.title} · ${s.song.artist} · ${s.song.year}`;
   if (g.round === 7) text = s.display?.es ?? s.accept?.[0] ?? String(s.year ?? '');
   if (g.round === 3) text = (s.board ?? []).map((b: any) => `${b.text.es} (${b.count})`).join(' · ');
   return text ? <div className="gold" style={{ fontSize: '0.9em', marginTop: '0.3em' }}>Solución: {text}</div> : null;
@@ -104,6 +107,37 @@ function H2({ g, live, pin }: P) {
         <button className="btn" onClick={save} disabled={!order.length && !done.length}>Dar puntos de este reto</button>
         {saved && <span className="gold">Guardado</span>}
       </div>
+    </div>
+  );
+}
+
+/** Humming: who hums, what each one wrote; the ticks come out solos and can be corrected. */
+function HHum({ g, live, data, pin }: P) {
+  const item = data.items.find((i) => i.idx === g.item);
+  const sol = item?.solution as HumSolution | undefined;
+  const hummer = live.pairs.find((p) => p.id === g.drawer_pair);
+  const ans = data.answers.filter((a) => a.idx === g.item);
+  return (
+    <div>
+      {hummer && <p style={{ marginTop: 0 }}>Tararea: <PairTag pair={hummer} /></p>}
+      <p className="muted" style={{ marginTop: 0 }}>Los aciertos salen solos; corrígelos tocando las casillas. El año se puntúa solo.</p>
+      <table className="tbl"><tbody>
+        {joinedPairs(live).filter((p) => p.id !== g.drawer_pair).map((p) => {
+          const a = ans.find((x) => x.pair_id === p.id);
+          const h = a && sol ? humHits(sol, a.payload ?? {}) : null;
+          return (
+            <tr key={p.id}>
+              <td><PairTag pair={p} /><div className="muted" style={{ fontSize: '0.85em' }}>{a ? [a.payload?.title, a.payload?.artist, a.payload?.year].map((x) => x || '—').join(' · ') : '—'}</div></td>
+              <td>{a && h && <>
+                <Toggle on={h.title} onClick={() => host.patchAnswer(pin, a.id, { title: !h.title })}>canción</Toggle>
+                <Toggle on={h.artist} onClick={() => host.patchAnswer(pin, a.id, { artist: !h.artist })}>artista</Toggle>
+                <span className="muted"> año {h.year === 1 ? '✓' : h.year ? '½' : '✗'}</span>
+              </>}</td>
+              <td className="gold">{pts(live, `r2:${g.item}`, p.id) || ''}</td>
+            </tr>
+          );
+        })}
+      </tbody></table>
     </div>
   );
 }
@@ -190,14 +224,14 @@ function H5({ g, live, data }: P) {
 }
 
 function H6({ g, live, data, pin }: P) {
-  const entries = raceEntries(data.answers, live.scores);
+  const entries = raceEntries(data.answers, live.scores, RACE_MIN_BET);
   const order = g.race?.order;
   const free = HORSES.filter((h) => !entries.some((e) => e.horse === h.n));
   return (
     <div>
       {g.phase === 'play' && g.step < 2 && (
         <p className="muted" style={{ marginTop: 0 }}>
-          {g.step === 0 ? 'Los equipos eligen caballo en el móvil. Al pulsar el botón grande, los que no hayan elegido reciben uno libre al azar.' : 'Los equipos apuestan. Quien no apueste juega con la apuesta mínima (200, o todo lo que tenga si es menos).'}
+          {g.step === 0 ? 'Los equipos eligen caballo en el móvil. Al pulsar el botón grande, los que no hayan elegido reciben uno libre al azar.' : 'Los equipos apuestan. `Quien no apueste juega con la apuesta mínima (${RACE_MIN_BET}, o todo lo que tenga si es menos).`'}
         </p>
       )}
       <table className="tbl"><tbody>
@@ -224,7 +258,8 @@ function H6({ g, live, data, pin }: P) {
 
 function H7({ g, live, data, pin }: P) {
   const item = data.items.find((i) => i.idx === g.item);
-  const rows = finalRows(item, data.answers, joinedPairs(live).map((p) => p.id));
+  const ids = joinedPairs(live).map((p) => p.id);
+  const rows = finalRows(item, data.answers, ids, pointsWithout(live.scores, ids, `r7:${g.item}`), FINAL_RULES);
   const isYear = item?.kind === 'final_year';
   return (
     <table className="tbl"><tbody>
@@ -234,7 +269,7 @@ function H7({ g, live, data, pin }: P) {
         return (
           <tr key={r.pair_id}>
             <td><PairTag pair={p} /></td>
-            <td>apuesta {r.bet}</td>
+            <td>{r.rescue ? 'sin apuesta (+200 si acierta)' : `apuesta ${r.bet}`}</td>
             <td>“{r.text || '—'}”{isYear && r.distance !== null && <span className="muted"> · a {r.distance}</span>}</td>
             <td>{a && !isYear && <Toggle on={r.correct} onClick={() => host.patchAnswer(pin, a.id, { correct: !r.correct })}>acierto</Toggle>}</td>
             <td className="gold">{pts(live, `r7:${g.item}`, r.pair_id) || ''}</td>

@@ -120,8 +120,8 @@ export function scoreR6(progress: { pair_id: string; solved: number; finishedAt:
     .filter((e) => e.points > 0);
 }
 
-/** R6 race: the bet if a pair placed none — 200, or everything they have if that is less. */
-export const defaultRaceBet = (totalBefore: number) => Math.min(200, Math.max(0, totalBefore));
+/** R6 race: the bet if a pair placed none — the minimum, or everything they have if that is less. */
+export const defaultRaceBet = (totalBefore: number, min = 200) => Math.min(min, Math.max(0, totalBefore));
 
 /** R6 race: bet × payout of the horse's place (3, 1, 0, −1, −1, −1). */
 export function scoreRace(order: number[], entries: { pair_id: string; horse: number; bet: number }[]): ScoreEvent[] {
@@ -164,6 +164,55 @@ export function scoreYear(year: number, entries: { pair_id: string; bet: number;
     .map((e) => ({ pair_id: e.pair_id, round: 7, points: e.bet * (m[e.pair_id]?.mult ?? -1), reason: `Final ${idx + 1}` }))
     .filter((e) => e.points !== 0);
 }
+
+/** Year guess: exact = 1, within 5 years = 0.5, further (or no year) = 0. */
+export function yearFactor(guess: string | number | undefined | null, year: number): 0 | 0.5 | 1 {
+  const y = parseYear(guess == null ? '' : String(guess));
+  if (y === null || !Number.isFinite(year)) return 0;
+  const d = Math.abs(y - year);
+  return d === 0 ? 1 : d <= 5 ? 0.5 : 0;
+}
+
+/** Humming round: a song and the names it also goes by. */
+export interface HumSolution { song: { title: string; artist: string; year: number }; accept_title?: string[]; accept_artist?: string[] }
+export interface HumPayload { title?: string; artist?: string; year?: string; host?: { title?: boolean; artist?: boolean } }
+export const HUM_POINTS = { title: 100, artist: 50, year: 50, hummer: 25 };
+
+/** What a guess got right; the presenter's tick or cross wins over the automatic match. */
+export function humHits(sol: HumSolution, a: HumPayload): { title: boolean; artist: boolean; year: 0 | 0.5 | 1 } {
+  const titles = [sol.song.title, ...(sol.accept_title ?? [])];
+  const artists = [sol.song.artist, ...(sol.accept_artist ?? [])];
+  return {
+    title: a.host?.title ?? matches(a.title ?? '', titles, true),
+    artist: a.host?.artist ?? matches(a.artist ?? '', artists, true),
+    year: yearFactor(a.year, Number(sol.song.year)),
+  };
+}
+
+/** Humming round: title 100, artist 50, year 50 (25 within 5 years); the hummer 25 per guessed title. */
+export function scoreHum(sol: HumSolution, answers: { pair_id: string; payload: HumPayload }[], hummer: string, idx: number): ScoreEvent[] {
+  const evs: ScoreEvent[] = [];
+  let titles = 0;
+  for (const a of answers) {
+    if (a.pair_id === hummer) continue;
+    const h = humHits(sol, a.payload ?? {});
+    if (h.title) titles++;
+    const points = (h.title ? HUM_POINTS.title : 0) + (h.artist ? HUM_POINTS.artist : 0) + HUM_POINTS.year * h.year;
+    if (points > 0) evs.push({ pair_id: a.pair_id, round: 2, points, reason: `Canción ${idx + 1}` });
+  }
+  if (titles) evs.push({ pair_id: hummer, round: 2, points: HUM_POINTS.hummer * titles, reason: `Canción ${idx + 1} (tararea)` });
+  return evs;
+}
+
+/** How the final is bet. */
+export interface FinalRules {
+  minBet: number; maxBet: number;
+  /** Players under this many points do not bet: each right answer gives them rescuePoints. */
+  rescueBelow: number; rescuePoints: number;
+  /** Year questions: exact wins the bet, within 5 years half, further loses it (instead of "closest wins"). */
+  yearBands: boolean;
+}
+export const FAMILY_FINAL: FinalRules = { minBet: 0, maxBet: 300, rescueBelow: 0, rescuePoints: 0, yearBands: false };
 
 /** Turrón dorado: doubles a pair's points in the round it was played (rounds 1–6). */
 export function applyTurron(evs: ScoreEvent[], pairs: Pick<Pair, 'id' | 'turron_round'>[]): ScoreEvent[] {

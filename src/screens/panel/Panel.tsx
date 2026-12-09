@@ -18,7 +18,7 @@ import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
 import { raceEntries } from '../../logic/derive';
-import { HORSES } from '../../config/horses';
+import { HORSES, RACE_MIN_BET } from '../../config/horses';
 import { SurveyTab, autoBoards } from './survey';
 
 export default function Panel() {
@@ -76,11 +76,14 @@ function useFlowCtx(g: Game, live: Live, data: RoundData, pin: string): FlowCtx 
       isLittle: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.little,
       isVote: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.vote,
       preVoted: (idx) => voted.has(idx),
+      isHum: (idx) => data.items.find((i) => i.idx === idx)?.kind === 'hum',
       boardSize: (idx) => data.items.find((i) => i.idx === idx)?.solution?.board?.length ?? 0,
       itemsCount: (r) => {
         if (r !== g.round) return 1;
         const n = data.items.length;
         if (r === 4) return Math.min(n, Math.max(1, joined.length));
+        // Humming: everybody hums once (if there are songs enough).
+        if (r === 2 && data.items.some((i) => i.kind === 'hum')) return Math.min(n, Math.max(1, joined.length));
         if (r === 6) return 1;
         return Math.min(n, roundCfg(r)?.maxItems ?? n);
       },
@@ -106,8 +109,8 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const assignFreeHorses = async () => {
-    const taken = new Set(raceEntries(data.answers, live.scores).map((e) => e.horse));
-    const withHorse = new Set(raceEntries(data.answers, live.scores).map((e) => e.pair_id));
+    const taken = new Set(raceEntries(data.answers, live.scores, RACE_MIN_BET).map((e) => e.horse));
+    const withHorse = new Set(raceEntries(data.answers, live.scores, RACE_MIN_BET).map((e) => e.pair_id));
     const free = HORSES.map((h) => h.n).filter((n) => !taken.has(n)).sort(() => Math.random() - 0.5);
     for (const p of live.pairs.filter((x) => x.joined && !withHorse.has(x.id))) {
       const h = free.shift();
@@ -180,8 +183,8 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
         {err && <p role="alert" className="gold" style={{ margin: 0 }}>{err}</p>}
         {g.round >= 1 && g.round <= 7 && g.phase === 'play' && (
           <div className="rowx">
-            {g.round === 2 && <button className="btn red" onClick={() => set({ timer_seconds: 60 })}>Arrancar 60 s</button>}
-            {g.round === 2 && left === null && <button className="btn ghost small" onClick={() => { const p = skipChallenge(g, ctx); if (p && confirm('¿Saltar este reto? No da puntos a nadie.')) set(p); }}>Saltar reto (falta material)</button>}
+            {g.round === 2 && !ctx.isHum?.(g.item) && <button className="btn red" onClick={() => set({ timer_seconds: 60 })}>Arrancar 60 s</button>}
+            {g.round === 2 && !ctx.isHum?.(g.item) && left === null && <button className="btn ghost small" onClick={() => { const p = skipChallenge(g, ctx); if (p && confirm('¿Saltar este reto? No da puntos a nadie.')) set(p); }}>Saltar reto (falta material)</button>}
             <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_add: 15 })}>+15 s</button>
             <button className="btn ghost small" disabled={left === null} onClick={() => set({ timer_stop: true })}>Parar reloj</button>
           </div>

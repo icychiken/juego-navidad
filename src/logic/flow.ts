@@ -14,7 +14,12 @@ export interface FlowCtx {
   isVote?: (idx: number) => boolean;
   /** R3 question already voted before the game (in the welcome): skip the live vote, go straight to guessing. */
   preVoted?: (idx: number) => boolean;
+  /** R2 humming song (Familion): one player hums, the rest guess. */
+  isHum?: (idx: number) => boolean;
 }
+
+/** R2 humming: seconds per song. */
+export const HUM_SECONDS = 60;
 
 /** R3 voted on the spot: seconds to vote, then seconds for the teams to guess. */
 export const VOTE_SECONDS = 25;
@@ -38,9 +43,10 @@ function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   const p: Patch = { phase: 'play', item: idx, step: 0 };
   if (round === 3 && ctx.isVote?.(idx) && ctx.preVoted?.(idx)) { p.step = 1; p.timer_seconds = GUESS_SECONDS; }
   else if (round === 3 && ctx.isVote?.(idx)) p.timer_seconds = VOTE_SECONDS;
+  else if (round === 2 && ctx.isHum?.(idx)) p.timer_seconds = HUM_SECONDS;
   else if (cfg.seconds) p.timer_seconds = cfg.seconds;
   else p.timer_stop = true;
-  if (round === 4) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';
+  if (round === 4 || (round === 2 && ctx.isHum?.(idx))) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';
   return p;
 }
 

@@ -1,4 +1,5 @@
 import { rpc } from './supabase';
+import { IS_FAMILION } from '../config/edition';
 import type { SurveyResp } from '../logic/survey';
 import type { BoardSlot } from '../logic/scoring';
 import type { Answer, Game, HostPair, Item, Patch, ScoreEvent, Vote } from '../logic/types';
@@ -65,11 +66,11 @@ export function reasonText(reason?: string): string {
     case 'late': return 'Se acabó el tiempo';
     case 'closed': return 'Ahora no se puede responder';
     case 'already': return 'Ya habíais respondido';
-    case 'drawer': return 'Vosotros estáis dibujando';
+    case 'drawer': return IS_FAMILION ? 'Ahora te toca a ti: no puedes contestar' : 'Vosotros estáis dibujando';
     case 'used': return 'Ya usasteis el turrón dorado';
     case 'invalid': return 'Esa opción no vale';
     case 'unknown': return 'Ese código no es de este juego';
-    case 'taken': return 'Ese caballo ya lo ha cogido otro equipo';
+    case 'taken': return IS_FAMILION ? 'Ese caballo ya lo ha cogido otro jugador' : 'Ese caballo ya lo ha cogido otro equipo';
     case 'nohorse': return 'Primero elegid caballo';
     default: return 'Algo ha fallado, prueba otra vez';
   }

@@ -11,9 +11,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, Item, Pair } from '../../logic/types';
-import { roundCfg } from '../../config/rounds';
-import { finalRows, r3Matched, r4Guesses } from '../../logic/derive';
-import { ranking } from '../../logic/scoring';
+import { FINAL_RULES, roundCfg } from '../../config/rounds';
+import { finalRows, pointsWithout, r3Matched, r4Guesses } from '../../logic/derive';
+import { humHits, ranking, type HumSolution } from '../../logic/scoring';
 import { useDrawChannel, paint, type Stroke } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
 import { CountUp, PairTag, SHAPES, Tri } from '../../components/common';
@@ -127,7 +127,11 @@ function retoKind(item: { prompt?: { es?: string }; meta?: { anim?: string } } |
   return es.includes('globo') ? 'vasos' : es.includes('calcet') ? 'calcetines' : es.includes('galleta') ? 'galleta' : es.includes('papel') ? 'papel' : es.includes('caja') ? 'caja' : null;
 }
 
-export function R2({ g, live, data }: P) {
+export function R2(props: P) {
+  return itemOf(props.data, props.g.item)?.kind === 'hum' ? <Hum {...props} /> : <Retos {...props} />;
+}
+
+function Retos({ g, live, data }: P) {
   const item = itemOf(data, g.item);
   const total = Math.min(data.items.length, roundCfg(2)!.maxItems ?? 99);
   const left = useCountdown(g.timer_ends_at);
@@ -159,6 +163,61 @@ export function R2({ g, live, data }: P) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** R2 humming: one player hums the song on their phone, the rest write song, artist and year. */
+function Hum({ g, live, data }: P) {
+  const item = itemOf(data, g.item);
+  const total = Math.min(data.items.length, Math.max(1, players(live).length));
+  const hummer = g.drawer_pair ? byId(live, g.drawer_pair) : undefined;
+  const reveal = g.phase === 'reveal';
+  const sol = item?.solution as HumSolution | undefined;
+  const tag = `r2:${g.item}`;
+  const rows = players(live).filter((p) => p.id !== g.drawer_pair).map((p) => {
+    const a = data.answers.find((x) => x.idx === g.item && x.pair_id === p.id);
+    return { p, a: a?.payload ?? {}, h: sol ? humHits(sol, a?.payload ?? {}) : null, pts: pointsFor(live, tag, p.id) };
+  }).sort((x, y) => y.pts - x.pts);
+  const mark = (ok: boolean | number) => <span style={{ color: ok === 1 || ok === true ? 'var(--gold)' : ok ? 'var(--snow)' : 'var(--cranberry)' }}>{ok === 1 || ok === true ? '✓' : ok ? '½' : '✗'}</span>;
+  return (
+    <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '2vh' }}>
+      <div className="muted" style={{ fontSize: '0.8em' }}>Canción {g.item + 1} de {total}</div>
+      {!reveal ? (
+        <div className="center fill" style={{ gap: '3vh' }}>
+          <div style={{ fontSize: '6em', lineHeight: 1 }} aria-hidden>🎤</div>
+          {hummer && <h2 className="tv-prompt" style={{ margin: 0, textAlign: 'center' }}>Tararea <PairTag pair={hummer} /></h2>}
+          <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>Los demás, en el móvil: <b className="gold">canción, grupo y año</b></p>
+          <div className="rowx" style={{ gap: '3vw', alignItems: 'center' }}>
+            <Timer g={g} total={roundCfg(2)!.seconds ?? 60} />
+            <Answered n={live.answered} of={Math.max(0, players(live).length - 1)} />
+          </div>
+        </div>
+      ) : (
+        <>
+          {sol && (
+            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }} style={{ textAlign: 'center' }}>
+              <div className="display gold" style={{ fontSize: '3em', lineHeight: 1.05 }}>{sol.song.title}</div>
+              <div style={{ fontSize: '1.4em' }}>{sol.song.artist} · {sol.song.year}</div>
+            </motion.div>
+          )}
+          <div className="scoreboard" style={{ gap: '0.8vh' }}>
+            {rows.map(({ p, a, h, pts }, i) => (
+              <motion.div key={p.id} className="score-row" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 + i * 0.12, duration: 0.3 }}>
+                <span className="place">{pts > 0 ? '✓' : '·'}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.8em', minWidth: 0, flexWrap: 'wrap' }}>
+                  <PairTag pair={p} />
+                  {h && <span style={{ fontSize: '0.8em' }}>{mark(h.title)} {a.title || '—'} · {mark(h.artist)} {a.artist || '—'} · {mark(h.year)} {a.year || '—'}</span>}
+                </span>
+                <span className="pts" style={{ color: pts > 0 ? 'var(--gold)' : 'var(--snow-dim)' }}>{pts > 0 ? `+${pts}` : '0'}</span>
+              </motion.div>
+            ))}
+            {hummer && pointsFor(live, tag, hummer.id) > 0 && (
+              <div className="score-row"><span className="place">🎤</span><span><PairTag pair={hummer} /> <span className="muted" style={{ fontSize: '0.8em' }}>por tararear</span></span><span className="pts gold">+{pointsFor(live, tag, hummer.id)}</span></div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -271,7 +330,7 @@ function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; tot
             </>
           ) : (
             <>
-              <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>¿Qué ha votado <b className="gold">más gente</b>?<br /><span className="muted" style={{ fontSize: '0.8em' }}>Elegid en el móvil del equipo · 40 puntos por cada voto</span></p>
+              <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>¿Qué ha votado <b className="gold">más gente</b>?<br /><span className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Elige en tu móvil' : 'Elegid en el móvil del equipo'} · 40 puntos por cada voto</span></p>
               <Timer g={g} total={GUESS_SECONDS} />
               <Answered n={live.answered} of={players(live).length} />
             </>
@@ -299,6 +358,9 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
   const guesses = r4Guesses(item, data.answers).filter((x) => x.correct).sort((a, b) => a.at.localeCompare(b.at));
   const reveal = g.phase === 'reveal';
   const word = item?.solution?.word;
+  const left = useCountdown(g.timer_ends_at);
+  const pista: string | undefined = item?.meta?.pista?.es;
+  const showPista = !!pista && (reveal || (left !== null && left <= (cfg.seconds ?? 60) / 2));
   return (
     <div className="fill" style={{ display: 'flex', gap: '3vw', alignItems: 'center' }}>
       <div className="canvas-frame"><canvas ref={cv} aria-label="Dibujo en directo" /></div>
@@ -315,6 +377,14 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
         ) : (
           <Timer g={g} total={cfg.seconds!} />
         )}
+        <AnimatePresence>
+          {showPista && !reveal && (
+            <motion.div key="pista" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+              style={{ background: 'var(--gold)', color: 'var(--fir)', borderRadius: 14, padding: '0.5em 0.9em', fontSize: '1.2em' }}>
+              <b>Pista:</b> {pista}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div>
           <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado' : 'Ho han endevinat · Lo han adivinado'}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
@@ -394,7 +464,10 @@ export function R7({ g, live, data }: P) {
   const isYear = item?.kind === 'final_year';
   const cat = item?.prompt?.category;
   const q = item?.prompt?.question;
-  const rows = useMemo(() => finalRows(item, data.answers, ps.map((p) => p.id)), [item, data.answers, ps]);
+  const rows = useMemo(() => {
+    const ids = ps.map((p) => p.id);
+    return finalRows(item, data.answers, ids, pointsWithout(live.scores, ids, `r7:${g.item}`), FINAL_RULES);
+  }, [item, data.answers, ps, live.scores, g.item]);
   const before = useMemo(() => {
     const t: Record<string, number> = {};
     for (const p of ps) t[p.id] = live.scores.filter((s) => s.pair_id === p.id && s.tag !== `r7:${g.item}`).reduce((a, s) => a + s.points, 0);
@@ -408,15 +481,20 @@ export function R7({ g, live, data }: P) {
         <h1 className="tv-title" style={{ fontSize: g.step === 0 ? '3.4em' : '2em' }}><Tri t={cat} /></h1>
         {g.step === 0 ? (
           <>
-            <p style={{ fontSize: '1.2em', margin: 0 }}>Apostad de 0 a 300 puntos.</p>
-            <p className="sub" style={{ margin: 0 }}>Bet between 0 and 300 points.</p>
+            {IS_FAMILION ? <>
+              <p style={{ fontSize: '1.2em', margin: 0 }}>Apuesta desde {FINAL_RULES.minBet} hasta todos tus puntos.</p>
+              <p className="sub" style={{ margin: 0 }}>Con menos de {FINAL_RULES.rescueBelow} no apuestas: si aciertas, +{FINAL_RULES.rescuePoints}.</p>
+            </> : <>
+              <p style={{ fontSize: '1.2em', margin: 0 }}>Apostad de 0 a 300 puntos.</p>
+              <p className="sub" style={{ margin: 0 }}>Bet between 0 and 300 points.</p>
+            </>}
             <Timer g={g} total={cfg.seconds!} />
             <Answered n={live.answered} of={ps.length} label="han apostado" />
           </>
         ) : (
           <>
             <h2 className="tv-prompt" style={{ textAlign: 'center' }}><Tri t={q} /></h2>
-            {isYear && <p className="gold" style={{ margin: 0 }}>Gana quien más se acerque · Closest wins</p>}
+            {isYear && <p className="gold" style={{ margin: 0 }}>{FINAL_RULES.yearBands ? 'Exacto: todo · a 5 años o menos: la mitad' : 'Gana quien más se acerque · Closest wins'}</p>}
             <Timer g={g} total={cfg.seconds2!} />
           </>
         )}
@@ -445,7 +523,7 @@ export function R7({ g, live, data }: P) {
                 <PairTag pair={pair} />
                 <span>“{r.text || '—'}”</span>
                 {isYear && r.distance !== null && <span className="muted" style={{ fontSize: '0.75em' }}>{r.distance === 0 ? '¡exacto!' : `a ${r.distance} ${r.distance === 1 ? 'año' : 'años'}`}</span>}
-                <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {r.bet}</span>
+                <span className="muted" style={{ fontSize: '0.75em' }}>{r.rescue ? 'sin apuesta' : `apuesta ${r.bet}`}</span>
               </span>
               <span className="pts" style={{ color: r.points > 0 ? 'var(--gold)' : r.points < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
                 {r.points > 0 ? `+${r.points}` : r.points < 0 ? `−${-r.points}` : '0'}

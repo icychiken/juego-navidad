@@ -16,3 +16,6 @@ export const HORSES: Horse[] = [
 /** Payout multiplier of the bet by finishing place (index 0 = winner). */
 export const RACE_PAYOUT = [3, 1, 0, -1, -1, -1];
 export const RACE_SECONDS = 60;
+
+/** Minimum race bet (or everything a player has, if less). */
+export const RACE_MIN_BET = IS_FAMILION ? 100 : 200;

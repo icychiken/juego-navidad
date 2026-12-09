@@ -1,4 +1,4 @@
-import { matchOneR3, defaultRaceBet, scoreR7, scoreYear, yearMultipliers, type BoardSlot, type R4Guess } from './scoring';
+import { matchOneR3, defaultRaceBet, scoreR7, scoreYear, yearMultipliers, yearFactor, parseYear, FAMILY_FINAL, type BoardSlot, type FinalRules, type R4Guess } from './scoring';
 import { matches } from './text';
 import type { Answer, Item } from './types';
 
@@ -51,25 +51,36 @@ export function r6Progress(pairIds: string[], answers: Answer[], total: number) 
 export function raceEntries(
   answers: Answer[],
   scores: { pair_id: string; round: number; points: number }[],
+  minBet = 200,
 ): { pair_id: string; horse: number; bet: number; betPlaced: boolean }[] {
   return answers
     .filter((a) => a.round === 6 && a.idx === 0 && typeof a.payload?.horse === 'number')
     .map((a) => {
       const before = scores.filter((s) => s.pair_id === a.pair_id && s.round !== 6).reduce((x, s) => x + s.points, 0);
       const placed = typeof a.payload?.bet === 'number';
-      return { pair_id: a.pair_id, horse: a.payload.horse as number, bet: placed ? a.payload.bet : defaultRaceBet(before), betPlaced: placed };
+      return { pair_id: a.pair_id, horse: a.payload.horse as number, bet: placed ? a.payload.bet : defaultRaceBet(before, minBet), betPlaced: placed };
     });
 }
 
-export interface FinalRow { pair_id: string; bet: number; text: string; correct: boolean; distance: number | null; points: number }
+export interface FinalRow { pair_id: string; bet: number; text: string; correct: boolean; distance: number | null; points: number; rescue: boolean }
 
-/** R7: one row per joined pair for the current question, with its result and points. */
-export function finalRows(item: Item | undefined, answers: Answer[], pairIds: string[]): FinalRow[] {
+/**
+ * R7: one row per joined pair for the current question, with its result and points.
+ * `before` = each player's points before this question (for the rescue of players under the minimum).
+ */
+export function finalRows(item: Item | undefined, answers: Answer[], pairIds: string[], before: Record<string, number> = {}, rules: FinalRules = FAMILY_FINAL): FinalRow[] {
   if (!item) return [];
   const mine = (id: string) => answers.find((a) => a.pair_id === id && a.idx === item.idx);
-  const base = pairIds.map((id) => ({ pair_id: id, bet: mine(id)?.payload?.bet ?? 0, text: mine(id)?.payload?.text ?? '' }));
-  if (item.kind === 'final_year') {
-    const year = Number(item.solution?.year);
+  const rescue = (id: string) => rules.rescuePoints > 0 && (before[id] ?? 0) < rules.rescueBelow;
+  const base = pairIds.map((id) => {
+    const a = mine(id);
+    const placed = typeof a?.payload?.bet === 'number';
+    const bet = rescue(id) ? 0 : placed ? a!.payload.bet : Math.min(rules.minBet, Math.max(0, before[id] ?? 0));
+    return { pair_id: id, bet, text: a?.payload?.text ?? '', rescue: rescue(id) };
+  });
+  const isYear = item.kind === 'final_year';
+  const year = Number(item.solution?.year);
+  if (isYear && !rules.yearBands) {
     const m = yearMultipliers(year, base);
     const pts = scoreYear(year, base, item.idx);
     return base.map((b) => ({
@@ -79,7 +90,21 @@ export function finalRows(item: Item | undefined, answers: Answer[], pairIds: st
     }));
   }
   return base.map((b) => {
+    if (isYear) {
+      const f = yearFactor(b.text, year);
+      const y = parseYear(b.text);
+      const points = (b.rescue ? rules.rescuePoints * f : f === 0 ? -b.bet : Math.round(b.bet * f)) || 0;
+      return { ...b, correct: f > 0, distance: y === null ? null : Math.abs(y - year), points };
+    }
     const correct = r7Correct(item, mine(b.pair_id));
-    return { ...b, correct, distance: null, points: scoreR7([{ pair_id: b.pair_id, bet: b.bet, correct }], item.idx)[0]?.points ?? 0 };
+    const points = b.rescue ? (correct ? rules.rescuePoints : 0) : scoreR7([{ pair_id: b.pair_id, bet: b.bet, correct }], item.idx)[0]?.points ?? 0;
+    return { ...b, correct, distance: null, points };
   });
+}
+
+/** Each player's points leaving out one tag (the question being scored). */
+export function pointsWithout(scores: { pair_id: string; points: number; tag?: string }[], pairIds: string[], tag: string): Record<string, number> {
+  const t: Record<string, number> = Object.fromEntries(pairIds.map((id) => [id, 0]));
+  for (const s of scores) if (s.pair_id in t && s.tag !== tag) t[s.pair_id] += s.points;
+  return t;
 }

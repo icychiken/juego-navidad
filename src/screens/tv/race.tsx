@@ -1,3 +1,4 @@
+import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Live } from '../../lib/live';
@@ -7,6 +8,7 @@ import { HORSES, RACE_PAYOUT, RACE_SECONDS } from '../../config/horses';
 import { roundCfg } from '../../config/rounds';
 import { buildRace, FINISH_TIMES } from '../../logic/race';
 import { raceEntries } from '../../logic/derive';
+import { RACE_MIN_BET } from '../../config/horses';
 import { serverNow } from '../../lib/clock';
 import { sfx } from '../../lib/sound';
 import { HorseFigure, JockeyHead, preloadHorseFrames } from '../../components/Horse';
@@ -22,7 +24,7 @@ const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
 export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
   // Download the hair images and draw every gallop pose while the teams pick, so the race starts at once.
   useEffect(() => { preloadRaceHair(); void prepareRaceArt(HORSES).catch(() => {}); }, []);
-  const entries = raceEntries(data.answers, live.scores);
+  const entries = raceEntries(data.answers, live.scores, RACE_MIN_BET);
   if (g.phase === 'reveal') return <Results g={g} live={live} entries={entries} />;
   if (g.phase === 'play' && g.step === 2 && g.race) return <Race g={g} live={live} entries={entries} />;
   return <Picks g={g} live={live} entries={entries} />;
@@ -90,7 +92,7 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
         })}
       </div>
       <div className="muted" style={{ textAlign: 'center', fontSize: '0.8em' }}>
-        1.º ×3 · 2.º ×1 · 3.º recupera · 4.º–6.º pierde · {entries.length} de {players.length} equipos con caballo
+        1.º ×3 · 2.º ×1 · 3.º recupera · 4.º–6.º pierde · {entries.length} de {players.length} {IS_FAMILION ? 'jugadores' : 'equipos'} con caballo
       </div>
     </div>
   );

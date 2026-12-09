@@ -1,5 +1,6 @@
 import { IS_FAMILION } from './edition';
 import type { Tri } from '../logic/types';
+import { FAMILY_FINAL, type FinalRules } from '../logic/scoring';
 
 export interface RoundCfg {
   n: number;
@@ -127,33 +128,60 @@ export const pairColor = (slot: number) => PAIR_COLORS[((slot % PAIR_COLORS.leng
 
 export const EMOJIS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🔔', '⭐', '🧦', '🍫', '🐧'];
 
-// Familion: no family-specific or Catalan-only wording.
+/** Final bets. Familion: from 100 to everything you have; under 100 you do not bet and each right answer gives 200. */
+export const FINAL_RULES: FinalRules = IS_FAMILION
+  ? { minBet: 100, maxBet: Infinity, rescueBelow: 100, rescuePoints: 200, yearBands: true }
+  : FAMILY_FINAL;
+
+/** Familion is played one person per phone. */
+export const SOLO = IS_FAMILION;
+
+// Familion: one person per phone, no family-specific or Catalan-only wording, humming instead of physical challenges.
 if (IS_FAMILION) {
-  const r2 = ROUNDS.find((r) => r.n === 2)!;
-  r2.rules[1] = { es: 'Cada reto lo hace un miembro de la pareja: elegid quién sale.', en: 'One member of each pair does each challenge.' };
-  const r4 = ROUNDS.find((r) => r.n === 4)!;
-  r4.tagline = { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' };
-  r4.rules[1] = { es: 'Quien dibuja gana 25 por cada pareja que acierta.', en: 'The drawers get 25 per pair that guesses.' };
-  ROUNDS.find((r) => r.n === 1)!.name = { es: 'Cultura general', en: 'General knowledge' };
-  const r3 = ROUNDS.find((r) => r.n === 3)!;
-  r3.name = { es: 'Lo que votó la mesa', en: 'What the table voted' };
-  ROUNDS.find((r) => r.n === 1)!.tagline = { es: '¿Cuánto sabéis?', en: 'How much do you know?' };
-  ROUNDS.find((r) => r.n === 1)!.rules.splice(1);
-  r3.tagline = { es: '¿Quién es más probable que…?', en: 'Who is most likely to…?' };
-  r3.rules = [
-    { es: '¿Quién es más probable que…? Todos votasteis en secreto en la encuesta del principio.', en: 'Who is most likely to…? Everyone voted in secret at the start.' },
-    { es: 'Ahora adivinad quién salió más votado: 40 puntos por cada voto que recibió.', en: 'Now guess who got the most votes: 40 points per vote that person got.' },
+  const R = (n: number) => ROUNDS.find((r) => r.n === n)!;
+  Object.assign(R(1), {
+    name: { es: 'Cultura general', en: 'General knowledge' },
+    tagline: { es: '¿Cuánto sabes?', en: 'How much do you know?' },
+    rules: [{ es: '20 segundos por pregunta. 100 puntos por acertar y hasta 50 más por rapidez.', en: '20 seconds per question. 100 points if right, up to 50 more for speed.' }],
+  });
+  Object.assign(R(2), {
+    name: { es: 'Tararea y adivina', en: 'Hum and guess' },
+    tagline: { es: 'Uno tararea, el resto adivina', en: 'One hums, the rest guess' },
+    rules: [
+      { es: 'Por turnos, a uno le sale una canción en el móvil y la tararea sin decir la letra. 60 segundos.', en: 'In turns, one player gets a song and hums it, no lyrics. 60 seconds.' },
+      { es: 'Los demás escriben la canción (100), el grupo o artista (50) y el año (50 si lo clavas, 25 si fallas por 5 años o menos).', en: 'The rest write the song (100), the artist (50) and the year (50 exact, 25 within 5 years).' },
+      { es: 'Quien tararea gana 25 por cada uno que acierta la canción.', en: 'The hummer gets 25 per player who guesses the song.' },
+    ],
+    seconds: 60, maxItems: 12, usesPhone: true, icon: '🎤',
+  });
+  Object.assign(R(3), {
+    name: { es: 'Lo que votó la mesa', en: 'What the table voted' },
+    tagline: { es: '¿Quién es más probable que…?', en: 'Who is most likely to…?' },
+    rules: [
+      { es: '¿Quién es más probable que…? Todos votasteis en secreto en la encuesta del principio.', en: 'Who is most likely to…? Everyone voted in secret at the start.' },
+      { es: 'Ahora adivina quién salió más votado: 40 puntos por cada voto que recibió.', en: 'Now guess who got the most votes: 40 points per vote that person got.' },
+    ],
+  });
+  Object.assign(R(4), {
+    tagline: { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' },
+    rules: [
+      { es: 'Por turnos, uno dibuja en su móvil y el resto adivina. 1.º 150, los demás 75.', en: 'In turns, one draws on the phone, the rest guess. 1st 150, others 75.' },
+      { es: 'A mitad de tiempo sale una pista. Quien dibuja gana 25 por cada uno que acierta.', en: 'Halfway through a hint appears. The drawer gets 25 per right guess.' },
+    ],
+  });
+  R(5).rules = [
+    { es: 'Escribe la respuesta más graciosa. Luego vota la mejor (no la tuya).', en: 'Write the funniest answer, then vote for the best (not yours).' },
+    { es: '30 puntos por voto y 100 extra a la más votada.', en: '30 points per vote, 100 extra for the top answer.' },
   ];
-  // Teams, not pairs: groups of friends can be 2 or 3.
-  const team = (t: string) => t
-    .replace(/Todas las parejas/g, 'Todos los equipos').replace(/todas las parejas/g, 'todos los equipos')
-    .replace(/\bde la pareja\b/g, 'del equipo').replace(/\bla pareja\b/g, 'el equipo').replace(/\bLa pareja\b/g, 'El equipo')
-    .replace(/\bUna pareja\b/g, 'Un equipo').replace(/\buna pareja\b/g, 'un equipo')
-    .replace(/\bparejas\b/g, 'equipos').replace(/\bpareja\b/g, 'equipo');
-  for (const r of ROUNDS) {
-    r.tagline = { ...r.tagline, es: team(r.tagline.es) };
-    r.rules = r.rules.map((x) => ({ ...x, es: team(x.es) }));
-  }
+  R(6).rules = [
+    { es: 'Cada uno elige un caballo en el móvil. El que lo coge primero se lo queda.', en: 'Each player picks a horse. First come, first served.' },
+    { es: 'Apuesta mínima de 100 puntos. 1.º ×3, 2.º ×1, 3.º recupera, del 4.º al 6.º se pierde.', en: 'Minimum bet 100. 1st ×3, 2nd ×1, 3rd breaks even, 4th–6th lose the bet.' },
+  ];
+  R(7).rules = [
+    { es: 'Primero ves el tema y apuestas desde 100 hasta todos tus puntos. Luego sale la pregunta.', en: 'First you see the topic and bet from 100 up to all your points. Then the question appears.' },
+    { es: 'Aciertas: ganas lo apostado. Fallas: lo pierdes. En las de años: exacto, todo; a 5 años o menos, la mitad.', en: 'Right: win your bet. Wrong: lose it. Years: exact wins all, within 5 years half.' },
+    { es: '¿Te quedan menos de 100 puntos? No apuestas: cada acierto te da 200.', en: 'Under 100 points? No bet: each right answer gives you 200.' },
+  ];
   // No Catalan round here: wherever the game shows the Catalan name, show the Spanish one.
   for (const r of ROUNDS) r.name = { ...r.name, ca: r.name.es };
 }

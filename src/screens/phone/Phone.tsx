@@ -54,7 +54,7 @@ export default function Phone() {
   else if (!token) body = IS_FAMILION
     ? <CreateTeam live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />
     : <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
-  else if (!me) body = <Center big="⏳" text={IS_FAMILION ? 'Cargando vuestro equipo…' : 'Cargando vuestra pareja…'} />;
+  else if (!me) body = <Center big="⏳" text={IS_FAMILION ? 'Cargando…' : 'Cargando vuestra pareja…'} />;
   else if (!me.team_name) body = <TeamSetup token={token} me={me} done={refresh} />;
   else body = <Main ctx={{ g, live, token, me, status, item, refresh, toast }} />;
 
@@ -86,34 +86,48 @@ export function Center({ big, text, sub }: { big: string; text: string; sub?: st
   );
 }
 
-/** Familion: each group makes its own team on its phone; a team that is already in can come back with its code. */
+/** Familion: one person per phone. Each player writes their name (it shows up in the votes) and picks an emoji. */
 function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
-  const [names, setNames] = useState('');
+  const [name, setName] = useState('');
+  const [emoji, setEmoji] = useState(EMOJIS[live.pairs.length % EMOJIS.length]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [back, setBack] = useState(false);
+  const taken = live.pairs.some((p) => p.members.trim().toLowerCase() === name.trim().toLowerCase());
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr('');
-    try { onToken((await phone.createPair(names)).token); }
-    catch (x) { setErr(/llena/.test((x as Error).message) ? 'Ya hay 12 equipos en esta partida.' : 'No se ha podido crear. Probad otra vez.'); setBusy(false); }
+    try {
+      const { token } = await phone.createPair(name.trim());
+      await phone.setTeam(token, name.trim(), emoji).catch(() => {});
+      onToken(token);
+    } catch (x) { setErr(/llena/.test((x as Error).message) ? 'Ya hay 12 jugadores en esta partida.' : 'No se ha podido entrar. Prueba otra vez.'); setBusy(false); }
   };
   if (back) return <Join live={live} onToken={onToken} />;
   return (
     <>
-      <h1>Cread vuestro equipo</h1>
-      <p className="sub" style={{ margin: 0 }}>Un móvil por equipo. Lo ideal: equipos de 2 o 3.</p>
-      <form className="card" onSubmit={create} style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
+      <h1>¿Cómo te llamas?</h1>
+      <p className="sub" style={{ margin: 0 }}>Cada uno juega con su móvil.</p>
+      <form className="card" onSubmit={create} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
         <label>
-          <b>¿Cómo os llamáis?</b>
-          <input className="field" style={{ marginTop: '0.4em' }} value={names} onChange={(e) => setNames(e.target.value)}
-            maxLength={40} placeholder="Por ejemplo: Ana y Marc" required />
+          <b>Tu nombre</b>
+          <input className="field" style={{ marginTop: '0.4em' }} value={name} onChange={(e) => setName(e.target.value)}
+            maxLength={20} placeholder="Por ejemplo: Ana" autoComplete="given-name" required />
         </label>
-        <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Escribid el nombre de cada uno, separados por «y» o comas: saldrán en las votaciones.</p>
-        <button className="btn" disabled={busy || !names.trim()}>{busy ? 'Creando…' : 'Crear equipo'}</button>
+        <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Saldrá en las votaciones de la encuesta. Si hay dos con el mismo nombre, añade la inicial del apellido.</p>
+        {taken && <p className="gold" style={{ margin: 0 }}>Ya hay alguien con ese nombre. ¿Eres tú en otro móvil? Usa el botón de abajo.</p>}
+        <div>
+          <b>Tu emoji</b>
+          <div className="emoji-grid" style={{ marginTop: '0.5em' }}>
+            {EMOJIS.map((x) => (
+              <button type="button" key={x} className={x === emoji ? 'on' : ''} onClick={() => setEmoji(x)} aria-pressed={x === emoji}>{x}</button>
+            ))}
+          </div>
+        </div>
+        <button className="btn" disabled={busy || !name.trim() || taken}>{busy ? 'Entrando…' : 'Entrar a jugar'}</button>
       </form>
       {err && <p role="alert" className="gold">{err}</p>}
-      {live.pairs.length > 0 && <button className="btn ghost" style={{ color: 'var(--snow)' }} onClick={() => setBack(true)}>Ya tenemos equipo (cambio de móvil)</button>}
+      {live.pairs.length > 0 && <button className="btn ghost" style={{ color: 'var(--snow)' }} onClick={() => setBack(true)}>Ya estaba dentro (cambio de móvil)</button>}
     </>
   );
 }
@@ -142,7 +156,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
       </div>
       {pick?.joined && (
         <div className="card">
-          <p style={{ marginTop: 0 }}>{IS_FAMILION ? 'Este equipo ya entró desde otro móvil. Pedid su código de 4 letras al presentador (lo ve en su mando).' : 'Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.'}</p>
+          <p style={{ marginTop: 0 }}>{IS_FAMILION ? 'Ya entraste desde otro móvil. Pide tu código de 4 letras al presentador (lo ve en su mando).' : 'Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.'}</p>
           <form onSubmit={(e) => { e.preventDefault(); go(pick, code); }} className="rowx">
             <input className="field" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.3em' }} maxLength={4}
               aria-label="Código de 4 letras" value={code} onChange={(e) => setCode(e.target.value)} />
@@ -190,22 +204,22 @@ function Main({ ctx }: { ctx: Ctx }) {
   if (g.round === 0) {
     if (IS_FAMILION) return (
       <>
-        <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." />
+        <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Ahora contesta la encuesta secreta" />
         <a className="btn" href={roomLink('votar')}>Contestar la encuesta secreta</a>
-        <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Cada persona, una vez, antes de empezar.</p>
+        <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.</p>
       </>
     );
     return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
   }
   if (g.round === 8) {
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
-    return <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? `Habéis quedado ${r.place}.º con ${r.total} puntos` : 'Fin del juego'} sub="¡Gracias por jugar! Feliz Navidad · Merry Christmas" />;
+    return <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub="¡Gracias por jugar! Feliz Navidad · Merry Christmas" />;
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
   if (g.phase === 'scores') {
     if (g.scoreboard_hidden) return <Center big="🤫" text="Marcador secreto" sub="Hasta el final no se sabe nada." />;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
-    return <Center big="📊" text={r ? `Vais ${r.place}.º` : 'Marcador'} sub={r ? `${r.total} puntos · mirad la tele` : ''} />;
+    return <Center big="📊" text={r ? (IS_FAMILION ? `Vas ${r.place}.º` : `Vais ${r.place}.º`) : 'Marcador'} sub={r ? `${r.total} puntos · mira la tele` : ''} />;
   }
   return <PhoneRound ctx={ctx} />;
 }
@@ -233,7 +247,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
         used === g.round ? (
           <div className="turron" role="status"><span className="ico">🍯</span><span>¡Turrón dorado activado! Esta ronda vale el doble.</span></div>
         ) : used ? (
-          <p className="muted">Ya usasteis el turrón dorado en la ronda {used}.</p>
+          <p className="muted">{IS_FAMILION ? 'Ya usaste' : 'Ya usasteis'} el turrón dorado en la ronda {used}.</p>
         ) : (
           <button className="turron" onClick={use}>
             <span className="ico">🍯</span>

@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { host } from '../../lib/api';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
-import { roundCfg } from '../../config/rounds';
-import { applyTurron, scoreR1, scoreR3, scoreR4, scoreR5, scoreRace } from '../../logic/scoring';
-import { finalRows, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
+import { FINAL_RULES, roundCfg } from '../../config/rounds';
+import { RACE_MIN_BET } from '../../config/horses';
+import { applyTurron, scoreHum, scoreR1, scoreR3, scoreR4, scoreR5, scoreRace } from '../../logic/scoring';
+import { finalRows, pointsWithout, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
 import type { Game, ScoreEvent } from '../../logic/types';
 
 /** Points for the current item, computed from answers. Null when this moment is not scored automatically. */
@@ -20,6 +21,9 @@ export function computeScores(g: Game, live: Live, data: RoundData): { tag: stri
     case 1:
       if (revealed && item && g.item_started_at) evs = scoreR1(item.solution?.index, ans, g.item_started_at, roundCfg(1)!.seconds!, g.item);
       break;
+    case 2:
+      if (revealed && item?.kind === 'hum' && g.drawer_pair) evs = scoreHum(item.solution, ans, g.drawer_pair, g.item);
+      break;
     case 3:
       if (revealed && item) evs = scoreR3(item.solution?.board ?? [], r3Matched(item, ans), g.item);
       break;
@@ -32,12 +36,13 @@ export function computeScores(g: Game, live: Live, data: RoundData): { tag: stri
     case 6:
       if ((revealed || g.phase === 'scores') && g.race) {
         tag = 'r6';
-        evs = scoreRace(g.race.order, raceEntries(data.answers, live.scores));
+        evs = scoreRace(g.race.order, raceEntries(data.answers, live.scores, RACE_MIN_BET));
       }
       break;
     case 7:
       if (revealed && item) {
-        evs = finalRows(item, ans, live.pairs.filter((x) => x.joined).map((x) => x.id))
+        const ids = live.pairs.filter((x) => x.joined).map((x) => x.id);
+        evs = finalRows(item, ans, ids, pointsWithout(live.scores, ids, tag), FINAL_RULES)
           .filter((r) => r.points !== 0)
           .map((r) => ({ pair_id: r.pair_id, round: 7, points: r.points, reason: `Final ${g.item + 1}` }));
       }
