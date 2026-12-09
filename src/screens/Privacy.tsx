@@ -22,6 +22,7 @@ export default function Privacy() {
           <p style={{ margin: 0 }}><b>Si contestas la opinión del final</b>, guardamos lo que escribas, sin tu nombre, para mejorar el juego.</p>
           <p style={{ margin: 0 }}><b>Si dejas tu correo</b> y marcas la casilla, lo usamos solo para avisarte de novedades de Familion. No lo compartimos con nadie ni lo vendemos. Cada correo que te enviemos tendrá un enlace para darte de baja.</p>
           <p style={{ margin: 0 }}>No usamos cookies de publicidad ni de seguimiento. Los datos se guardan en Supabase, dentro de la Unión Europea.</p>
+          <p style={{ margin: 0 }}><b>Responsable:</b> Lucas Gimenez, creador de Familion. Para ver, corregir o borrar tus datos, o retirar tu permiso, escribe a <a className="gold" href="mailto:lucasgimeneztorrecillas@gmail.com">lucasgimeneztorrecillas@gmail.com</a>. Si no te respondemos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
         </div>
         <div className="card">
           <p style={{ marginTop: 0 }}>Para borrar tu opinión y tu correo, pulsa aquí desde el mismo móvil con el que la enviaste.</p>
