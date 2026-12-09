@@ -10,6 +10,7 @@ import { ranking } from '../../logic/scoring';
 import type { Game, Item, Pair } from '../../logic/types';
 import { Knit, PairTag, Snow } from '../../components/common';
 import { PhoneRound } from './rounds';
+import Feedback from './Feedback';
 
 const TOKEN_KEY = IS_FAMILION ? `familion-token-${ROOM}` : 'jn-token';
 
@@ -213,7 +214,8 @@ function Main({ ctx }: { ctx: Ctx }) {
   }
   if (g.round === 8) {
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
-    return <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub="¡Gracias por jugar! Feliz Navidad · Merry Christmas" />;
+    const end = <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
+    return IS_FAMILION ? <>{end}<Feedback /></> : end;
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
   if (g.phase === 'scores') {

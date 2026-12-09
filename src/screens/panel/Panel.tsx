@@ -1,6 +1,7 @@
 import { phone } from '../../lib/api';
 import { voteBoard } from '../../logic/survey';
 import { useEffect, useMemo, useState } from 'react';
+import Guide from './Guide';
 import { IS_FAMILION } from '../../config/edition';
 import { roomLink } from '../../lib/room';
 import { HostGate } from '../../components/RoomGate';
@@ -27,7 +28,7 @@ export default function Panel() {
   const g = live.game;
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
-  const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings'>('live');
+  const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings' | 'guide'>('live');
   const [bots, setBots] = useState(false);
   useAutoScore(pin, g, live, data);
   useBots(bots, g, hostPairs, data);
@@ -44,6 +45,7 @@ export default function Panel() {
             <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>{IS_FAMILION ? 'Jugadores' : 'Equipos'}</button>
             <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>Encuesta</button>
             <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
+            {IS_FAMILION && <button className={tab === 'guide' ? 'on' : ''} onClick={() => setTab('guide')}>Guía</button>}
           </nav>
           <span className="spacer" />
           <span className="muted">{live.online ? '● En directo' : '○ Reconectando…'}</span>
@@ -54,6 +56,8 @@ export default function Panel() {
           <Pairs pin={pin} hostPairs={hostPairs} reload={reloadPairs} g={g} />
         ) : tab === 'survey' ? (
           <SurveyTab pin={pin} g={g} />
+        ) : tab === 'guide' ? (
+          <Guide />
         ) : (
           <Settings pin={pin} onLogout={() => { setPin(''); setPinS(''); }} />
         )}

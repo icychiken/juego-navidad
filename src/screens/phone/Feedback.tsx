@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { rpc } from '../../lib/supabase';
+import { ROOM } from '../../lib/room';
+
+const KEY = 'familion-respondent';
+const respondent = () => {
+  let id = '';
+  try { id = localStorage.getItem(KEY) ?? ''; } catch { /* sin almacenamiento */ }
+  if (!id) {
+    id = crypto.randomUUID();
+    try { localStorage.setItem(KEY, id); } catch { /* sin almacenamiento */ }
+  }
+  return id;
+};
+
+type Pay = 'no' | 'quizas' | 'si';
+const PAY: [Pay, string][] = [['si', 'Sí'], ['quizas', 'Quizás'], ['no', 'No']];
+const PRICES = [['<3', 'Menos de 3 €'], ['3-5', '3–5 €'], ['5-10', '5–10 €'], ['>10', 'Más de 10 €']];
+
+const reasons: Record<string, string> = {
+  email: 'Ese correo no parece válido.',
+  consent: 'Marca la casilla para que podamos escribirte.',
+  empty: 'Escribe algo o marca una opción antes de enviar.',
+};
+
+/** Familion only: short opinion form at the end of the game, plus an opt-in email for news. */
+export default function Feedback() {
+  const [id] = useState(respondent);
+  const [liked, setLiked] = useState('');
+  const [change, setChange] = useState('');
+  const [pay, setPay] = useState<Pay | null>(null);
+  const [price, setPrice] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [notify, setNotify] = useState(false);
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    rpc<any>('my_feedback', { p_respondent: id }).then((f) => {
+      if (!f) return;
+      setLiked(f.liked ?? ''); setChange(f.change ?? ''); setPay(f.would_pay ?? null); setPrice(f.price ?? null);
+      setEmail(f.email ?? ''); setNotify(!!f.notify);
+    }).catch(() => {});
+  }, [id]);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('busy'); setErr('');
+    try {
+      const r = await rpc<{ ok: boolean; reason?: string }>('submit_feedback', {
+        p_respondent: id, p_liked: liked, p_change: change, p_would_pay: pay,
+        p_price: pay && pay !== 'no' ? price : null, p_email: email.trim() || null, p_notify: notify,
+        p_source: `partida-${ROOM}`,
+      });
+      if (r.ok) setState('sent');
+      else { setErr(reasons[r.reason ?? ''] ?? 'No se ha podido enviar. Prueba otra vez.'); setState('idle'); }
+    } catch { setErr('No se ha podido enviar. Prueba otra vez.'); setState('idle'); }
+  };
+
+  if (state === 'sent') return (
+    <div className="card" role="status">
+      <h2 style={{ margin: 0, fontSize: '1.15em' }}>¡Gracias! 🎁</h2>
+      <p style={{ margin: '0.4em 0 0' }}>{email.trim() ? 'Te escribiremos cuando haya novedades. Puedes darte de baja cuando quieras.' : 'Lo leeremos todo.'}</p>
+      <button className="btn ghost" style={{ color: 'var(--snow)', marginTop: '0.6em' }} onClick={() => setState('idle')}>Cambiar mi respuesta</button>
+    </div>
+  );
+
+  const chip = (on: boolean) => 'pick' + (on ? ' on' : '');
+  return (
+    <form className="card" onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: '0.9em', textAlign: 'left' }}>
+      <div>
+        <h2 style={{ margin: 0, fontSize: '1.15em' }}>¿Qué tal la partida?</h2>
+        <p className="muted" style={{ margin: '0.2em 0 0', fontSize: '0.85em' }}>Tres preguntas rápidas. Todo es opcional.</p>
+      </div>
+      <label>
+        <b>¿Qué es lo que más te ha gustado?</b>
+        <textarea className="field" rows={2} maxLength={600} style={{ marginTop: '0.4em' }} value={liked} onChange={(e) => setLiked(e.target.value)} />
+      </label>
+      <label>
+        <b>¿Qué cambiarías?</b>
+        <textarea className="field" rows={2} maxLength={600} style={{ marginTop: '0.4em' }} value={change} onChange={(e) => setChange(e.target.value)} />
+      </label>
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend><b>¿Pagarías por usarlo en tus fiestas?</b></legend>
+        <div className="chips" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          {PAY.map(([v, l]) => <button type="button" key={v} className={chip(pay === v)} aria-pressed={pay === v} onClick={() => setPay(pay === v ? null : v)}>{l}</button>)}
+        </div>
+      </fieldset>
+      {pay && pay !== 'no' && (
+        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend><b>¿Cuánto por una noche de juego?</b></legend>
+          <div className="chips" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            {PRICES.map(([v, l]) => <button type="button" key={v} className={chip(price === v)} aria-pressed={price === v} onClick={() => setPrice(price === v ? null : v)}>{l}</button>)}
+          </div>
+        </fieldset>
+      )}
+      <label>
+        <b>Avísame cuando salga Familion</b>
+        <input className="field" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder="tu@correo.com"
+          style={{ marginTop: '0.4em' }} value={email} onChange={(e) => { setEmail(e.target.value); if (!e.target.value.trim()) setNotify(false); }} />
+      </label>
+      {email.trim() && (
+        <label style={{ display: 'flex', gap: '0.6em', alignItems: 'flex-start', fontSize: '0.9em' }}>
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} style={{ marginTop: '0.25em', width: '1.2em', height: '1.2em' }} />
+          <span>Acepto que Familion me escriba a este correo con novedades. Solo para eso, y puedo darme de baja cuando quiera. <a href="#/privacidad" className="gold">Privacidad</a></span>
+        </label>
+      )}
+      {err && <p role="alert" className="gold" style={{ margin: 0 }}>{err}</p>}
+      <button className="btn" disabled={state === 'busy'}>{state === 'busy' ? 'Enviando…' : 'Enviar opinión'}</button>
+    </form>
+  );
+}
