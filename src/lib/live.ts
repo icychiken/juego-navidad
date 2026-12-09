@@ -65,11 +65,16 @@ export function useLive(): Live {
         seenGame.add(g.updated_at);
         if (via !== 'load') metric('game', serverNow() - Date.parse(g.updated_at), { round: g.round, phase: g.phase, meta: { via, step: g.step } });
       }
+      const prev = gameNow;
       setGame((cur) => {
         const next = newer(cur, g) && JSON.stringify(cur) !== JSON.stringify(g) ? g : cur;
         gameNow = next;
         return next;
       });
+      // A new question, phase or round usually comes with new points or reset counters: catch up now.
+      if (via !== 'load' && prev && (prev.round !== g.round || prev.phase !== g.phase || prev.item !== g.item)) {
+        fetchScores(via); fetchCounts(via);
+      }
     };
     const fetchGame = async (via: Via = 'load') => {
       const { data } = await inRoom(supabase.from('game').select('*').eq('id', 1)).single();
@@ -104,6 +109,18 @@ export function useLive(): Live {
     };
     const all = () => Promise.all([fetchGame(), fetchPairs(), fetchScores(), fetchCounts()]);
 
+    // Measurements: a live channel that drops (e.g. the project went over its realtime message cap) and how long it took to come back.
+    const down: Record<string, number> = {};
+    const watch = (ch: string, status: string) => {
+      if (!alive.current) return;
+      if (status === 'SUBSCRIBED') {
+        if (down[ch]) { metric('reconnect', Date.now() - down[ch], { ...ctx(), meta: { ch } }); delete down[ch]; }
+      } else if (!down[ch] && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED')) {
+        down[ch] = Date.now();
+        metric('disconnect', 0, { ...ctx(), meta: { ch, status } });
+      }
+    };
+
     syncClock();
     all();
     const ch = supabase
@@ -112,10 +129,11 @@ export function useLive(): Live {
         if (p.new && (p.new as Game).id) take(p.new as Game, 'change');
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs', ...roomFilter }, () => fetchPairs())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events', ...roomFilter }, () => fetchScores('change'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts', ...roomFilter }, () => fetchCounts('change'))
+      // Points and answer counters arrive by the fast ping only (whoever writes them sends it), not also as
+      // database changes: that halved the realtime messages, whose per-second cap is shared by every game.
       .subscribe((status) => {
         setOnline(status === 'SUBSCRIBED');
+        watch('db', status);
         if (status === 'SUBSCRIBED') all();
       });
     const fastCh = supabase.channel('juego-directo' + (ROOM ? '-' + ROOM : ''), { config: { broadcast: { self: false } } })
@@ -125,11 +143,11 @@ export function useLive(): Live {
         else if (payload?.t === 'scores') fetchScores('ping');
         else if (payload?.t === 'pairs') fetchPairs();
       })
-      .subscribe();
+      .subscribe((status) => watch('fast', status));
     fast = fastCh;
-    // Safety net if a live message gets lost: the game and the counters every 4 s, the points every 12 s.
+    // Safety net if a live message gets lost: the game and the counters every 4 s, the points every 8 s.
     let tick = 0;
-    const safety = setInterval(() => { fetchGame('safety'); fetchCounts('safety'); if (++tick % 3 === 0) fetchScores('safety'); }, 4000);
+    const safety = setInterval(() => { fetchGame('safety'); fetchCounts('safety'); if (++tick % 2 === 0) fetchScores('safety'); }, 4000);
     const resync = setInterval(() => syncClock(3), 4 * 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') { syncClock(); all(); } };
     document.addEventListener('visibilitychange', onVisible);
