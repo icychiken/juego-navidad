@@ -214,6 +214,8 @@ function Main({ ctx }: { ctx: Ctx }) {
     return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
   }
   if (g.round === 8) {
+    // The TV reveals 3rd, 2nd and 1st one by one (winner at step 3, after a drumroll): show results on the phone from step 4.
+    if (g.step < 4) return <Center big="🥁" text="Mira la tele" sub="Se está desvelando el podio…" />;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
     const end = <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
     return IS_FAMILION ? <>{end}<Feedback /><Support /></> : end;
