@@ -232,7 +232,9 @@ function H6({ g, live, data, pin }: P) {
     <div>
       {g.phase === 'play' && g.step < 2 && (
         <p className="muted" style={{ marginTop: 0 }}>
-          {g.step === 0 ? 'Los equipos eligen caballo en el móvil. Al pulsar el botón grande, los que no hayan elegido reciben uno libre al azar.' : 'Los equipos apuestan. `Quien no apueste juega con la apuesta mínima (${RACE_MIN_BET}, o todo lo que tenga si es menos).`'}
+          {g.step === 0
+            ? `${IS_FAMILION ? 'Cada jugador elige' : 'Los equipos eligen'} caballo en el móvil. Al pulsar el botón grande, los que no hayan elegido reciben uno libre al azar.`
+            : `${IS_FAMILION ? 'Cada jugador apuesta' : 'Los equipos apuestan'}. Quien no apueste juega con la apuesta mínima (${RACE_MIN_BET}, o todo lo que tenga si es menos).`}
         </p>
       )}
       <table className="tbl"><tbody>
