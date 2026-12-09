@@ -5,7 +5,8 @@ import type { Game, Pair } from '../../logic/types';
 import { HORSES } from '../../config/horses';
 import { buildRace } from '../../logic/race';
 import { pickSeed, raceEvents, type RaceEvent } from '../../logic/raceDrama';
-import { raceClock, type Stage } from '../../logic/raceTimeline';
+import { COUNTDOWN, raceClock, type Stage } from '../../logic/raceTimeline';
+import { metric } from '../../lib/metrics';
 import type { raceEntries } from '../../logic/derive';
 import { serverNow } from '../../lib/clock';
 import { sfx } from '../../lib/sound';
@@ -66,8 +67,14 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+    const t0 = performance.now();
     createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
-      .then((s) => { if (!alive) s.destroy(); else scene = s; })
+      .then((s) => {
+        if (!alive) { s.destroy(); return; }
+        scene = s;
+        // How long the scene took, and how far the horses were already running when it appeared (> 0 = late).
+        metric('race_load', performance.now() - t0, { round: 6, meta: { late: Math.round(serverNow() - start - COUNTDOWN * 1000) } });
+      })
       .catch((e) => { console.error('Carrera nueva no disponible, uso la clásica', e); if (alive) onFail(); });
     return () => { alive = false; cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

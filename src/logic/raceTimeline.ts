@@ -1,7 +1,8 @@
 import { FINISH_TIMES } from './race';
 
 /** Real seconds since `race.started_at` → what the TV shows. Depends only on time, so a reload resumes in place. */
-export const COUNTDOWN = 3;
+/** 5 s: the TV builds the race scene during the countdown, so a slow computer is ready before the horses run. */
+export const COUNTDOWN = 5;
 export const REPLAY_SPEED = 0.25;
 const AFTER_LINE = 0.6;
 const PHOTO = 1.2;

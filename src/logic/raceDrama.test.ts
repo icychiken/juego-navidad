@@ -39,8 +39,8 @@ describe('raceEvents', () => {
 describe('raceClock', () => {
   const F = FINISH_TIMES[0];
   it('counts down first', () => {
-    expect(raceClock(0)).toMatchObject({ stage: 'countdown', t: 0, countdown: 3 });
-    expect(raceClock(2.5)).toMatchObject({ stage: 'countdown', countdown: 1 });
+    expect(raceClock(0)).toMatchObject({ stage: 'countdown', t: 0, countdown: COUNTDOWN });
+    expect(raceClock(COUNTDOWN - 0.5)).toMatchObject({ stage: 'countdown', countdown: 1 });
   });
   it('runs live after the countdown', () => {
     expect(raceClock(COUNTDOWN + 10)).toMatchObject({ stage: 'live', t: 10 });

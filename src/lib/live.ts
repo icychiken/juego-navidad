@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ROOM } from './room';
 import { supabase } from './supabase';
-import { syncClock } from './clock';
+import { serverNow, syncClock } from './clock';
+import { metric } from './metrics';
 import type { Game, Pair, ScoreEvent } from '../logic/types';
 import { totals } from '../logic/scoring';
 
@@ -34,6 +35,14 @@ const roomFilter = ROOM ? { filter: `room=eq.${ROOM}` } : {};
 export function broadcastGame(g: Game) {
   void fast?.send({ type: 'broadcast', event: 'game', payload: g });
 }
+/**
+ * Tell every screen that a table just changed, so they fetch it now instead of waiting for the
+ * database change to come round (which can take a while, or get lost and wait for the safety refetch).
+ */
+export function ping(t: 'counts' | 'scores' | 'pairs') {
+  void fast?.send({ type: 'broadcast', event: 'ping', payload: { t } });
+}
+type Via = 'load' | 'broadcast' | 'change' | 'ping' | 'safety';
 const newer = (a: Game | null, b: Game) => !a || !a.updated_at || !b.updated_at || Date.parse(b.updated_at) >= Date.parse(a.updated_at);
 
 /** Public game state, kept live over Supabase Realtime with a periodic safety refetch. */
@@ -47,10 +56,24 @@ export function useLive(): Live {
 
   useEffect(() => {
     alive.current = true;
-    const take = (g: Game) => setGame((cur) => (newer(cur, g) && JSON.stringify(cur) !== JSON.stringify(g) ? g : cur));
-    const fetchGame = async () => {
+    // Measurements: the first time each change reaches this screen, how late it is (server clock).
+    const seenGame = new Set<string>();
+    let lastCount = 0, lastScoreId = 0, gameNow: Game | null = null;
+    const ctx = () => ({ round: gameNow?.round, phase: gameNow?.phase });
+    const take = (g: Game, via: Via) => {
+      if (g.updated_at && !seenGame.has(g.updated_at)) {
+        seenGame.add(g.updated_at);
+        if (via !== 'load') metric('game', serverNow() - Date.parse(g.updated_at), { round: g.round, phase: g.phase, meta: { via, step: g.step } });
+      }
+      setGame((cur) => {
+        const next = newer(cur, g) && JSON.stringify(cur) !== JSON.stringify(g) ? g : cur;
+        gameNow = next;
+        return next;
+      });
+    };
+    const fetchGame = async (via: Via = 'load') => {
       const { data } = await inRoom(supabase.from('game').select('*').eq('id', 1)).single();
-      if (alive.current && data) take(data as Game);
+      if (alive.current && data) take(data as Game, via);
     };
     // Refetches that bring back the same data keep the old array, so nothing re-renders.
     const same = <T,>(next: T) => (cur: T) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next);
@@ -58,13 +81,26 @@ export function useLive(): Live {
       const { data } = await inRoom(supabase.from('pairs').select('*')).order('slot');
       if (alive.current && data) setPairs(same(data as Pair[]));
     };
-    const fetchScores = async () => {
+    const fetchScores = async (via: Via = 'load') => {
       const { data } = await inRoom(supabase.from('score_events').select('*')).order('id');
-      if (alive.current && data) setScores(same(data as ScoreEvent[]));
+      if (!alive.current || !data) return;
+      const rows = data as (ScoreEvent & { created_at?: string })[];
+      const fresh = rows.filter((r) => (r.id ?? 0) > lastScoreId);
+      if (fresh.length && lastScoreId && via !== 'load') {
+        const newest = Math.max(...fresh.map((r) => Date.parse(r.created_at ?? '')).filter(Number.isFinite));
+        if (Number.isFinite(newest)) metric('scores', serverNow() - newest, { ...ctx(), meta: { via, n: fresh.length } });
+      }
+      lastScoreId = Math.max(lastScoreId, ...rows.map((r) => r.id ?? 0));
+      setScores(same(rows as ScoreEvent[]));
     };
-    const fetchCounts = async () => {
+    const fetchCounts = async (via: Via = 'load') => {
       const { data } = await inRoom(supabase.from('answer_counts').select('*'));
-      if (alive.current && data) setCounts(same(data as Count[]));
+      if (!alive.current || !data) return;
+      const rows = data as (Count & { updated_at?: string })[];
+      const newest = Math.max(0, ...rows.map((r) => Date.parse(r.updated_at ?? '')).filter(Number.isFinite));
+      if (newest > lastCount && lastCount && via !== 'load') metric('count', serverNow() - newest, { ...ctx(), meta: { via } });
+      lastCount = Math.max(lastCount, newest);
+      setCounts(same(rows.map(({ updated_at: _u, ...c }) => c) as Count[]));
     };
     const all = () => Promise.all([fetchGame(), fetchPairs(), fetchScores(), fetchCounts()]);
 
@@ -73,20 +109,27 @@ export function useLive(): Live {
     const ch = supabase
       .channel('live-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game', ...roomFilter }, (p) => {
-        if (p.new && (p.new as Game).id) take(p.new as Game);
+        if (p.new && (p.new as Game).id) take(p.new as Game, 'change');
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs', ...roomFilter }, fetchPairs)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events', ...roomFilter }, fetchScores)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts', ...roomFilter }, fetchCounts)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pairs', ...roomFilter }, () => fetchPairs())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'score_events', ...roomFilter }, () => fetchScores('change'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'answer_counts', ...roomFilter }, () => fetchCounts('change'))
       .subscribe((status) => {
         setOnline(status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') all();
       });
     const fastCh = supabase.channel('juego-directo' + (ROOM ? '-' + ROOM : ''), { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'game' }, ({ payload }) => { if (payload?.id) take(payload as Game); })
+      .on('broadcast', { event: 'game' }, ({ payload }) => { if (payload?.id) take(payload as Game, 'broadcast'); })
+      .on('broadcast', { event: 'ping' }, ({ payload }) => {
+        if (payload?.t === 'counts') fetchCounts('ping');
+        else if (payload?.t === 'scores') fetchScores('ping');
+        else if (payload?.t === 'pairs') fetchPairs();
+      })
       .subscribe();
     fast = fastCh;
-    const safety = setInterval(() => { fetchGame(); fetchCounts(); }, 8000);
+    // Safety net if a live message gets lost: the game and the counters every 4 s, the points every 12 s.
+    let tick = 0;
+    const safety = setInterval(() => { fetchGame('safety'); fetchCounts('safety'); if (++tick % 3 === 0) fetchScores('safety'); }, 4000);
     const resync = setInterval(() => syncClock(3), 4 * 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') { syncClock(); all(); } };
     document.addEventListener('visibilitychange', onVisible);

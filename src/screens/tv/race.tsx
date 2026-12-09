@@ -16,9 +16,9 @@ import { GALLOP_FRAMES } from '../../race2/horseArt';
 import { Confetti, PairTag } from '../../components/common';
 import { Timer } from './Tv';
 import { Race2 } from './race2';
+import { COUNTDOWN } from '../../logic/raceTimeline';
 import { prepareRaceArt, preloadRaceHair } from '../../race2/scene';
 
-const COUNTDOWN = 3;
 const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
 
 export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
