@@ -101,7 +101,7 @@ export default function Feedback() {
       </label>
       {email.trim() && (
         <label style={{ display: 'flex', gap: '0.6em', alignItems: 'flex-start', fontSize: '0.9em' }}>
-          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} style={{ marginTop: '0.25em', width: '1.2em', height: '1.2em' }} />
+          <input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); setErr(''); }} style={{ marginTop: '0.25em', width: '1.2em', height: '1.2em' }} />
           <span>Acepto que Familion me escriba a este correo con novedades. Solo para eso, y puedo darme de baja cuando quiera. <a href="#/privacidad" className="gold">Privacidad</a></span>
         </label>
       )}

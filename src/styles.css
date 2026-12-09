@@ -227,6 +227,7 @@ input.field:focus, textarea.field:focus { border-color: var(--gold); outline: no
 .pick.on { border-color: var(--gold); background: #2a5f4a; }
 .chips { display: grid; gap: 0.5em; margin-top: 0.4em; }
 .chips .pick { text-align: center; padding: 0.7em 0.5em; font-size: 0.95em; background: var(--fir); }
+.chips .pick.on { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
 .emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4em; }
 .emoji-grid button { font-size: 1.7em; padding: 0.2em; border-radius: 12px; border: 2px solid transparent; background: var(--fir-2); }
 .emoji-grid button.on { border-color: var(--gold); }
