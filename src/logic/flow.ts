@@ -122,7 +122,7 @@ export function nextLabel(g: Game, ctx: FlowCtx): string {
   if (g.round === 6 && g.phase === 'play') return ['Cerrar caballos y apostar', '¡Salida!', 'Ver resultados'][g.step] ?? 'Siguiente';
   if (p.step !== undefined && p.phase === undefined && g.phase === 'play') return g.round === 5 ? 'Abrir votación' : 'Abrir respuestas';
   if (p.phase === 'reveal') return 'Revelar';
-  if (p.step !== undefined && g.phase === 'reveal') return 'Destapar siguiente';
   if (p.phase === 'scores') return 'Ver marcador';
+  if (p.step !== undefined && g.phase === 'reveal') return 'Destapar siguiente';
   return 'Siguiente';
 }

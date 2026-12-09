@@ -41,7 +41,7 @@ export default function Panel() {
           <h1 className="display" style={{ margin: 0, fontSize: '1.6em' }}>Panel</h1>
           <nav className="tabs">
             <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Directo</button>
-            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>Equipos</button>
+            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>{IS_FAMILION ? 'Jugadores' : 'Equipos'}</button>
             <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>Encuesta</button>
             <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
           </nav>
@@ -241,8 +241,8 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
 function LobbyHelp({ live, hostPairs }: { live: Live; hostPairs: HostPair[] }) {
   return (
     <>
-      <h2 className="display" style={{ marginTop: 0 }}>Parejas</h2>
-      <p className="muted">Si una pareja cambia de móvil, dadle su código de 4 letras.</p>
+      <h2 className="display" style={{ marginTop: 0 }}>{IS_FAMILION ? 'Jugadores' : 'Parejas'}</h2>
+      <p className="muted">{IS_FAMILION ? 'Si alguien cambia de móvil, dale su código de 4 letras.' : 'Si una pareja cambia de móvil, dadle su código de 4 letras.'}</p>
       <table className="tbl"><tbody>
         {hostPairs.map((p) => {
           const lp = live.pairs.find((x) => x.id === p.id) ?? p;

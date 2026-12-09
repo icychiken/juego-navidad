@@ -77,5 +77,6 @@ describe('humming flow', () => {
     expect(nextPatch(g({ phase: 'reveal', item: 0 }), ctx)).toMatchObject({ phase: 'play', item: 1, drawer_pair: 'p1' });
     expect(nextPatch(g({ phase: 'play', item: 1 }), ctx)).toMatchObject({ phase: 'reveal' });
     expect(nextLabel(g({ phase: 'play', item: 1 }), ctx)).toBe('Revelar');
+    expect(nextLabel(g({ phase: 'reveal', item: 2 }), ctx)).toBe('Ver marcador');
   });
 });

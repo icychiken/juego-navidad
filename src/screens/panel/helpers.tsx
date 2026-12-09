@@ -6,6 +6,7 @@ import type { FlowCtx } from '../../logic/flow';
 import type { Game, Pair } from '../../logic/types';
 import { applyTurron, humHits, scoreR2, type HumSolution } from '../../logic/scoring';
 import { FINAL_RULES } from '../../config/rounds';
+import { IS_FAMILION } from '../../config/edition';
 import { RACE_MIN_BET } from '../../config/horses';
 import { finalRows, pointsWithout, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
 import { HORSES } from '../../config/horses';
@@ -192,7 +193,7 @@ function H4({ g, live, data, pin }: P) {
               <td><PairTag pair={p} /><div className="muted" style={{ fontSize: '0.85em' }}>{x?.texts.join(', ') || '—'}</div></td>
               <td>{x && <>
                 <Toggle on={x.correct} onClick={() => host.patchAnswer(pin, x.answerId, { correct: !x.correct })}>acierto</Toggle>
-                <Toggle on={x.catalan} onClick={() => host.patchAnswer(pin, x.answerId, { catalan: !x.catalan })}>en català</Toggle>
+                {!IS_FAMILION && <Toggle on={x.catalan} onClick={() => host.patchAnswer(pin, x.answerId, { catalan: !x.catalan })}>en català</Toggle>}
               </>}</td>
               <td className="gold">{pts(live, `r4:${g.item}`, p.id) || ''}</td>
             </tr>

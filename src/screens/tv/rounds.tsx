@@ -197,11 +197,11 @@ function Hum({ g, live, data }: P) {
         <>
           {sol && (
             <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }} style={{ textAlign: 'center' }}>
-              <div className="display gold" style={{ fontSize: '3em', lineHeight: 1.05 }}>{sol.song.title}</div>
+              <div className="display gold" style={{ fontSize: '2.6em', lineHeight: 1.05 }}>{sol.song.title}</div>
               <div style={{ fontSize: '1.4em' }}>{sol.song.artist} · {sol.song.year}</div>
             </motion.div>
           )}
-          <div className="scoreboard" style={{ gap: '0.8vh' }}>
+          <div className="scoreboard" style={{ display: 'grid', gridTemplateColumns: rows.length > 3 ? '1fr 1fr' : '1fr', gap: '1vh 1vw', width: 'min(94vw, 1500px)', fontSize: rows.length > 3 ? '0.8em' : '1em', marginTop: '1vh' }}>
             {rows.map(({ p, a, h, pts }, i) => (
               <motion.div key={p.id} className="score-row" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 + i * 0.12, duration: 0.3 }}>
                 <span className="place">{pts > 0 ? '✓' : '·'}</span>
@@ -380,14 +380,14 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
         <AnimatePresence>
           {showPista && !reveal && (
             <motion.div key="pista" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-              style={{ background: 'var(--gold)', color: 'var(--fir)', borderRadius: 14, padding: '0.5em 0.9em', fontSize: '1.2em' }}>
+              style={{ background: 'var(--gold)', color: 'var(--fir)', borderRadius: 14, padding: '0.4em 0.8em', fontSize: '0.95em' }}>
               <b>Pista:</b> {pista}
             </motion.div>
           )}
         </AnimatePresence>
         <div>
           <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado' : 'Ho han endevinat · Lo han adivinado'}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
+          <div style={{ display: 'flex', flexDirection: IS_FAMILION ? 'row' : 'column', flexWrap: 'wrap', gap: '0.5em', fontSize: IS_FAMILION ? '0.8em' : undefined }}>
             <AnimatePresence>
               {guesses.map((x, i) => {
                 const p = byId(live, x.pair_id);
@@ -519,11 +519,11 @@ export function R7({ g, live, data }: P) {
           return (
             <motion.div key={r.pair_id} className="score-row" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: last ? 0 : 0.4 + i * 0.25 }}>
               <span className="place">{r.points > 0 ? '✓' : r.points < 0 ? '✗' : '='}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.8em', minWidth: 0 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.4em 0.8em', minWidth: 0, flexWrap: 'wrap' }}>
                 <PairTag pair={pair} />
-                <span>“{r.text || '—'}”</span>
-                {isYear && r.distance !== null && <span className="muted" style={{ fontSize: '0.75em' }}>{r.distance === 0 ? '¡exacto!' : `a ${r.distance} ${r.distance === 1 ? 'año' : 'años'}`}</span>}
-                <span className="muted" style={{ fontSize: '0.75em' }}>{r.rescue ? 'sin apuesta' : `apuesta ${r.bet}`}</span>
+                <span style={{ whiteSpace: 'nowrap' }}>“{r.text || '—'}”</span>
+                {isYear && r.distance !== null && <span className="muted" style={{ fontSize: '0.75em', whiteSpace: 'nowrap' }}>{r.distance === 0 ? '¡exacto!' : `a ${r.distance} ${r.distance === 1 ? 'año' : 'años'}`}</span>}
+                <span className="muted" style={{ fontSize: '0.75em', whiteSpace: 'nowrap' }}>{r.rescue ? 'sin apuesta' : `apuesta ${r.bet}`}</span>
               </span>
               <span className="pts" style={{ color: r.points > 0 ? 'var(--gold)' : r.points < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
                 {r.points > 0 ? `+${r.points}` : r.points < 0 ? `−${-r.points}` : '0'}

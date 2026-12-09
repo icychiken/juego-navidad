@@ -266,7 +266,7 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">{IS_FAMILION ? '¡Dibujad!' : 'Dibuixeu! · ¡Dibujad!'}</span><Clock endsAt={g.timer_ends_at} />
+        <span className="muted">{IS_FAMILION ? '¡Dibuja!' : 'Dibuixeu! · ¡Dibujad!'}</span><Clock endsAt={g.timer_ends_at} />
       </div>
       <div className="card" style={{ textAlign: 'center' }}>
         <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta' : 'Paraula secreta · Palabra secreta'}</div>
@@ -301,11 +301,11 @@ function Guesser({ ctx }: { ctx: Ctx }) {
       {!IS_FAMILION && <p className="gold" style={{ margin: 0 }}>En català: +25 punts!</p>}
       <form className="rowx" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { send(ctx, { text: v.trim() }, 'Enviado'); setV(''); } }}>
         <input className="field" style={{ flex: 1 }} value={v} onChange={(e) => setV(e.target.value)} maxLength={40} disabled={over}
-          aria-label="Vuestra respuesta" placeholder="Escribid aquí" autoComplete="off" />
+          aria-label="Tu respuesta" placeholder={IS_FAMILION ? 'Escribe aquí' : 'Escribid aquí'} autoComplete="off" />
         <button className="btn" disabled={over || !v.trim()}>Enviar</button>
       </form>
-      {mine.length > 0 && <p className="muted" style={{ margin: 0 }}>Habéis probado: {mine.map((m) => m.text).join(', ')}</p>}
-      <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Podéis probar varias veces. You can try several times.</p>
+       {mine.length > 0 && <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Has probado' : 'Habéis probado'}: {mine.map((m) => m.text).join(', ')}</p>}
+      <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>{IS_FAMILION ? 'Puedes probar varias veces.' : 'Podéis probar varias veces. You can try several times.'}</p>
     </>
   );
 }
