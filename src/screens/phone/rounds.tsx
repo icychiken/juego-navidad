@@ -113,20 +113,20 @@ function QHum({ ctx }: { ctx: Ctx }) {
   if (humming) {
     return (
       <>
-        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡Te toca tararear!</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{T.humYourTurn}</span><Clock endsAt={g.timer_ends_at} /></div>
         <div className="card" style={{ textAlign: 'center' }}>
           <div className="muted" style={{ fontSize: '0.85em' }}>Canción secreta</div>
           <div className="display gold" style={{ fontSize: '2em', lineHeight: 1.1 }}>{song?.title ?? '…'}</div>
           {song && <div className="sub">{song.artist} · {song.year}</div>}
         </div>
-        <p style={{ margin: 0 }}>Tararéala para todos: <b>na-na-na</b>, sin decir la letra ni el título. Que no vean tu pantalla.</p>
-        <p className="muted" style={{ margin: 0 }}>Ganas 25 por cada uno que acierte la canción.</p>
+        <p style={{ margin: 0 }}>{T.humHow.split(/<|>/).map((x, i) => (i === 1 ? <b key={i}>{x}</b> : x))}</p>
+        <p className="muted" style={{ margin: 0 }}>{T.humGain}</p>
       </>
     );
   }
   const upd = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { title: f.title.trim(), artist: f.artist.trim(), year: f.year.trim() }, 'Guardado ✓ Puedes cambiarlo hasta el final'); }}
+    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { title: f.title.trim(), artist: f.artist.trim(), year: f.year.trim() }, T.humSaved); }}
       style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Canción {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2 style={{ margin: 0 }}>¿Qué canción es?</h2>

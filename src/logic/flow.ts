@@ -44,6 +44,7 @@ function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   if (round === 3 && ctx.isVote?.(idx) && ctx.preVoted?.(idx)) { p.step = 1; p.timer_seconds = GUESS_SECONDS; }
   else if (round === 3 && ctx.isVote?.(idx)) p.timer_seconds = VOTE_SECONDS;
   else if (round === 2 && ctx.isHum?.(idx)) p.timer_seconds = HUM_SECONDS;
+  else if (round === 2) p.timer_stop = true; // an old 1-minute challenge: the host starts it by hand
   else if (cfg.seconds) p.timer_seconds = cfg.seconds;
   else p.timer_stop = true;
   if (round === 4 || (round === 2 && ctx.isHum?.(idx))) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';

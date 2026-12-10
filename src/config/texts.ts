@@ -53,6 +53,10 @@ const familia = {
   tvRaceSub: (betting: boolean, min: number) => (betting ? `Place your bets! Minimum ${min} points.` : 'Pick your horse on your phone. First come, first served.'),
   tvAwardsSub: 'Special prizes',
   tvCongratsSub: 'Congratulations!',
+  humYourTurn: '¡Os toca tararear! · Your turn to hum',
+  humHow: 'Uno de los dos la tararea para todos: <na-na-na>, sin decir la letra ni el título. Que no vean la pantalla.',
+  humGain: 'Ganáis 25 por cada pareja que acierte la canción.',
+  humSaved: 'Guardado ✓ Podéis cambiarlo hasta el final',
 };
 
 const familion: typeof familia = {
@@ -101,6 +105,10 @@ const familion: typeof familia = {
   tvRaceSub: (betting: boolean, min: number) => (betting ? `Apuesta mínima: ${min} puntos.` : 'Elige caballo en tu móvil. El primero que lo coge se lo queda.'),
   tvAwardsSub: '',
   tvCongratsSub: '',
+  humYourTurn: '¡Te toca tararear!',
+  humHow: 'Tararéala para todos: <na-na-na>, sin decir la letra ni el título. Que no vean tu pantalla.',
+  humGain: 'Ganas 25 por cada uno que acierte la canción.',
+  humSaved: 'Guardado ✓ Puedes cambiarlo hasta el final',
 };
 
 export const T = IS_FAMILION ? familion : familia;
