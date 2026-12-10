@@ -56,7 +56,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
   const chosen: number | undefined = status?.answer?.choice;
   const over = useTimeUp(g.timer_ends_at);
   if (g.phase === 'play' && g.step === LITTLE_STEP) {
-    return <Center big="🧒" text="¡Pregunta del peque!" sub="Dadle el móvil al más joven de la pareja · Give the phone to the youngest" />;
+    return <Center big="🧒" text="¡Pregunta del peque!" sub={SHOW_EN ? 'Dadle el móvil al más joven de la pareja · Give the phone to the youngest' : 'Dale el móvil al más joven'} />;
   }
   if (g.phase === 'reveal') {
     const correct = item?.solution?.index;
@@ -273,7 +273,7 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
         <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta' : 'Paraula secreta · Palabra secreta'}</div>
         <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
         {word && !IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
-        <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>Sin letras ni números · No letters or numbers</div>
+        <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>{SHOW_EN ? 'Sin letras ni números · No letters or numbers' : 'Sin letras ni números'}</div>
         {ctx.item?.meta?.pista?.es && <div className="muted" style={{ fontSize: '0.8em' }}>A los 30 s los demás verán la pista: {ctx.item.meta.pista.es}</div>}
       </div>
       <div className="draw-pad">

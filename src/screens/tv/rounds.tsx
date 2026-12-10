@@ -281,7 +281,7 @@ export function R3({ g, live, data }: P) {
           })}
         </div>
       ) : (
-        <div className="center fill"><p className="muted" style={{ fontSize: '1.3em' }}>Escribid <b className="gold">una sola respuesta</b> en el móvil · Write just one answer</p></div>
+        <div className="center fill"><p className="muted" style={{ fontSize: '1.3em' }}>Escribid <b className="gold">una sola respuesta</b> en el móvil{SHOW_EN && ' · Write just one answer'}</p></div>
       )}
     </div>
   );
