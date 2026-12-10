@@ -148,7 +148,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
   return (
     <>
       <h1>¿Quiénes sois?</h1>
-      <p className="sub" style={{ margin: 0 }}>Who are you? Tap your pair.</p>
+      {SHOW_EN && <p className="sub" style={{ margin: 0 }}>Who are you? Tap your pair.</p>}
       <div className="pick-list">
         {live.pairs.map((p) => (
           <button key={p.id} className={'pick' + (pick?.id === p.id ? ' on' : '')}

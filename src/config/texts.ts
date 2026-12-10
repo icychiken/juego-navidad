@@ -57,6 +57,12 @@ const familia = {
   humHow: 'Uno de los dos la tararea para todos: <na-na-na>, sin decir la letra ni el título. Que no vean la pantalla.',
   humGain: 'Ganáis 25 por cada pareja que acierte la canción.',
   humSaved: 'Guardado ✓ Podéis cambiarlo hasta el final',
+  tvQuipWrite: 'Escribid la respuesta más graciosa · Write the funniest answer',
+  tvQuipVote: 'Votad vuestra favorita en el móvil · Vote for your favourite',
+  tvCategory: 'Categoría · Category',
+  awardR3: 'Conoce a la familia',
+  r3Name: 'Lo que dijo la familia',
+  thanksForPlaying: 'Gracias por jugar · Thanks for playing',
 };
 
 const familion: typeof familia = {
@@ -77,7 +83,7 @@ const familion: typeof familia = {
   pickEmoji: 'Elige un emoji',
   tvPickHorse: 'Elegid caballo en el móvil',
   tvPlaceBets: '¡Haced vuestras apuestas!',
-  tvBetRange: 'Apuesta de 0 a 300 puntos en tu móvil.',
+  tvBetRange: 'Apuesta desde 100 hasta todos tus puntos.',
   playersTab: 'Jugadores',
   lobbyDraw: 'Presentar jugadores',
   playersTitle: 'Jugadores',
@@ -109,6 +115,12 @@ const familion: typeof familia = {
   humHow: 'Tararéala para todos: <na-na-na>, sin decir la letra ni el título. Que no vean tu pantalla.',
   humGain: 'Ganas 25 por cada uno que acierte la canción.',
   humSaved: 'Guardado ✓ Puedes cambiarlo hasta el final',
+  tvQuipWrite: 'Escribe en el móvil la respuesta más graciosa',
+  tvQuipVote: 'Vota tu favorita en el móvil (no la tuya)',
+  tvCategory: 'Categoría',
+  awardR3: 'Conoce a la mesa',
+  r3Name: 'Lo que votó la mesa',
+  thanksForPlaying: 'Gracias por jugar',
 };
 
 export const T = IS_FAMILION ? familion : familia;

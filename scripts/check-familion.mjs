@@ -16,6 +16,9 @@ const banned = [
   'parejas de prueba', 'Sorteo de parejas', 'sorteo de parejas', 'Aún no hay parejas', 'otras parejas',
   // English subtitles of the family game
   'Pick a horse', 'Place your bet', 'Congratulations!', 'Special prizes', 'Watch the TV',
+  'Everyone on their own phone', 'Let the game begin', 'scoreboard stays secret', 'Write the funniest answer ·', 'Vote for your favourite',
+  'Categoría · Category', 'Merry Christmas', 'Thanks for playing', 'Tap your pair',
+  // (English data that Familion keeps but never shows, such as the rounds' and awards' en fields, is not checked here.)
 ];
 
 const found = banned.filter((w) => js.includes(w));

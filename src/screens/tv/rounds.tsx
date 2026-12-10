@@ -448,9 +448,9 @@ export function R5({ g, live, data }: P) {
           })}
         </div>
       ) : (
-        <div className="center fill"><p className="muted">Escribid la respuesta más graciosa · Write the funniest answer</p></div>
+        <div className="center fill"><p className="muted">{T.tvQuipWrite}</p></div>
       )}
-      {voting && <p className="muted center" style={{ marginTop: '2vh' }}>Votad vuestra favorita en el móvil · Vote for your favourite</p>}
+      {voting && <p className="muted center" style={{ marginTop: '2vh' }}>{T.tvQuipVote}</p>}
     </div>
   );
 }
@@ -478,7 +478,7 @@ export function R7({ g, live, data }: P) {
   if (g.phase === 'play') {
     return (
       <div className="center fill" style={{ gap: '2.5vh' }}>
-        <div className="muted">Pregunta {g.item + 1} de {total} · Categoría · Category</div>
+        <div className="muted">Pregunta {g.item + 1} de {total} · {T.tvCategory}</div>
         <h1 className="tv-title" style={{ fontSize: g.step === 0 ? '3.4em' : '2em' }}><Tri t={cat} /></h1>
         {g.step === 0 ? (
           <>

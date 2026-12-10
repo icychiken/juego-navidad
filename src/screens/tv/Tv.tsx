@@ -209,7 +209,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
             <motion.span key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }}><PairTag pair={p} /></motion.span>
           ))}
         </div>
-        <p className="muted">Let the game begin!</p>
+        {SHOW_EN && <p className="muted">Let the game begin!</p>}
       </div>
     );
   }
@@ -219,7 +219,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
       <div>
         <h1 className="tv-title">{IS_FAMILION ? BRAND : <>Juego de<br />Navidad</>}</h1>
         <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>{IS_FAMILION ? 'Cada uno con su móvil: escanea el código y escribe tu nombre.' : 'Una persona de cada pareja: escanead el código con el móvil.'}</p>
-        <p className="sub">{IS_FAMILION ? 'Everyone on their own phone: scan and type your name.' : 'One person per pair: scan the code with your phone.'}</p>
+        {SHOW_EN && <p className="sub">One person per pair: scan the code with your phone.</p>}
         {IS_FAMILION && <VoteQr />}
         <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'jugadores' : 'parejas'} dentro</p>
         <div className="tag-cloud" style={{ marginTop: '1.5vh', ...(IS_FAMILION && joined.length > 4 ? { fontSize: '0.75em' } : {}) }}>
@@ -325,7 +325,7 @@ function Scores({ g, live }: { g: Game; live: Live }) {
         <div style={{ fontSize: '5em' }}>🤫</div>
         <h1 className="tv-title" style={{ fontSize: '2.6em' }}>Marcador secreto</h1>
         <p>Hasta el final no se sabe quién gana.</p>
-        <p className="sub">The scoreboard stays secret until the end.</p>
+        {SHOW_EN && <p className="sub">The scoreboard stays secret until the end.</p>}
       </div>
     );
   }
