@@ -5,7 +5,7 @@ import { getPin } from '../../lib/hostData';
 import { host } from '../../lib/api';
 import { roomLink } from '../../lib/room';
 import QRCode from 'qrcode';
-import { IS_FAMILION } from '../../config/edition';
+import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RetoAnim, type RetoKind } from './retos';
 import { AnimatePresence, motion } from 'motion/react';
@@ -35,7 +35,7 @@ function Prompt({ item, lead = 'es' }: { item?: Item; lead?: 'es' | 'ca' }) {
   return (
     <div>
       <h2 className="tv-prompt">{lead === 'ca' && p.ca ? p.ca : p.es}</h2>
-      {p.en && <p className="sub tv-prompt-en">{p.en}</p>}
+      {SHOW_EN && p.en && <p className="sub tv-prompt-en">{p.en}</p>}
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function R1({ g, live, data }: P) {
             animate={reveal ? (i === correct ? { opacity: 1, y: 0, scale: [1, 1.08, 1] } : { opacity: 0.3, y: 0 }) : { opacity: 1, y: 0 }}
             transition={{ delay: reveal ? (i === correct ? lightAt : 0.45 * wrong.indexOf(i)) : 0.15 * i, duration: 0.45 }}>
             <span className="shape">{SHAPES[i]}</span>
-            <span style={{ flex: 1 }}>{o.es}{o.en && o.en !== o.es && <span className="en">{o.en}</span>}</span>
+            <span style={{ flex: 1 }}>{o.es}{SHOW_EN && o.en && o.en !== o.es && <span className="en">{o.en}</span>}</span>
             {reveal && (
               <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: lightAt + 0.5 }} className="pickers">
                 {pickers(i).map((p) => <span key={p.id} title={p.team_name ?? ''}>{p.emoji || '🎁'}</span>)}
@@ -273,7 +273,7 @@ export function R3({ g, live, data }: P) {
               <motion.div key={`${i}${open ? 'o' : 'c'}`} className={'slot' + (open ? ' open' : '')} style={{ transformPerspective: 900 }}
                 initial={open ? { rotateX: -100, opacity: 0.4 } : false} animate={{ rotateX: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 13 }}>
                 <span className="n">{rank + 1}</span>
-                <span className="txt">{open ? <>{s.text.es}{s.text.en && <span className="sub" style={{ marginLeft: '0.6em', fontSize: '0.75em' }}>{s.text.en}</span>}</> : ''}</span>
+                <span className="txt">{open ? <>{s.text.es}{SHOW_EN && s.text.en && <span className="sub" style={{ marginLeft: '0.6em', fontSize: '0.75em' }}>{s.text.en}</span>}</> : ''}</span>
                 {open && <span className="hits">{hits.map((p) => <span key={p.id} title={p.team_name ?? ''} style={{ fontSize: '1.1em' }}>{p.emoji || '🎁'}</span>)}</span>}
                 <span className="cnt">{open ? <CountUp value={s.count} ms={600} /> : ''}</span>
               </motion.div>
@@ -367,7 +367,7 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
       <div className="canvas-frame"><canvas ref={cv} aria-label="Dibujo en directo" /></div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2vh' }}>
         <div>
-          <div className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Dibuja · Drawing' : 'Dibuixa · Dibuja · Drawing'}</div>
+          <div className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Dibuja' : 'Dibuixa · Dibuja · Drawing'}</div>
           {drawer && <div style={{ fontSize: '1.2em', marginTop: '0.4em' }}><PairTag pair={drawer} /></div>}
         </div>
         {reveal && word ? (
@@ -512,7 +512,7 @@ export function R7({ g, live, data }: P) {
       <div style={{ textAlign: 'center' }}>
         <div className="muted" style={{ fontSize: '0.8em' }}>Pregunta {g.item + 1} de {total}{last ? ' · ¡la última!' : ''}</div>
         <h2 className="tv-prompt" style={{ margin: '0.3em auto 0', fontSize: '1.5em' }}><Tri t={q} /></h2>
-        {sol && <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="display gold" style={{ fontSize: '2.6em', marginTop: '1vh' }}>{sol.es}{sol.en && sol.en !== sol.es && <span className="sub" style={{ fontSize: '0.4em', marginLeft: '0.6em' }}>{sol.en}</span>}</motion.div>}
+        {sol && <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="display gold" style={{ fontSize: '2.6em', marginTop: '1vh' }}>{sol.es}{SHOW_EN && sol.en && sol.en !== sol.es && <span className="sub" style={{ fontSize: '0.4em', marginLeft: '0.6em' }}>{sol.en}</span>}</motion.div>}
       </div>
       <div className="scoreboard" style={{ gap: '0.8vh' }}>
         {sorted.map((r, i) => {

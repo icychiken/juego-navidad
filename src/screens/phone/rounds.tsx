@@ -1,6 +1,6 @@
 import { T } from '../../config/texts';
 import { voterId } from '../../lib/vote';
-import { IS_FAMILION } from '../../config/edition';
+import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { useEffect, useRef, useState } from 'react';
 import { phone, reasonText } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
@@ -72,7 +72,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
         <Clock endsAt={g.timer_ends_at} />
       </div>
       <h2>{item?.prompt?.es}</h2>
-      {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
+      {SHOW_EN && item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       {chosen !== undefined ? (
         <Center big={SHAPES[chosen]} text="Respuesta enviada" sub={T.watchTvSub} />
       ) : over ? (
@@ -197,7 +197,7 @@ function Q3Text({ ctx }: { ctx: Ctx }) {
       style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Encuesta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
-      {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
+      {SHOW_EN && item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Una sola respuesta: la que creas que más se repitió en la encuesta.' : 'Una sola respuesta: la que creáis que más dijo la familia.'}</p>
       <input className="field" value={val} maxLength={60} disabled={over} aria-label="Vuestra respuesta"
         placeholder="Vuestra respuesta" onChange={(e) => setVal(e.target.value)} />
@@ -346,7 +346,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
     <form onSubmit={(e) => { e.preventDefault(); send(ctx, { text: v }, `Guardado ✓ ${T.canChange}`); }} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Frase {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
-      {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
+      {SHOW_EN && item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       <textarea className="field" rows={3} maxLength={90} value={v} onChange={(e) => setV(e.target.value)} disabled={over}
         aria-label="Vuestra respuesta" placeholder="La respuesta más graciosa…" />
       <button className="btn" disabled={over || !v.trim()}>{status?.answer?.text ? 'Cambiar respuesta' : 'Enviar'}</button>
@@ -458,7 +458,7 @@ function Q7({ ctx }: { ctx: Ctx }) {
         <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Final · pregunta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
         <div className="muted">Categoría</div>
         <h1>{item?.prompt?.category?.es}</h1>
-        {item?.prompt?.category?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.category.en}</p>}
+        {SHOW_EN && item?.prompt?.category?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.category.en}</p>}
         {rescue ? (
           <div className="card">
             <p style={{ margin: 0 }}>Te quedan menos de {FINAL_RULES.rescueBelow} puntos, así que en esta pregunta <b>no apuestas</b>.</p>
@@ -488,7 +488,7 @@ function Q7({ ctx }: { ctx: Ctx }) {
     <form onSubmit={(e) => { e.preventDefault(); send(ctx, { text: v }, 'Respuesta guardada ✓'); }} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{rescue ? `Sin apuesta: si aciertas, +${FINAL_RULES.rescuePoints}` : `Apuesta: ${sentBet ?? minBet}`}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.question?.es}</h2>
-      {item?.prompt?.question?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.question.en}</p>}
+      {SHOW_EN && item?.prompt?.question?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.question.en}</p>}
       {isYear && <p className="gold" style={{ margin: 0 }}>{FINAL_RULES.yearBands ? 'Escribe el año. Exacto: todo; a 5 años o menos: la mitad.' : 'Escribid el año. Gana quien más se acerque.'}</p>}
       <input className="field" value={v} onChange={(e) => setV(e.target.value)} maxLength={isYear ? 4 : 60} disabled={over}
         inputMode={isYear ? 'numeric' : 'text'} aria-label="Respuesta" autoFocus placeholder={isYear ? 'Año' : 'Respuesta'} />
