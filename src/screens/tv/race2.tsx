@@ -25,6 +25,17 @@ const CAPTIONS: Record<RaceEvent['kind'], (name: string) => [string, string]> = 
 };
 
 /** The new race: a PixiJS scene plus DOM overlays that change a few times per second. */
+/** A WebGL context the browser does not flag as slow (software rendering, blocklisted GPU). */
+function hasFastWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const o = { failIfMajorPerformanceCaveat: true };
+    const gl = c.getContext('webgl2', o) ?? c.getContext('webgl', o);
+    (gl as WebGLRenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch { return false; }
+}
+
 export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entries: Entry[]; onFail: () => void }) {
   const race = g.race!;
   const seed = useMemo(() => pickSeed(race.order, race.seed), [race.order, race.seed]);
@@ -46,14 +57,31 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
     const audio = createRaceAudio();
     const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
     // The clock, captions and sound run from the first frame, even while the scene is still loading.
+    // If the 3D scene breaks or the device cannot draw it fast enough, switch to the classic race
+    // on its own (and remember it on this TV) instead of freezing in front of everyone.
+    let failed = false, slow = 0;
+    const giveUp = (why: string, e?: unknown) => {
+      if (failed || !alive) return;
+      failed = true;
+      console.error('Carrera 3D: paso a la clásica (' + why + ')', e ?? '');
+      metric('race_fallback', 0, { round: 6, meta: { why } });
+      // Remembered on this screen (same switch as the C key, which brings the 3D race back).
+      if (why !== 'error') try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ }
+      onFail();
+    };
     const loop = (now: number) => {
-      const dt = last < 0 ? 1 / 60 : Math.min(0.1, (now - last) / 1000); last = now;
+      if (failed) return;
+      raf = requestAnimationFrame(loop);
+      const gap = last < 0 ? 16 : now - last;
+      // Two seconds' worth of frames slower than 5 per second: this screen cannot run the 3D race.
+      if (scene) { slow = gap > 200 ? slow + gap : 0; if (slow > 2000) return giveUp('lenta'); }
+      const dt = last < 0 ? 1 / 60 : Math.min(0.1, gap / 1000); last = now;
       const c = raceClock((anchor + now - start) / 1000);
       const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
       const standings = track.standings(c.t);
       if (scene) {
         const u0 = performance.now();
-        scene.update({ t: c.t, dt, stage: c.stage, track, excite });
+        try { scene.update({ t: c.t, dt, stage: c.stage, track, excite }); } catch (e) { return giveUp('error', e); }
         if (import.meta.env.DEV) { const w = window as unknown as { __upd?: number[] }; (w.__upd ??= []).push(performance.now() - u0); }
       }
       audio.update({ stage: c.stage, t: c.t, countdown: c.countdown, leaderSpeed: track.speed(standings[0], c.t), excite, events });
@@ -64,9 +92,14 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       const evKey = ev ? `${ev.kind}|${ev.t}|${ev.horse}` : '';
       const key = `${c.stage}|${c.countdown}|${standings.join('')}|${evKey}`;
       if (key !== uiKey) { uiKey = key; setUi({ stage: c.stage, countdown: c.countdown, standings, ev: evKey }); }
-      raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+    // A hidden tab stops drawing: that pause is not slowness.
+    const onVis = () => { last = -1; slow = 0; };
+    document.addEventListener('visibilitychange', onVis);
+    if (!hasFastWebGL()) { queueMicrotask(() => giveUp('sin gráfica')); return () => { alive = false; document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); audio.stop(); }; }
+    // The scene must be ready before the horses have run 3 seconds; later than that it is no use.
+    const deadline = setTimeout(() => { if (!scene) giveUp('carga lenta'); }, Math.max(0, start + COUNTDOWN * 1000 + 3000 - serverNow()));
     const t0 = performance.now();
     createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
       .then((s) => {
@@ -75,8 +108,8 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
         // How long the scene took, and how far the horses were already running when it appeared (> 0 = late).
         metric('race_load', performance.now() - t0, { round: 6, meta: { late: Math.round(serverNow() - start - COUNTDOWN * 1000) } });
       })
-      .catch((e) => { console.error('Carrera nueva no disponible, uso la clásica', e); if (alive) onFail(); });
-    return () => { alive = false; cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };
+      .catch((e) => giveUp('error', e));
+    return () => { alive = false; clearTimeout(deadline); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, track, badgeKey, reduce]);
 

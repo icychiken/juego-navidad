@@ -41,7 +41,11 @@ export function broadcastGame(g: Game) {
  */
 export function ping(t: 'counts' | 'scores' | 'pairs') {
   void fast?.send({ type: 'broadcast', event: 'ping', payload: { t } });
+  // The channel does not echo our own messages (self: false), so the screen that wrote the change
+  // (usually the panel) refreshes itself right away instead of waiting for the safety refetch.
+  dispatchEvent(new CustomEvent(LOCAL_PING, { detail: t }));
 }
+const LOCAL_PING = 'jn-local-ping';
 type Via = 'load' | 'broadcast' | 'change' | 'ping' | 'safety';
 const newer = (a: Game | null, b: Game) => !a || !a.updated_at || !b.updated_at || Date.parse(b.updated_at) >= Date.parse(a.updated_at);
 
@@ -136,15 +140,18 @@ export function useLive(): Live {
         watch('db', status);
         if (status === 'SUBSCRIBED') all();
       });
+    const onPing = (t?: string) => {
+      if (t === 'counts') fetchCounts('ping');
+      else if (t === 'scores') fetchScores('ping');
+      else if (t === 'pairs') fetchPairs();
+    };
     const fastCh = supabase.channel('juego-directo' + (ROOM ? '-' + ROOM : ''), { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'game' }, ({ payload }) => { if (payload?.id) take(payload as Game, 'broadcast'); })
-      .on('broadcast', { event: 'ping' }, ({ payload }) => {
-        if (payload?.t === 'counts') fetchCounts('ping');
-        else if (payload?.t === 'scores') fetchScores('ping');
-        else if (payload?.t === 'pairs') fetchPairs();
-      })
+      .on('broadcast', { event: 'ping' }, ({ payload }) => onPing(payload?.t))
       .subscribe((status) => watch('fast', status));
     fast = fastCh;
+    const onLocal = (e: Event) => onPing((e as CustomEvent).detail);
+    addEventListener(LOCAL_PING, onLocal);
     // Safety net if a live message gets lost: the game and the counters every 4 s, the points every 8 s.
     let tick = 0;
     const safety = setInterval(() => { fetchGame('safety'); fetchCounts('safety'); if (++tick % 2 === 0) fetchScores('safety'); }, 4000);
@@ -157,6 +164,7 @@ export function useLive(): Live {
       if (fast === fastCh) fast = null;
       supabase.removeChannel(fastCh);
       document.removeEventListener('visibilitychange', onVisible);
+      removeEventListener(LOCAL_PING, onLocal);
       supabase.removeChannel(ch);
     };
   }, []);
