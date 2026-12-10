@@ -1,3 +1,4 @@
+import { T } from '../../config/texts';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Live } from '../../lib/live';
@@ -168,7 +169,7 @@ export function Ceremony({ g, live }: { g: Game; live: Live }) {
   if (step === 4) {
     return (
       <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
-        <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Premios especiales <span className="sub" style={{ fontSize: '0.5em' }}>Special prizes</span></h1>
+        <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Premios especiales {T.tvAwardsSub && <span className="sub" style={{ fontSize: '0.5em' }}>{T.tvAwardsSub}</span>}</h1>
         <div className="awards">
           {prizes.map((a, i) => (
             <motion.div key={a.title} className="award" initial={{ rotateY: 90, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }}
@@ -226,7 +227,7 @@ export function Ceremony({ g, live }: { g: Game; live: Live }) {
       </div>
       {step === 3 && winner && (
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 4 }} className="display gold" style={{ fontSize: '1.4em', marginTop: '2vh' }}>
-          🏆 ¡Enhorabuena, {name(winner)}! <span className="sub" style={{ fontSize: '0.6em' }}>Congratulations!</span>
+          🏆 ¡Enhorabuena, {name(winner)}! {T.tvCongratsSub && <span className="sub" style={{ fontSize: '0.6em' }}>{T.tvCongratsSub}</span>}
         </motion.p>
       )}
     </div>

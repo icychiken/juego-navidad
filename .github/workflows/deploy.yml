@@ -27,6 +27,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:familion
+      - run: npm run check:familion
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

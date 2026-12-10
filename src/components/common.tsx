@@ -1,4 +1,4 @@
-import { IS_FAMILION } from '../config/edition';
+import { IS_FAMILION, SHOW_EN } from '../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Pair, Tri as TriT } from '../logic/types';
@@ -36,7 +36,7 @@ export function Tri({ t, lead = 'es', className, subClass = 'sub' }: { t?: TriT 
   if (!t) return null;
   const L = IS_FAMILION ? 'es' : lead;
   const main = L === 'ca' && t.ca ? t.ca : t.es;
-  const subs = (L === 'ca' && t.ca ? [t.es, t.en] : [t.en]).filter(Boolean);
+  const subs = (L === 'ca' && t.ca ? [t.es, t.en] : [t.en]).filter((x) => x && (SHOW_EN || x !== t.en));
   return (
     <span className={className}>
       <span>{main}</span>

@@ -1,3 +1,4 @@
+import { T } from '../../config/texts';
 import { phone } from '../../lib/api';
 import { voteBoard } from '../../logic/survey';
 import { useEffect, useMemo, useState } from 'react';
@@ -42,7 +43,7 @@ export default function Panel() {
           <h1 className="display" style={{ margin: 0, fontSize: '1.6em' }}>Panel</h1>
           <nav className="tabs">
             <button className={tab === 'live' ? 'on' : ''} onClick={() => setTab('live')}>Directo</button>
-            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>{IS_FAMILION ? 'Jugadores' : 'Equipos'}</button>
+            <button className={tab === 'pairs' ? 'on' : ''} onClick={() => setTab('pairs')}>{T.playersTab}</button>
             <button className={tab === 'survey' ? 'on' : ''} onClick={() => setTab('survey')}>Encuesta</button>
             <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Ajustes</button>
             {IS_FAMILION && <button className={tab === 'guide' ? 'on' : ''} onClick={() => setTab('guide')}>Guía</button>}
@@ -176,7 +177,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
             <span className="muted">Pantalla de la TV:</span>
             {(['qr', 'draw', 'ready'] as const).map((s) => (
               <button key={s} className={'chip' + (g.lobby_stage === s ? ' on' : '')} onClick={() => set({ lobby_stage: s })}>
-                {{ qr: 'QR para unirse', draw: 'Sorteo de parejas', ready: '¡Listos!' }[s]}
+                {{ qr: 'QR para unirse', draw: T.lobbyDraw, ready: '¡Listos!' }[s]}
               </button>
             ))}
           </div>
@@ -215,7 +216,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
         </div>
         <label className="rowx" style={{ fontSize: '0.9em' }}>
           <input type="checkbox" checked={bots} onChange={(e) => setBots(e.target.checked)} />
-          Las parejas de prueba juegan solas (deja este panel abierto)
+          {T.botsPlayAlone}
         </label>
         <div>
           <div className="muted" style={{ fontSize: '0.9em', marginBottom: '0.3em' }}>Puntos del jurado:</div>
@@ -271,7 +272,7 @@ function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair
   const save = async (l = list) => {
     const clean = l.filter((r) => r.members.trim()).map((r, i) => ({ ...r, members: r.members.trim(), slot: i }));
     await host.savePairs(pin, clean);
-    setRows(null); reload(); setMsg('Parejas guardadas'); setTimeout(() => setMsg(''), 2000);
+    setRows(null); reload(); setMsg(T.playersSaved); setTimeout(() => setMsg(''), 2000);
   };
   const edit = (i: number, v: string) => setRows(list.map((r, j) => (j === i ? { ...r, members: v } : r)));
   const move = (i: number, d: number) => {
@@ -281,14 +282,14 @@ function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair
   const started = g.round > 0;
   return (
     <section className="card">
-      <h2 className="display" style={{ marginTop: 0 }}>Equipos ({list.length})</h2>
-      <p className="muted">Escribe los miembros de cada equipo, por ejemplo “Nana, Fiona y Sergi”. El orden es el del sorteo en la tele.</p>
-      {started && <p className="gold">El juego ya ha empezado: cambiar parejas ahora puede liar el marcador.</p>}
+      <h2 className="display" style={{ marginTop: 0 }}>{T.playersTitle} ({list.length})</h2>
+      <p className="muted">{T.playersHelp}</p>
+      {started && <p className="gold">{T.playersStarted}</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
         {list.map((r, i) => (
           <div key={r.id ?? `n${i}`} className="rowx">
             <span className="order-badge">{i + 1}</span>
-            <input className="field" style={{ flex: 1 }} value={r.members} onChange={(e) => edit(i, e.target.value)} aria-label={`Pareja ${i + 1}`} />
+            <input className="field" style={{ flex: 1 }} value={r.members} onChange={(e) => edit(i, e.target.value)} aria-label={T.playerLabel(i + 1)} />
             {r.is_bot && <span className="chip">prueba</span>}
             <button className="btn ghost small" onClick={() => move(i, -1)} aria-label="Subir">↑</button>
             <button className="btn ghost small" onClick={() => move(i, 1)} aria-label="Bajar">↓</button>
@@ -297,22 +298,22 @@ function Pairs({ pin, hostPairs, reload, g }: { pin: string; hostPairs: HostPair
         ))}
       </div>
       <div className="rowx" style={{ marginTop: '1em' }}>
-        <button className="btn ghost" disabled={list.length >= 8} onClick={() => setRows([...list, { members: '' }])}>Añadir pareja</button>
-        <button className="btn" onClick={() => save()}>Guardar parejas</button>
+        <button className="btn ghost" disabled={list.length >= 8} onClick={() => setRows([...list, { members: '' }])}>{T.addPlayer}</button>
+        <button className="btn" onClick={() => save()}>{T.savePlayers}</button>
         {msg && <span className="gold">{msg}</span>}
       </div>
       <hr style={{ borderColor: 'var(--line)', margin: '1.5em 0' }} />
-      <h3>Parejas de prueba</h3>
-      <p className="muted">Para ensayar sin gente: se añaden junto a los equipos reales y contestan solas cuando activas la casilla en Directo. En la tele solo cuentan los equipos que se han unido desde un móvil, así que los reales no molestan. Quítalas antes del día del juego.</p>
+      <h3>{T.botsTitle}</h3>
+      <p className="muted">{T.botsHelp}</p>
       <div className="rowx">
         <button className="btn ghost" disabled={list.length >= 8} onClick={() => {
           const bots = list.filter((r) => r.is_bot).length;
           const add = Math.min(3, 8 - list.length);
           save([...list, ...Array.from({ length: add }, (_, i) => ({ members: `Prueba ${bots + i + 1}`, is_bot: true }))]);
         }}>
-          Añadir parejas de prueba
+          {T.addBots}
         </button>
-        <button className="btn ghost" onClick={() => save(list.filter((r) => !r.is_bot))}>Quitar parejas de prueba</button>
+        <button className="btn ghost" onClick={() => save(list.filter((r) => !r.is_bot))}>{T.removeBots}</button>
       </div>
     </section>
   );
@@ -341,7 +342,7 @@ function Settings({ pin, onLogout }: { pin: string; onLogout: () => void }) {
       {msg && <p className="gold">{msg}</p>}
       <div>
         <h3>Empezar de cero</h3>
-        <p className="muted">Borra respuestas, votos y puntos, y vuelve a la bienvenida. Las parejas se mantienen pero tienen que volver a unirse.</p>
+        <p className="muted">{T.resetHelp}</p>
         <button className="btn red" onClick={async () => {
           if (confirm('¿Seguro? Se borran todas las respuestas y los puntos. No se puede deshacer.')) { await host.reset(pin); setMsg('Partida reiniciada'); }
         }}>Reiniciar partida</button>

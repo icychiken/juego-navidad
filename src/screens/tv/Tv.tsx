@@ -1,6 +1,7 @@
+import { T } from '../../config/texts';
 import { phone } from '../../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BRAND, IS_FAMILION } from '../../config/edition';
+import { BRAND, IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { ROOM, roomLink } from '../../lib/room';
 import { HostGate } from '../../components/RoomGate';
 import { MaterialsTv } from '../../components/Materials';
@@ -261,7 +262,7 @@ function Draw({ pairs }: { pairs: Pair[] }) {
   const cur = pairs[shown - 1];
   return (
     <div className="center fill" style={{ gap: '3vh' }}>
-      <h1 className="tv-title" style={{ fontSize: '2.6em' }}>El sorteo de parejas</h1>
+      <h1 className="tv-title" style={{ fontSize: '2.6em' }}>{T.tvDrawTitle}</h1>
       <div style={{ height: '22vh', display: 'grid', placeItems: 'center' }}>
         <AnimatePresence mode="wait">
           {cur ? (
@@ -300,7 +301,7 @@ export function RoundIntro({ g, live }: { g: Game; live: Live }) {
       <ul className="rules">
         {cfg.rules.map((r, i) => (
           <motion.li key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1 + i * 0.25 }}>
-            {r.es}<span className="sub" style={{ display: 'block', fontSize: '0.75em' }}>{r.en}</span>
+            {r.es}{SHOW_EN && <span className="sub" style={{ display: 'block', fontSize: '0.75em' }}>{r.en}</span>}
           </motion.li>
         ))}
       </ul>

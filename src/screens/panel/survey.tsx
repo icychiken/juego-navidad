@@ -103,7 +103,7 @@ export function SurveyTab({ pin, g }: { pin: string; g: Game }) {
         {item && <h3 style={{ margin: 0 }}>{item.prompt?.es}</h3>}
         <p className="muted" style={{ margin: 0, fontSize: '0.9em' }}>
           Las respuestas iguales ya salen juntas. Para juntar las que dicen lo mismo con otras palabras (“siesta” y “dormir”), márcalas y pulsa <b>Unir</b>.
-          Luego marca “En el tablero” en las 4–6 que saldrán en el juego, escribe cómo se verán (y en inglés para Nana) y pulsa <b>Guardar tablero</b>.
+          Luego marca “En el tablero” en las 4–6 que saldrán en el juego, escribe cómo se verán{IS_FAMILION ? '' : ' (y en inglés para Nana)'} y pulsa <b>Guardar tablero</b>.
         </p>
         <table className="tbl">
           <thead><tr><th></th><th>Personas</th><th>Cómo sale en la tele</th><th>Respuestas</th><th>En el tablero</th></tr></thead>

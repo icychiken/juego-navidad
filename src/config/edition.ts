@@ -8,3 +8,5 @@ export const EDITION: 'familia' | 'familion' = import.meta.env.VITE_EDITION === 
 export const IS_FAMILION = EDITION === 'familion';
 export const BRAND = IS_FAMILION ? 'Familion' : 'Juego de Navidad';
 export const SLOGAN = 'Toda la familia en la misma partida';
+/** English subtitles (the family has English speakers). Familion is Spanish only for now: flip this to show them. */
+export const SHOW_EN = !IS_FAMILION;

@@ -1,3 +1,4 @@
+import { T } from '../../config/texts';
 import { voterId } from '../../lib/vote';
 import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ export function PhoneRound({ ctx }: { ctx: Ctx }) {
   const { g } = ctx;
   switch (g.round) {
     case 1: return <Q1 ctx={ctx} />;
-    case 2: return ctx.item?.kind === 'hum' ? <QHum ctx={ctx} /> : <Center big="👀" text="¡Mirad la tele!" sub={ctx.item?.prompt?.es ?? 'Watch the TV'} />;
+    case 2: return ctx.item?.kind === 'hum' ? <QHum ctx={ctx} /> : <Center big="👀" text={T.watchTvBang} sub={ctx.item?.prompt?.es ?? ''} />;
     case 3: return <Q3 ctx={ctx} />;
     case 4: return <Q4 ctx={ctx} />;
     case 5: return <Q5 ctx={ctx} />;
@@ -73,7 +74,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
       <h2>{item?.prompt?.es}</h2>
       {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       {chosen !== undefined ? (
-        <Center big={SHAPES[chosen]} text="Respuesta enviada" sub="Mirad la tele · Watch the TV" />
+        <Center big={SHAPES[chosen]} text="Respuesta enviada" sub={T.watchTvSub} />
       ) : over ? (
         <Center big="⌛" text="Se acabó el tiempo" />
       ) : (
@@ -107,7 +108,7 @@ function QHum({ ctx }: { ctx: Ctx }) {
   if (g.phase === 'reveal') {
     const s = item?.solution?.song as Song | undefined;
     const pts = myPoints(ctx, `r2:${g.item}`);
-    return <Center big={pts > 0 ? '🎉' : '🎤'} text={s ? `${s.title}` : 'Mirad la tele'} sub={[s ? `${s.artist} · ${s.year}` : '', pts > 0 ? `+${pts} puntos` : ''].filter(Boolean).join(' · ')} />;
+    return <Center big={pts > 0 ? '🎉' : '🎤'} text={s ? `${s.title}` : T.watchTv} sub={[s ? `${s.artist} · ${s.year}` : '', pts > 0 ? `+${pts} puntos` : ''].filter(Boolean).join(' · ')} />;
   }
   if (humming) {
     return (
@@ -150,14 +151,14 @@ function Q3Vote({ ctx }: { ctx: Ctx }) {
   const [mine, setMine] = useState<number | null>(null);
   useEffect(() => { setMine(null); }, [g.item]);
   const guess: string = status?.answer?.answers?.[0] ?? '';
-  if (g.phase === 'reveal') return <Center big="👀" text="¡Mirad la tele!" sub="Se destapan los votos" />;
+  if (g.phase === 'reveal') return <Center big="👀" text={T.watchTvBang} sub="Se destapan los votos" />;
   const voting = g.step === 0;
   const tap = async (i: number) => {
     if (over) return;
     if (voting) {
       const r = await phone.tableVote(voterId(), i);
       if (r.ok) { setMine(i); toast('Voto guardado ✓'); } else toast(reasonText(r.reason));
-    } else send(ctx, { answers: [opts[i].es] }, 'Elegida ✓ Podéis cambiarla hasta el final');
+    } else send(ctx, { answers: [opts[i].es] }, `Elegida ✓ ${T.changeUntilEnd}`);
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
@@ -190,14 +191,14 @@ function Q3Text({ ctx }: { ctx: Ctx }) {
   const [val, setVal] = useState('');
   const over = useTimeUp(g.timer_ends_at);
   useEffect(() => { setVal(sent); }, [g.item, status?.answer]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (g.phase === 'reveal') return <Center big="👀" text="¡Mirad la tele!" sub="Se destapan las respuestas" />;
+  if (g.phase === 'reveal') return <Center big="👀" text={T.watchTvBang} sub="Se destapan las respuestas" />;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { answers: [val.trim()] }, 'Guardada ✓ Podéis cambiarla hasta el final'); }}
+    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { answers: [val.trim()] }, `Guardada ✓ ${T.changeUntilEnd}`); }}
       style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Encuesta {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
       {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
-      <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Una sola respuesta: la que creáis que más se repitió en la encuesta.' : 'Una sola respuesta: la que creáis que más dijo la familia.'}</p>
+      <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Una sola respuesta: la que creas que más se repitió en la encuesta.' : 'Una sola respuesta: la que creáis que más dijo la familia.'}</p>
       <input className="field" value={val} maxLength={60} disabled={over} aria-label="Vuestra respuesta"
         placeholder="Vuestra respuesta" onChange={(e) => setVal(e.target.value)} />
       <button className="btn" disabled={over || !val.trim()}>{sent ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>
@@ -217,7 +218,7 @@ function Q4({ ctx }: { ctx: Ctx }) {
   if (g.phase === 'reveal') {
     const w = item?.solution?.word;
     const pts = myPoints(ctx, `r4:${g.item}`);
-    return <Center big={pts > 0 ? '🎉' : '🎨'} text={w ? `Era: ${IS_FAMILION ? w.es : w.ca ?? w.es}` : 'Mirad la tele'} sub={pts > 0 ? `+${pts} puntos` : w ? [IS_FAMILION ? '' : w.es, w.en].filter(Boolean).join(' · ') : ''} />;
+    return <Center big={pts > 0 ? '🎉' : '🎨'} text={w ? `Era: ${IS_FAMILION ? w.es : w.ca ?? w.es}` : T.watchTv} sub={pts > 0 ? `+${pts} puntos` : w ? (IS_FAMILION ? [] : [w.es, w.en]).filter(Boolean).join(' · ') : ''} />;
   }
   if (drawing) return <Drawer ctx={ctx} word={word} />;
   return <Guesser ctx={ctx} />;
@@ -271,7 +272,7 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
       <div className="card" style={{ textAlign: 'center' }}>
         <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta' : 'Paraula secreta · Palabra secreta'}</div>
         <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
-        {word && <div className="sub">{[IS_FAMILION ? '' : word.es, word.en].filter(Boolean).join(' · ')}</div>}
+        {word && !IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
         <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>Sin letras ni números · No letters or numbers</div>
         {ctx.item?.meta?.pista?.es && <div className="muted" style={{ fontSize: '0.8em' }}>A los 30 s los demás verán la pista: {ctx.item.meta.pista.es}</div>}
       </div>
@@ -305,7 +306,7 @@ function Guesser({ ctx }: { ctx: Ctx }) {
         <button className="btn" disabled={over || !v.trim()}>Enviar</button>
       </form>
        {mine.length > 0 && <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Has probado' : 'Habéis probado'}: {mine.map((m) => m.text).join(', ')}</p>}
-      <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>{IS_FAMILION ? 'Puedes probar varias veces.' : 'Podéis probar varias veces. You can try several times.'}</p>
+      <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>{T.tryAgain}</p>
     </>
   );
 }
@@ -322,7 +323,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
   }, [g.phase, g.step, g.item, token]);
   if (g.phase === 'reveal') {
     const pts = myPoints(ctx, `r5:${g.item}`);
-    return <Center big={pts > 0 ? '😂' : '👀'} text={pts > 0 ? `+${pts} puntos` : '¡Mirad la tele!'} sub="Resultados de la votación" />;
+    return <Center big={pts > 0 ? '😂' : '👀'} text={pts > 0 ? `+${pts} puntos` : T.watchTvBang} sub="Resultados de la votación" />;
   }
   if (g.step === 1) {
     return (
@@ -330,7 +331,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
         <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡A votar! · Vote!</span><Clock endsAt={g.timer_ends_at} /></div>
         <h2>{item?.prompt?.es}</h2>
         <div className="pick-list">
-          {opts.length === 0 && <p className="muted">No hay respuestas de otras parejas.</p>}
+          {opts.length === 0 && <p className="muted">{T.noOtherAnswers}</p>}
           {opts.map((o) => (
             <button key={o.id} className={'pick' + (status?.vote === o.id ? ' on' : '')} disabled={over}
               onClick={async () => { const r = await phone.vote(token, o.id); ctx.toast(r.ok ? 'Voto guardado ✓' : reasonText(r.reason)); ctx.refresh(); }}>
@@ -342,7 +343,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
     );
   }
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { text: v }, 'Guardado ✓ Podéis cambiarla'); }} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
+    <form onSubmit={(e) => { e.preventDefault(); send(ctx, { text: v }, `Guardado ✓ ${T.canChange}`); }} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Frase {g.item + 1}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{item?.prompt?.es}</h2>
       {item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
@@ -371,12 +372,12 @@ function Q6({ ctx }: { ctx: Ctx }) {
     const pts = myPoints(ctx, 'r6');
     if (g.phase === 'reveal') {
       const place = mine !== undefined && g.race ? g.race.order.indexOf(mine) + 1 : 0;
-      return <Center big={pts > 0 ? '🏆' : pts < 0 ? '😩' : '🐴'} text={h ? `${h.name} ha quedado ${place}.º` : 'Mirad la tele'} sub={pts ? `${pts > 0 ? '+' : ''}${pts} puntos` : 'Ni ganáis ni perdéis'} />;
+      return <Center big={pts > 0 ? '🏆' : pts < 0 ? '😩' : '🐴'} text={h ? `${h.name} ha quedado ${place}.º` : T.watchTv} sub={pts ? `${pts > 0 ? '+' : ''}${pts} puntos` : 'Ni ganáis ni perdéis'} />;
     }
     return (
       <div className="wait">
         {h && <HorseFigure horse={h} width={220} number={h.n + 1} />}
-        <h2 style={{ marginTop: '0.4em' }}>¡Mirad la tele!</h2>
+        <h2 style={{ marginTop: '0.4em' }}>{T.watchTvBang}</h2>
         <p className="sub">{h ? `Corréis con ${h.name}` : ''}{myBet !== undefined ? ` · apuesta ${myBet}` : ''}</p>
       </div>
     );
@@ -385,7 +386,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
   if (g.step === 0) {
     return (
       <>
-        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">Elegid caballo · Pick a horse</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{T.pickHorse}</span><Clock endsAt={g.timer_ends_at} /></div>
         <div className="pick-list">
           {HORSES.map((h) => {
             const taken = picks.find((x) => x.horse === h.n && x.pair_id !== me.id);
@@ -393,11 +394,11 @@ function Q6({ ctx }: { ctx: Ctx }) {
             return (
               <button key={h.n} className={'pick' + (on ? ' on' : '')} disabled={!!taken || over}
                 style={{ display: 'flex', alignItems: 'center', gap: '0.7em', opacity: taken ? 0.4 : 1, borderColor: on ? h.silk : undefined }}
-                onClick={() => send(ctx, { horse: h.n }, `¡${h.name} es vuestro!`)}>
+                onClick={() => send(ctx, { horse: h.n }, T.horseIsYours(h.name))}>
                 <HorseFigure horse={h} width={84} number={h.n + 1} />
                 <span style={{ flex: 1 }}>
                   <b>{h.name}</b>
-                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? (IS_FAMILION ? 'Cogido por otro jugador' : 'Cogido por otro equipo') : on ? '¡Vuestro!' : h.jockey}</span>
+                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? T.takenByOther : on ? T.yours : h.jockey}</span>
                 </span>
               </button>
             );
@@ -410,20 +411,20 @@ function Q6({ ctx }: { ctx: Ctx }) {
   const h = mine !== undefined ? HORSES[mine] : undefined;
   return (
     <>
-      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡Apostad! · Place your bet</span><Clock endsAt={g.timer_ends_at} /></div>
+      <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{T.placeBet}</span><Clock endsAt={g.timer_ends_at} /></div>
       {h ? (
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '0.8em' }}>
           <HorseFigure horse={h} width={110} number={h.n + 1} />
-          <div><div className="muted" style={{ fontSize: '0.85em' }}>Vuestro caballo</div><h2>{h.name}</h2></div>
+          <div><div className="muted" style={{ fontSize: '0.85em' }}>{T.yourHorse}</div><h2>{h.name}</h2></div>
         </div>
       ) : <p className="gold">Aún no tenéis caballo: el presentador os dará uno libre.</p>}
       <div className="card">
-        <p style={{ marginTop: 0 }}>Tenéis {score} puntos. Apuesta mínima: <b>{min}</b>{score < RACE_MIN_BET ? ' (todo lo que tenéis)' : ''}.</p>
+        <p style={{ marginTop: 0 }}>{T.youHave(score)} Apuesta mínima: <b>{min}</b>{score < RACE_MIN_BET ? T.allYouHave : ''}.</p>
         <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>
         {score > min && (
           <input type="range" min={min} max={score} step={10} value={bet} onChange={(e) => setBet(+e.target.value)} style={{ width: '100%' }} aria-label="Apuesta" disabled={over} />
         )}
-        <p className="muted" style={{ marginBottom: 0, fontSize: '0.85em' }}>Si gana: +{bet * 3}. Si queda 2.º: +{bet}. 3.º: os quedáis igual. Del 4.º al 6.º: −{bet}.</p>
+        <p className="muted" style={{ marginBottom: 0, fontSize: '0.85em' }}>Si gana: +{bet * 3}. Si queda 2.º: +{bet}. 3.º: {T.thirdStays}. Del 4.º al 6.º: −{bet}.</p>
       </div>
       <button className="btn" disabled={over || !h} onClick={() => send(ctx, { bet }, `Apuesta de ${bet} guardada ✓`)}>
         {myBet !== undefined ? 'Cambiar apuesta' : 'Apostar'}
@@ -449,7 +450,7 @@ function Q7({ ctx }: { ctx: Ctx }) {
   useEffect(() => { setBet((b) => Math.max(minBet, Math.min(b, maxBet))); }, [minBet, maxBet]);
   if (g.phase === 'reveal') {
     const pts = myPoints(ctx, `r7:${g.item}`);
-    return <Center big={pts > 0 ? '🎉' : pts < 0 ? '😬' : '🥁'} text={pts > 0 ? `+${pts} puntos` : pts < 0 ? `−${-pts} puntos` : '¡Mirad la tele!'} sub={`Pregunta ${g.item + 1} de la final`} />;
+    return <Center big={pts > 0 ? '🎉' : pts < 0 ? '😬' : '🥁'} text={pts > 0 ? `+${pts} puntos` : pts < 0 ? `−${-pts} puntos` : T.watchTvBang} sub={`Pregunta ${g.item + 1} de la final`} />;
   }
   if (g.step === 0) {
     return (

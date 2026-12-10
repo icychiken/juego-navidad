@@ -1,0 +1,30 @@
+// Fails if words from the family game leak into the Familion build (dist/familion).
+// Run after `npm run build:familion`. Some text is kept on purpose for the TV, which talks to the
+// whole room: add an exception here only with a reason.
+import { readdirSync, readFileSync } from 'node:fs';
+
+const dir = 'dist/familion/assets';
+const js = readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+
+const banned = [
+  // family names
+  'Nana', 'Fiona', 'Sergi', 'Rachel', 'Justine', 'Jordi', 'Nuria', 'Vero',
+  // talking to a team (vosotros) on the phone
+  'Podéis', 'Tenéis', 'Vuestro', 'vuestro caballo', 'Apostad', 'creáis', 'os quedáis', 'Estáis dentro',
+  'Mirad la tele',
+  // pairs
+  'parejas de prueba', 'Sorteo de parejas', 'sorteo de parejas', 'Aún no hay parejas', 'otras parejas',
+  // English subtitles of the family game
+  'Pick a horse', 'Place your bet', 'Congratulations!', 'Special prizes', 'Watch the TV',
+];
+
+const found = banned.filter((w) => js.includes(w));
+if (found.length) {
+  for (const w of found) {
+    const i = js.indexOf(w);
+    console.error(`✗ "${w}": …${js.slice(Math.max(0, i - 80), i + 60).replace(/\s+/g, ' ')}…`);
+  }
+  console.error(`\nFamilion lleva ${found.length} texto(s) del juego familiar.`);
+  process.exit(1);
+}
+console.log('✓ Familion sin textos del juego familiar');

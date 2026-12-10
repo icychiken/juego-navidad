@@ -1,5 +1,6 @@
+import { T } from '../../config/texts';
 import { useCallback, useEffect, useState } from 'react';
-import { IS_FAMILION } from '../../config/edition';
+import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { ROOM, roomLink } from '../../lib/room';
 import { RoomCode } from '../../components/RoomGate';
 import { AnimatePresence, motion } from 'motion/react';
@@ -69,7 +70,7 @@ export default function Phone() {
         <header className="phone-head">
           <PairTag pair={me} />
           <span className="spacer" />
-          <span className="pts" aria-label="Vuestros puntos">{hidden ? '🤫' : `${status?.score ?? 0} pts`}</span>
+          <span className="pts" aria-label={T.yourPoints}>{hidden ? '🤫' : `${status?.score ?? 0} pts`}</span>
         </header>
       )}
       <main className="phone-body">{body}</main>
@@ -143,7 +144,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
     try { onToken(await phone.join(p.id, c)); }
     catch (e) { setErr(/codigo/.test((e as Error).message) ? 'Ese código no es. Pedídselo a los presentadores.' : 'No se ha podido entrar. Probad otra vez.'); }
   };
-  if (!live.pairs.length) return <Center big="🎁" text="Aún no hay parejas" sub="Los presentadores las están preparando. No pairs yet." />;
+  if (!live.pairs.length) return <Center big="🎁" text={T.noPairsYet} sub={T.noPairsYetSub} />;
   return (
     <>
       <h1>¿Quiénes sois?</h1>
@@ -183,13 +184,13 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
     <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: '1em' }}>
       <h1>¡Hola, {me.members}!</h1>
       <label>
-        <h2 style={{ fontSize: '1.15em' }}>Nombre de vuestro equipo</h2>
+        <h2 style={{ fontSize: '1.15em' }}>{T.teamNameTitle}</h2>
         <span className="sub" style={{ fontSize: '0.85em' }}>Your team name</span>
         <input className="field" style={{ marginTop: '0.5em' }} maxLength={28} value={name} onChange={(e) => setName(e.target.value)}
           placeholder="Los Turrones Locos" autoFocus />
       </label>
       <div>
-        <h2 style={{ fontSize: '1.15em' }}>Elegid un emoji</h2>
+        <h2 style={{ fontSize: '1.15em' }}>{T.pickEmoji}</h2>
         <div className="emoji-grid" style={{ marginTop: '0.5em' }}>
           {EMOJIS.map((x) => (
             <button type="button" key={x} className={x === emoji ? 'on' : ''} onClick={() => setEmoji(x)} aria-pressed={x === emoji}>{x}</button>
@@ -211,7 +212,7 @@ function Main({ ctx }: { ctx: Ctx }) {
         <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.</p>
       </>
     );
-    return <Center big={me.emoji || '🎁'} text="¡Estáis dentro! Mirad la tele." sub="You're in! Watch the TV." />;
+    return <Center big={me.emoji || '🎁'} text={T.youreIn} sub={T.youreInSub} />;
   }
   if (g.round === 8) {
     // The TV reveals 3rd, 2nd and 1st one by one (winner at step 3, after a drumroll): show results on the phone from step 4.
@@ -243,8 +244,8 @@ function Intro({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <div className="muted">Ronda {g.round}</div>
-      <h1>{lead ? cfg.name.ca : cfg.name.es}</h1>
-      <p className="sub" style={{ margin: 0 }}>{lead && !IS_FAMILION ? `${cfg.name.es} · ${cfg.name.en}` : cfg.name.en}</p>
+      <h1>{lead && !IS_FAMILION ? cfg.name.ca ?? cfg.name.es : cfg.name.es}</h1>
+      <p className="sub" style={{ margin: 0 }}>{lead && !IS_FAMILION ? `${cfg.name.es} · ${cfg.name.en}` : SHOW_EN ? cfg.name.en : ''}</p>
       <div className="card">
         {cfg.rules.map((r, i) => <p key={i} style={{ margin: i ? '0.6em 0 0' : 0 }}>{r.es}</p>)}
       </div>
@@ -260,7 +261,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
           </button>
         )
       )}
-      <p className="muted" style={{ textAlign: 'center' }}>Mirad la tele 👀</p>
+      <p className="muted" style={{ textAlign: 'center' }}>{T.watchTv} 👀</p>
     </>
   );
 }

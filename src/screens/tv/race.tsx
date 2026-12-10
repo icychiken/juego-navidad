@@ -1,3 +1,4 @@
+import { T } from '../../config/texts';
 import { IS_FAMILION } from '../../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -67,8 +68,8 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
     <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '2vh' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '2vw' }}>
         <div style={{ flex: 1 }}>
-          <h2 className="tv-prompt">{betting ? '¡Haced vuestras apuestas!' : 'Elegid vuestro caballo'}</h2>
-          <p className="sub" style={{ margin: '0.3em 0 0' }}>{betting ? 'Place your bets! Minimum 200 points.' : 'Pick your horse on your phone. First come, first served.'}</p>
+          <h2 className="tv-prompt">{betting ? T.tvPlaceBets : T.tvPickHorse}</h2>
+          <p className="sub" style={{ margin: '0.3em 0 0' }}>{T.tvRaceSub(betting, RACE_MIN_BET)}</p>
         </div>
         <Timer g={g} total={betting ? cfg.seconds2! : cfg.seconds!} />
       </div>

@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "build:familion": "VITE_EDITION=familion vite build --outDir dist/familion --emptyOutDir"
+    "build:familion": "VITE_EDITION=familion vite build --outDir dist/familion --emptyOutDir",
+    "check:familion": "node scripts/check-familion.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

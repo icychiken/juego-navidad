@@ -1,3 +1,4 @@
+import { T } from '../../config/texts';
 import { phone } from '../../lib/api';
 import { GUESS_SECONDS, VOTE_SECONDS } from '../../logic/flow';
 import { getPin } from '../../lib/hostData';
@@ -485,7 +486,7 @@ export function R7({ g, live, data }: P) {
               <p style={{ fontSize: '1.2em', margin: 0 }}>Apuesta desde {FINAL_RULES.minBet} hasta todos tus puntos.</p>
               <p className="sub" style={{ margin: 0 }}>Con menos de {FINAL_RULES.rescueBelow} no apuestas: si aciertas, +{FINAL_RULES.rescuePoints}.</p>
             </> : <>
-              <p style={{ fontSize: '1.2em', margin: 0 }}>Apostad de 0 a 300 puntos.</p>
+              <p style={{ fontSize: '1.2em', margin: 0 }}>{T.tvBetRange}</p>
               <p className="sub" style={{ margin: 0 }}>Bet between 0 and 300 points.</p>
             </>}
             <Timer g={g} total={cfg.seconds!} />
