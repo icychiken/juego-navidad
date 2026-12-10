@@ -66,7 +66,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       console.error('Carrera 3D: paso a la clásica (' + why + ')', e ?? '');
       metric('race_fallback', 0, { round: 6, meta: { why } });
       // Remembered on this screen (same switch as the C key, which brings the 3D race back).
-      if (why !== 'error') try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ }
+      if (why !== 'error') { try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ } dispatchEvent(new Event('jn-race-classic')); }
       onFail();
     };
     const loop = (now: number) => {
