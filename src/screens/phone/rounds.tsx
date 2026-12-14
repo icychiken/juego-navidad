@@ -372,13 +372,13 @@ function Q6({ ctx }: { ctx: Ctx }) {
     const pts = myPoints(ctx, 'r6');
     if (g.phase === 'reveal') {
       const place = mine !== undefined && g.race ? g.race.order.indexOf(mine) + 1 : 0;
-      return <Center big={pts > 0 ? '🏆' : pts < 0 ? '😩' : '🐴'} text={h ? `${h.name} ha quedado ${place}.º` : T.watchTv} sub={pts ? `${pts > 0 ? '+' : ''}${pts} puntos` : 'Ni ganáis ni perdéis'} />;
+      return <Center big={pts > 0 ? '🏆' : pts < 0 ? '😩' : '🐴'} text={h ? `${h.name} ha quedado ${place}.º` : T.watchTv} sub={pts ? `${pts > 0 ? '+' : ''}${pts} puntos` : T.noWinNoLoss} />;
     }
     return (
       <div className="wait">
         {h && <HorseFigure horse={h} width={220} number={h.n + 1} />}
         <h2 style={{ marginTop: '0.4em' }}>{T.watchTvBang}</h2>
-        <p className="sub">{h ? `Corréis con ${h.name}` : ''}{myBet !== undefined ? ` · apuesta ${myBet}` : ''}</p>
+        <p className="sub">{h ? T.ridingWith(h.name) : ''}{myBet !== undefined ? ` · apuesta ${myBet}` : ''}</p>
       </div>
     );
   }

@@ -259,6 +259,13 @@ describe('race', () => {
       expect(leaders.size).toBeGreaterThan(1);
     }
   });
+  it('before the start the standings do not give away the result: horses wait in number order', () => {
+    for (const order of [[3, 0, 5, 1, 4, 2], [5, 4, 3, 2, 1, 0], [2, 1, 0, 3, 4, 5]]) {
+      const r = buildRace(order, 7);
+      expect(r.standings(-3)).toEqual([0, 1, 2, 3, 4, 5]); // countdown
+      expect(r.standings(0)).toEqual([0, 1, 2, 3, 4, 5]); // the gun
+    }
+  });
   it('winner crosses the line first, close to the end', () => {
     const r = buildRace([2, 1, 0, 3, 4, 5], 7);
     expect(r.progress(2, 55.4)).toBeLessThan(1);

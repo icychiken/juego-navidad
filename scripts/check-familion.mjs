@@ -12,7 +12,7 @@ const banned = [
   'Nana', 'Fiona', 'Sergi', 'Rachel', 'Justine', 'Jordi', 'Nuria', 'Vero',
   // talking to a team (vosotros) on the phone
   'Podéis', 'Tenéis', 'Vuestro', 'vuestro caballo', 'Apostad', 'creáis', 'os quedáis', 'Estáis dentro',
-  'Mirad la tele',
+  'Mirad la tele', 'Corréis con', 'Ni ganáis ni perdéis',
   // pairs
   'parejas de prueba', 'Sorteo de parejas', 'sorteo de parejas', 'Aún no hay parejas', 'otras parejas',
   // English subtitles of the family game

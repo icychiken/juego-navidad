@@ -45,7 +45,8 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
   const start = Date.parse(race.started_at);
   const host = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion() ?? false;
-  const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: race.order, ev: '' });
+  // Start from the line-up, not from race.order (the result): the bar would slide from one to the other.
+  const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: track.standings(-1), ev: '' });
   const bar = useRef<HTMLDivElement>(null);
   const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? live.pairs.find((p) => p.id === e.pair_id) : undefined; };
   const badgeKey = HORSES.map((h) => teamOf(h.n)?.id ?? '').join(',');
@@ -158,10 +159,16 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
         {order.map((hn, place) => {
           const h = HORSES[hn];
           const team = teamOf(hn);
+          // During the countdown this is the starting list, by the number on each saddle cloth: no
+          // places and no gold, so nobody reads a leader (or a winner) into it before the gun.
+          const lineup = ui.stage === 'countdown';
+          const first = place === 0 && !lineup;
           return (
             <motion.div key={hn} layout="position" layoutDependency={order.join('')} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: place === 0 ? 'var(--gold)' : '#0e3a2cee', color: place === 0 ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.45em', border: `3px solid ${h.silk}`, fontSize: 'min(0.78em, calc(1.2cqi - 2px))' }}>
-              <b className="display" style={{ fontSize: '1.3em' }}>{place + 1}</b>
+              style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: first ? 'var(--gold)' : '#0e3a2cee', color: first ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.45em', border: `3px solid ${h.silk}`, fontSize: 'min(0.78em, calc(1.2cqi - 2px))' }}>
+              {lineup
+                ? <b className="display" style={{ fontSize: '1.1em', background: h.silk, color: '#fff', borderRadius: 6, padding: '0 0.3em', textShadow: '0 1px 0 #0006' }}>{h.n + 1}</b>
+                : <b className="display" style={{ fontSize: '1.3em' }}>{place + 1}</b>}
               <JockeyHead horse={h} size="1.75em" />
               <span style={{ minWidth: 0, lineHeight: 1.1 }}>
                 <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</b>

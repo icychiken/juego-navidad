@@ -57,9 +57,11 @@ export function buildRace(order: number[], seed: number): RaceTrack {
     return 1 + 0.035 * (1 - Math.exp(-(t - T) * 1.5));
   };
   const speed = (h: number, t: number) => (t > finishAt(h) ? Math.max(0, 1 - (t - finishAt(h))) : rawSpeed(waves[h], Math.max(0, t)));
+  // Ties (everyone on the line before the gun) go by horse number: breaking them by the drawn order
+  // showed the result in the standings during the countdown.
   const standings = (t: number) => {
     const key = (h: number) => (t >= finishAt(h) ? 10 - order.indexOf(h) : progress(h, t));
-    return order.slice().sort((a, b) => key(b) - key(a));
+    return order.slice().sort((a, b) => key(b) - key(a) || a - b);
   };
   return { progress, speed, standings };
 }
