@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import type { Live } from '../../lib/live';
 import type { Game, Pair } from '../../logic/types';
 import { HORSES } from '../../config/horses';
@@ -152,18 +153,19 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       </AnimatePresence>
 
       {/* Live standings */}
-      <div style={{ position: 'absolute', left: '2%', right: '2%', bottom: '2.5%', display: 'flex', gap: '0.6%', pointerEvents: 'none' }}>
+      {/* The text scales with the bar (cqi), so «Polvorón Express» fits whole on a laptop as on a big TV. */}
+      <div style={{ position: 'absolute', left: '2%', right: '2%', bottom: '2.5%', display: 'flex', gap: '0.6%', pointerEvents: 'none', containerType: 'inline-size' }}>
         {order.map((hn, place) => {
           const h = HORSES[hn];
           const team = teamOf(hn);
           return (
             <motion.div key={hn} layout="position" layoutDependency={order.join('')} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: place === 0 ? 'var(--gold)' : '#0e3a2cee', color: place === 0 ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.5em', border: `3px solid ${h.silk}`, fontSize: '0.78em' }}>
+              style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.35em', background: place === 0 ? 'var(--gold)' : '#0e3a2cee', color: place === 0 ? 'var(--ink)' : 'var(--snow)', borderRadius: 12, padding: '0.25em 0.45em', border: `3px solid ${h.silk}`, fontSize: 'min(0.78em, calc(1.2cqi - 2px))' }}>
               <b className="display" style={{ fontSize: '1.3em' }}>{place + 1}</b>
-              <JockeyHead horse={h} size={34} />
+              <JockeyHead horse={h} size="1.75em" />
               <span style={{ minWidth: 0, lineHeight: 1.1 }}>
                 <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</b>
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', opacity: 0.85 }}>{team ? `${team.emoji} ${team.team_name}` : 'Sin equipo'}</span>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', opacity: 0.85 }}>{team ? `${team.emoji} ${team.team_name}` : IS_FAMILION ? 'Sin jugador' : 'Sin equipo'}</span>
               </span>
             </motion.div>
           );
@@ -181,7 +183,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
           <div key="winner" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
             <motion.div initial={{ y: 60, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}
               style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
-              <div style={{ fontSize: '0.8em' }}>🏆 Gana · Winner</div>
+              <div style={{ fontSize: '0.8em' }}>{SHOW_EN ? '🏆 Gana · Winner' : '🏆 Gana'}</div>
               <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={72} /> {winner.name}</div>
               {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
             </motion.div>

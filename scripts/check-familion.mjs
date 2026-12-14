@@ -7,6 +7,7 @@ const dir = 'dist/familion/assets';
 const js = readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
 
 const banned = [
+  'Libre · Free', 'Gana · Winner', 'Sin equipo',
   // family names
   'Nana', 'Fiona', 'Sergi', 'Rachel', 'Justine', 'Jordi', 'Nuria', 'Vero',
   // talking to a team (vosotros) on the phone

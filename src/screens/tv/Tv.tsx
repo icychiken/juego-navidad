@@ -6,7 +6,7 @@ import { ROOM, roomLink } from '../../lib/room';
 import { HostGate } from '../../components/RoomGate';
 import { MaterialsTv } from '../../components/Materials';
 import QRCode from 'qrcode';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
 import { getPin, useRoundData, type RoundData } from '../../lib/hostData';
 import { useCountdown } from '../../lib/clock';
@@ -68,6 +68,7 @@ export default function Tv() {
   const players = live.pairs.filter((p) => p.joined);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="tv">
       <Snow />
       <Knit />
@@ -97,6 +98,7 @@ export default function Tv() {
       </footer>
       <Knit />
     </div>
+    </MotionConfig>
   );
 }
 

@@ -1,5 +1,5 @@
 import { T } from '../../config/texts';
-import { IS_FAMILION } from '../../config/edition';
+import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Live } from '../../lib/live';
@@ -64,6 +64,8 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
   const cfg = roundCfg(6)!;
   const betting = g.step === 1;
   const players = live.pairs.filter((p) => p.joined);
+  // The horse is the card's picture: about a fifth of the screen height, so it reads from the sofa.
+  const horseW = Math.round(Math.min(innerWidth * 0.1, innerHeight * 0.18));
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column', gap: '2vh' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '2vw' }}>
@@ -79,12 +81,12 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
           const p = e ? byId(live, e.pair_id) : undefined;
           return (
             <motion.div key={h.n} className="card" style={{ display: 'flex', alignItems: 'center', gap: '1em', borderColor: p ? h.silk : 'var(--line)', borderWidth: 3, opacity: p ? 1 : 0.92 }}>
-              <PaddockHorse horse={h} width={140} offset={h.n} />
+              <PaddockHorse horse={h} width={horseW} offset={h.n} />
               <div style={{ minWidth: 0 }}>
                 <div className="display" style={{ fontSize: '1.1em' }}>{h.name}</div>
                 <div className="muted" style={{ fontSize: '0.7em' }}>{h.jockey}</div>
                 <div style={{ marginTop: '0.5em', fontSize: '0.75em' }}>
-                  {p ? <PairTag pair={p} /> : <span className="muted">Libre · Free</span>}
+                  {p ? <PairTag pair={p} /> : <span className="muted">{SHOW_EN ? 'Libre · Free' : 'Libre'}</span>}
                   {betting && p && <span className="gold" style={{ marginLeft: '0.5em' }}>{e!.betPlaced ? '✓ apostado' : '…'}</span>}
                 </div>
               </div>
@@ -223,7 +225,7 @@ function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry
           <div key="winner" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', zIndex: 5, pointerEvents: 'none' }}>
           <motion.div initial={{ y: 60, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}
             style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.8em' }}>🏆 Gana · Winner</div>
+            <div style={{ fontSize: '0.8em' }}>{SHOW_EN ? '🏆 Gana · Winner' : '🏆 Gana'}</div>
             <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={64} /> {winner.name}</div>
             {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
           </motion.div>

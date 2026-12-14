@@ -217,7 +217,7 @@ export function Ceremony({ g, live }: { g: Game; live: Live }) {
                   transition={{ type: 'spring', stiffness: 140, damping: 12, delay: 1.25 + (i === 1 ? 1.2 : 0) }} style={{ marginBottom: '1vh' }}>
                   <div style={{ fontSize: i === 1 ? '2.8em' : '2em', lineHeight: 1.1 }}>{r.pair.emoji || '🎁'}</div>
                   <div className="display" style={{ fontSize: i === 1 ? '1.4em' : '1.05em' }}>{name(r.pair)}</div>
-                  <div className="muted" style={{ fontSize: '0.7em' }}>{r.pair.members}</div>
+                  {r.pair.team_name && r.pair.members !== r.pair.team_name && <div className="muted" style={{ fontSize: '0.7em' }}>{r.pair.members}</div>}
                   <div className="display gold">{r.total} pts</div>
                 </motion.div>
               )}

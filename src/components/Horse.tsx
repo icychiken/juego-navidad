@@ -3,7 +3,7 @@ import { GALLOP_FRAMES, horseSVG } from '../race2/horseArt';
 import type { Horse } from '../config/horses';
 
 /** The jockey's head: a drawn Christmas character. */
-export function JockeyHead({ horse, size = 24 }: { horse: Horse; size?: number }) {
+export function JockeyHead({ horse, size = 24 }: { horse: Horse; size?: number | string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden dangerouslySetInnerHTML={{ __html: HEADS[horse.head] }} />;
 }
 
