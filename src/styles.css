@@ -254,7 +254,8 @@ input.field:focus, textarea.field:focus { border-color: var(--gold); outline: no
 .panel { min-height: 100%; font-size: 16px; max-width: 1100px; margin: 0 auto; padding: 1em; display: flex; flex-direction: column; gap: 1em; }
 .panel-top { display: flex; align-items: center; gap: 0.8em; flex-wrap: wrap; }
 .panel-top .spacer { flex: 1; }
-.tabs { display: flex; gap: 0.4em; }
+.tabs { display: flex; gap: 0.4em; flex-wrap: wrap; }
+@media (max-width: 480px) { .tabs button { padding: 0.45em 0.7em; } }
 .tabs button { border: 0; background: transparent; padding: 0.5em 0.9em; border-radius: 999px; color: var(--snow-dim); }
 .tabs button.on { background: var(--fir-3); color: var(--snow); }
 .state-line { font-size: 1.05em; }
