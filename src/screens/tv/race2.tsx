@@ -20,9 +20,9 @@ type Entry = ReturnType<typeof raceEntries>[number];
 interface Ui { stage: Stage; countdown: number; standings: number[]; ev: string }
 
 const CAPTIONS: Record<RaceEvent['kind'], (name: string) => [string, string]> = {
-  lead: (n) => [`¡${n} se pone en cabeza!`, 'New leader'],
-  final: () => ['¡Recta final!', 'Final stretch'],
-  finish: () => ['¡Foto finish!', 'Photo finish'],
+  lead: (n) => [`¡${n} se pone en cabeza!`, SHOW_EN ? 'New leader' : ''],
+  final: () => ['¡Recta final!', SHOW_EN ? 'Final stretch' : ''],
+  finish: () => ['¡Foto finish!', SHOW_EN ? 'Photo finish' : ''],
 };
 
 /** The new race: a PixiJS scene plus DOM overlays that change a few times per second. */
@@ -136,7 +136,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
         <span style={{ fontSize: '1.2em' }}>🏁</span>
         {ui.stage === 'replay' && (
           <motion.span initial={{ opacity: 0 }} animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}
-            style={{ background: 'var(--cranberry)', padding: '0.15em 0.6em', borderRadius: 8, fontWeight: 700 }}>● Repetición · Replay</motion.span>
+            style={{ background: 'var(--cranberry)', padding: '0.15em 0.6em', borderRadius: 8, fontWeight: 700 }}>{SHOW_EN ? '● Repetición · Replay' : '● Repetición'}</motion.span>
         )}
       </div>
 
@@ -146,7 +146,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
           <motion.div key={captionKey} initial={{ y: -30, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, y: -20 }}
             style={{ position: 'absolute', top: '12%', left: 0, right: 0, textAlign: 'center', pointerEvents: 'none' }}>
             <span className="display" style={{ display: 'inline-block', background: 'var(--snow)', color: 'var(--ink)', padding: '0.2em 0.8em', borderRadius: 16, fontSize: '1.9em', boxShadow: '0 0 0 5px var(--gold), 0 8px 0 #0006' }}>
-              {caption[0]} <span style={{ fontFamily: 'var(--body)', fontSize: '0.45em', opacity: 0.7 }}>{caption[1]}</span>
+              {caption[0]}{caption[1] && <> <span style={{ fontFamily: 'var(--body)', fontSize: '0.45em', opacity: 0.7 }}>{caption[1]}</span></>}
             </span>
           </motion.div>
         )}

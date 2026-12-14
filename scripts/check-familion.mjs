@@ -18,6 +18,7 @@ const banned = [
   // English subtitles of the family game
   'Pick a horse', 'Place your bet', 'Congratulations!', 'Special prizes', 'Watch the TV',
   'Everyone on their own phone', 'Let the game begin', 'scoreboard stays secret', 'Write the funniest answer ·', 'Vote for your favourite',
+  'New leader', 'Final stretch', 'Photo finish', 'Repetición · Replay', '¡A votar! · Vote!',
   'Categoría · Category', 'Dibuja · Drawing', 'No letters or numbers', 'Write just one answer', 'Give the phone to the youngest', 'Merry Christmas', 'Thanks for playing', 'Tap your pair',
   // (English data that Familion keeps but never shows, such as the rounds' and awards' en fields, is not checked here.)
 ];

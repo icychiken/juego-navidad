@@ -393,22 +393,50 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     const mk = (t: Texture) => { const sp = new Sprite(t); sp.anchor.set(BODY_PIVOT.x / ART_W, BODY_PIVOT.y / ART_H); sp.scale.set(sk); c.addChild(sp); return sp; };
     const saddle = mk(riders[i].saddle), jockey = mk(riders[i].jockey);
     const b = opts.badges[i];
-    let badge: Container | null = null;
+    // Two forms of the name tag: the full one, and the emoji alone for when this horse runs right
+    // beside another and the full tag would sit on that horse's rider (see «Name tags» in update).
+    // A third copy, `side`, is the line-up: during the countdown all horses stand on the same line,
+    // so any tag above them covers a rider. There the name waits behind the tail and points at it.
+    let badge: Container | null = null, full: Container | null = null, mini: Container | null = null, side: Container | null = null, bw = 0, bh = 0;
     if (b) {
       badge = new Container();
-      const tx = new Text({ text: `${b.emoji} ${b.name}`, style: { fontFamily: FONT, fontWeight: '700', fontSize: H * 0.024, fill: '#102a20' } });
+      const style = { fontFamily: FONT, fontWeight: '700' as const, fontSize: H * 0.024, fill: '#102a20' };
+      const tx = new Text({ text: `${b.emoji} ${b.name}`, style });
       tx.anchor.set(0.5);
       const bgp = new Graphics();
       const pw = tx.width + H * 0.03, ph = tx.height + H * 0.01;
+      const tip = [-H * 0.008, ph / 2 - 1, 0, ph / 2 + H * 0.01, H * 0.008, ph / 2 - 1];
       bgp.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2).fill('#fbf6ec').stroke({ color: h.silk, width: H * 0.005 });
-      bgp.poly([-H * 0.008, ph / 2 - 1, 0, ph / 2 + H * 0.01, H * 0.008, ph / 2 - 1]).fill('#fbf6ec');
-      badge.addChild(bgp, tx);
+      bgp.poly(tip).fill('#fbf6ec');
+      full = new Container();
+      full.addChild(bgp, tx);
+      const em = new Text({ text: b.emoji, style });
+      em.anchor.set(0.5);
+      const mg = new Graphics();
+      mg.circle(0, 0, ph / 2).fill('#fbf6ec').stroke({ color: h.silk, width: H * 0.005 });
+      mg.poly(tip).fill('#fbf6ec');
+      mini = new Container();
+      mini.addChild(mg, em);
+      mini.alpha = 0;
+      badge.addChild(full, mini);
       badge.position.set(-ART_W * k * 0.42, -ART_H * k * 0.98);
+      badge.alpha = 0;
+      badge.visible = false;
       c.addChild(badge);
+      const sg = new Graphics();
+      sg.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2).fill('#fbf6ec').stroke({ color: h.silk, width: H * 0.005 });
+      sg.poly([pw / 2 - 1, -H * 0.008, pw / 2 + H * 0.01, 0, pw / 2 - 1, H * 0.008]).fill('#fbf6ec');
+      const st = new Text({ text: `${b.emoji} ${b.name}`, style });
+      st.anchor.set(0.5);
+      side = new Container();
+      side.addChild(sg, st);
+      side.position.set(-ART_W * k * 0.8 - H * 0.012 - pw / 2, -ART_H * k * 0.55);
+      c.addChild(side);
+      bw = pw; bh = ph;
     }
     c.y = laneY(i);
     world.addChild(c);
-    return { c, body, marks, tail, mane, saddle, jockey, pivotX, pivotY, k, phase: i * 0.37, badge, lastFrame: -1 };
+    return { c, body, marks, tail, mane, saddle, jockey, pivotX, pivotY, k, phase: i * 0.37, badge, full, mini, side, bw, bh, tag: 0, clear: 0, lastFrame: -1 };
   });
 
   // Near rail in front of the horses
@@ -421,7 +449,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   app.stage.addChild(flash);
   const cm = new ColorMatrixFilter();
 
-  let camX = 0, camRel = W * 0.12, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -20, perfT = 0, slowWindows = 0, vel = 0;
+  let camX = 0, camRel = W * 0.12, zoom = 1, lastStage: Stage | null = null, clock = 0, perfN = -20, perfT = 0, slowWindows = 0, vel = 0, lineup = 1;
 
   // Upload every texture to the GPU now (the replay poses would otherwise upload mid-replay).
   const gl = app.renderer as unknown as { texture?: { initSource?: (s: Texture['source']) => void } };
@@ -513,6 +541,42 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
       hh.c.x = xs[i];
       if (hh.badge) hh.badge.scale.set(order[0] === i && live && t > 2 ? 1.12 : 1);
       dustLayers[i].set(t, zoom * resolution);
+    });
+
+    // Name tags. Lanes are closer together than a horse is tall, so when horses run side by side a
+    // full tag lands on the rider of the horse in the lane behind and the pack turns into a ladder
+    // of tags. Such a tag shrinks to its emoji (same as in the standings below) and comes back
+    // 0.4 s after the way is clear. The leader always keeps its name. During the countdown the names
+    // wait in a column behind the tails (`side`) and cross-fade to the tags above at the start.
+    const lineupWant = stage === 'countdown' ? 1 : 0;
+    if (lastStage === null) lineup = lineupWant; // the scene came late, after the start
+    lineup += (lineupWant - lineup) * Math.min(1, dt * 14);
+    if (Math.abs(lineupWant - lineup) < 0.01) lineup = lineupWant;
+    horses.forEach((hh, i) => {
+      if (!hh.badge || !hh.full || !hh.mini || !hh.side) return;
+      hh.side.alpha = lineup; hh.side.visible = lineup > 0;
+      hh.badge.alpha = 1 - lineup; hh.badge.visible = lineup < 1;
+      let cover = false;
+      if (stage !== 'countdown' && order[0] !== i) {
+        const s = hh.badge.scale.x, hw = (hh.bw * s) / 2, hv = (hh.bh * s) / 2;
+        const lx = xs[i] + hh.badge.x, ly = laneY(i) + hh.badge.y;
+        for (let j = 0; j < horses.length && !cover; j++) {
+          if (j === i) continue;
+          const kj = horses[j].k;
+          // Horse j's rider, head and neck: the top half of its picture, ahead of the tail.
+          const x1 = xs[j] - ART_W * kj * 0.8, x2 = xs[j], y1 = laneY(j) - ART_H * kj * 0.92, y2 = laneY(j) - ART_H * kj * 0.45;
+          cover = lx + hw > x1 && lx - hw < x2 && ly + hv > y1 && ly - hv < y2;
+        }
+      }
+      hh.clear = cover ? 0 : hh.clear + dt;
+      const want = cover ? 1 : hh.clear > 0.4 ? 0 : hh.tag;
+      // While the tag above is still (partly) hidden by the line-up, take the right form at once,
+      // so at the start a tag in the pack appears as its emoji instead of flashing the full name.
+      hh.tag = lineup > 0 ? want : hh.tag + (want - hh.tag) * Math.min(1, dt * 12);
+      if (Math.abs(want - hh.tag) < 0.01) hh.tag = want;
+      hh.full.alpha = 1 - hh.tag; hh.full.scale.set(1 - 0.3 * hh.tag);
+      hh.mini.alpha = hh.tag; hh.mini.scale.set(0.7 + 0.3 * hh.tag);
+      hh.full.visible = hh.tag < 1; hh.mini.visible = hh.tag > 0;
     });
 
     // Crowd jumps more as the finish nears

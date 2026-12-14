@@ -328,7 +328,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
   if (g.step === 1) {
     return (
       <>
-        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">¡A votar! · Vote!</span><Clock endsAt={g.timer_ends_at} /></div>
+        <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{SHOW_EN ? '¡A votar! · Vote!' : '¡A votar!'}</span><Clock endsAt={g.timer_ends_at} /></div>
         <h2>{item?.prompt?.es}</h2>
         <div className="pick-list">
           {opts.length === 0 && <p className="muted">{T.noOtherAnswers}</p>}
