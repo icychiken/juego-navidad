@@ -3,8 +3,8 @@ import { ROOM } from './room';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-/** A stroke in normalized coordinates (0..1 on a 4:3 canvas). */
-export interface Stroke { id: string; color: string; w: number; pts: [number, number][] }
+import type { Stroke } from './ink';
+export { paint, type Stroke } from './ink';
 
 /**
  * Live drawing over a Realtime broadcast channel (nothing is stored).
@@ -55,23 +55,4 @@ export function useDrawChannel(key: string, role: 'drawer' | 'viewer') {
     chRef.current?.send({ type: 'broadcast', event: 'clear', payload: {} });
   };
   return { strokes, send, clear };
-}
-
-export function paint(cv: HTMLCanvasElement, strokes: Stroke[]) {
-  const c = cv.getContext('2d');
-  if (!c) return;
-  const { width: W, height: H } = cv;
-  c.clearRect(0, 0, W, H);
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  for (const s of strokes) {
-    if (!s.pts.length) continue;
-    c.strokeStyle = s.color;
-    c.lineWidth = s.w * W;
-    c.beginPath();
-    c.moveTo(s.pts[0][0] * W, s.pts[0][1] * H);
-    for (const [x, y] of s.pts.slice(1)) c.lineTo(x * W, y * H);
-    if (s.pts.length === 1) c.lineTo(s.pts[0][0] * W + 0.1, s.pts[0][1] * H);
-    c.stroke();
-  }
 }
