@@ -68,7 +68,7 @@ function H1({ g, live, data }: P) {
           <tr key={p.id}>
             <td><PairTag pair={p} /></td>
             <td>{a ? SHAPES[a.payload.choice] : '—'}</td>
-            <td>{g.phase === 'reveal' && a ? (a.payload.choice === correct ? `✓ +${pts(live, `r1:${g.item}`, p.id)}` : '✗') : ''}</td>
+            <td>{g.phase === 'reveal' && a ? (a.payload.choice === correct ? ((v) => (v ? `✓ +${v}` : '✓'))(pts(live, `r1:${g.item}`, p.id)) : '✗') : ''}</td>
           </tr>
         );
       })}

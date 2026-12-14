@@ -104,7 +104,7 @@ export function R1({ g, live, data }: P) {
       {reveal && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: lightAt + 0.6 }}
           style={{ marginTop: '3vh', display: 'flex', gap: '0.7em', flexWrap: 'wrap', alignItems: 'center' }}>
-          {right.length === 0 && <span className="muted">Nadie ha acertado. Nobody got it!</span>}
+          {right.length === 0 && <span className="muted">{SHOW_EN ? 'Nadie ha acertado. Nobody got it!' : 'Nadie ha acertado'}</span>}
           {right.map((a, i) => {
             const p = byId(live, a.pair_id);
             return p && (
@@ -154,7 +154,7 @@ function Retos({ g, live, data }: P) {
             <>
               <RetoAnim kind={retoKind(item)!} />
             </>
-          ) : <p className="display" style={{ fontSize: '3em' }}>¿Preparados? <span className="sub">Ready?</span></p>
+          ) : <p className="display" style={{ fontSize: '3em' }}>¿Preparados?{SHOW_EN && <> <span className="sub">Ready?</span></>}</p>
         ) : null}
         <div style={{ display: 'flex', gap: '0.8em', flexWrap: 'wrap', justifyContent: 'center', marginTop: '2vh' }}>
           {placed.map(({ p, pts }, i) => (

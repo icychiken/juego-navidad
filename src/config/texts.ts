@@ -112,7 +112,7 @@ const familion: typeof familia = {
   noOtherAnswers: 'No hay respuestas de otros jugadores.',
   resetHelp: 'Borra respuestas, votos y puntos, y vuelve a la bienvenida. Los jugadores se mantienen pero tienen que volver a unirse.',
   tvDrawTitle: '¡Estos son los jugadores!',
-  tvRaceSub: (betting: boolean, min: number) => (betting ? `Apuesta mínima: ${min} puntos.` : 'Elige caballo en tu móvil. El primero que lo coge se lo queda.'),
+  tvRaceSub: (betting: boolean, min: number) => (betting ? `Apuesta mínima: ${min} puntos.` : 'Cada uno elige caballo en su móvil. El primero que lo coge se lo queda.'),
   tvAwardsSub: '',
   tvCongratsSub: '',
   humYourTurn: '¡Te toca tararear!',

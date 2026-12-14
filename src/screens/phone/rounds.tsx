@@ -199,8 +199,8 @@ function Q3Text({ ctx }: { ctx: Ctx }) {
       <h2>{item?.prompt?.es}</h2>
       {SHOW_EN && item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       <p className="muted" style={{ margin: 0 }}>{IS_FAMILION ? 'Una sola respuesta: la que creas que más se repitió en la encuesta.' : 'Una sola respuesta: la que creáis que más dijo la familia.'}</p>
-      <input className="field" value={val} maxLength={60} disabled={over} aria-label="Vuestra respuesta"
-        placeholder="Vuestra respuesta" onChange={(e) => setVal(e.target.value)} />
+      <input className="field" value={val} maxLength={60} disabled={over} aria-label={IS_FAMILION ? 'Tu respuesta' : 'Vuestra respuesta'}
+        placeholder={IS_FAMILION ? 'Tu respuesta' : 'Vuestra respuesta'} onChange={(e) => setVal(e.target.value)} />
       <button className="btn" disabled={over || !val.trim()}>{sent ? 'Cambiar respuesta' : 'Enviar respuesta'}</button>
       {sent && <p className="muted" style={{ margin: 0 }}>Enviada: {sent}</p>}
     </form>
@@ -348,7 +348,7 @@ function Q5({ ctx }: { ctx: Ctx }) {
       <h2>{item?.prompt?.es}</h2>
       {SHOW_EN && item?.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
       <textarea className="field" rows={3} maxLength={90} value={v} onChange={(e) => setV(e.target.value)} disabled={over}
-        aria-label="Vuestra respuesta" placeholder="La respuesta más graciosa…" />
+        aria-label={IS_FAMILION ? 'Tu respuesta' : 'Vuestra respuesta'} placeholder="La respuesta más graciosa…" />
       <button className="btn" disabled={over || !v.trim()}>{status?.answer?.text ? 'Cambiar respuesta' : 'Enviar'}</button>
     </form>
   );
@@ -417,7 +417,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
           <HorseFigure horse={h} width={110} number={h.n + 1} />
           <div><div className="muted" style={{ fontSize: '0.85em' }}>{T.yourHorse}</div><h2>{h.name}</h2></div>
         </div>
-      ) : <p className="gold">Aún no tenéis caballo: el presentador os dará uno libre.</p>}
+      ) : <p className="gold">{IS_FAMILION ? 'Aún no tienes caballo: el presentador te dará uno libre.' : 'Aún no tenéis caballo: el presentador os dará uno libre.'}</p>}
       <div className="card">
         <p style={{ marginTop: 0 }}>{T.youHave(score)} Apuesta mínima: <b>{min}</b>{score < RACE_MIN_BET ? T.allYouHave : ''}.</p>
         <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>

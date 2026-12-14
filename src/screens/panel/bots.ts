@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { phone } from '../../lib/api';
 import { EMOJIS } from '../../config/rounds';
+import { IS_FAMILION } from '../../config/edition';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, HostPair } from '../../logic/types';
 
-const NAMES = ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Cava y Peladillas', 'Caganers Pro', 'Bolas de Nieve', 'Elfos Cansados'];
+const NAMES = ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Cava y Peladillas', IS_FAMILION ? 'Los Mantecados' : 'Caganers Pro', 'Bolas de Nieve', 'Elfos Cansados'];
 const QUIPS = ['Un calcetín usado', 'Una suscripción al gimnasio', 'Un pijama de reno', 'Otro jersey feo', 'Un karaoke a las 3 am', 'Un libro de autoayuda'];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];

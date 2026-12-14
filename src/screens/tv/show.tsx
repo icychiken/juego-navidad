@@ -65,7 +65,7 @@ export function ScoresReveal({ g, live }: { g: Game; live: Live }) {
   const max = Math.max(1, ...players.map((p) => Math.max(live.totals[p.id] ?? 0, before[p.id] ?? 0)));
   return (
     <div className="fill" style={{ display: 'flex', flexDirection: 'column' }}>
-      <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Marcador <span className="sub" style={{ fontSize: '0.5em' }}>Scoreboard</span></h1>
+      <h1 className="tv-title" style={{ fontSize: '2.6em', textAlign: 'center' }}>Marcador{SHOW_EN && <> <span className="sub" style={{ fontSize: '0.5em' }}>Scoreboard</span></>}</h1>
       <div className="race-board">
         {rows.map(({ pair, total, place }) => {
           const up = stage === 2 && anyBefore ? oldPlace[pair.id] - place : 0;

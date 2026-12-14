@@ -205,13 +205,22 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
 function Main({ ctx }: { ctx: Ctx }) {
   const { g, live, me } = ctx;
   if (g.round === 0) {
-    if (IS_FAMILION) return (
-      <>
-        <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Ahora contesta la encuesta secreta" />
-        <a className="btn" href={roomLink('votar')}>Contestar la encuesta secreta</a>
-        <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.</p>
-      </>
-    );
+    if (IS_FAMILION) {
+      let surveyDone = false;
+      try { surveyDone = localStorage.getItem(`familion-encuesta-hecha-${ROOM}`) === '1'; } catch { /* private mode */ }
+      return surveyDone ? (
+        <>
+          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Encuesta hecha ✓ Mira la tele: empezamos enseguida." />
+          <a className="btn ghost" href={roomLink('votar')}>Cambiar mis respuestas</a>
+        </>
+      ) : (
+        <>
+          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Ahora contesta la encuesta secreta" />
+          <a className="btn" href={roomLink('votar')}>Contestar la encuesta secreta</a>
+          <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.</p>
+        </>
+      );
+    }
     return <Center big={me.emoji || '🎁'} text={T.youreIn} sub={T.youreInSub} />;
   }
   if (g.round === 8) {

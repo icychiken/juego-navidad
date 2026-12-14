@@ -255,7 +255,7 @@ function Results({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.6em', minWidth: 0 }}>
                 <JockeyHead horse={h} size={40} />
                 <b>{h.name}</b>
-                {p ? <PairTag pair={p} /> : <span className="muted" style={{ fontSize: '0.75em' }}>sin equipo</span>}
+                {p ? <PairTag pair={p} /> : <span className="muted" style={{ fontSize: '0.75em' }}>{IS_FAMILION ? 'Sin jugador' : 'sin equipo'}</span>}
                 {e && <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {e.bet} · {mult > 0 ? `×${mult}` : mult === 0 ? 'recupera' : 'pierde'}</span>}
               </span>
               <span className="pts" style={{ color: pts > 0 ? 'var(--gold)' : pts < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
