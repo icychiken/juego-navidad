@@ -7,6 +7,7 @@ import { RACE_MIN_BET } from '../../config/horses';
 import { applyTurron, scoreHum, scoreR1, scoreR3, scoreR4, scoreR5, scoreRace } from '../../logic/scoring';
 import { finalRows, pointsWithout, r3Matched, r4Guesses, raceEntries } from '../../logic/derive';
 import type { Game, ScoreEvent } from '../../logic/types';
+import { ScoreQueue } from '../../logic/scoreQueue';
 
 /** Points for the current item, computed from answers. Null when this moment is not scored automatically. */
 export function computeScores(g: Game, live: Live, data: RoundData): { tag: string; events: ScoreEvent[] } | null {
@@ -57,17 +58,21 @@ const sig = (evs: { pair_id: string; points: number }[]) =>
 
 /** Keeps automatic scores in sync while the host panel is open (idempotent per tag). */
 export function useAutoScore(pin: string, g: Game | null, live: Live, data: RoundData) {
-  const busy = useRef(false);
+  const queue = useRef<ScoreQueue | null>(null);
+  const pinRef = useRef(pin);
+  useEffect(() => { pinRef.current = pin; }, [pin]);
   useEffect(() => {
-    if (!g || !pin || busy.current) return;
+    const q = new ScoreQueue((tag, events) => host.setScores(pinRef.current, tag, events));
+    queue.current = q;
+    return () => { q.stop(); queue.current = null; };
+  }, []);
+  useEffect(() => {
+    const q = queue.current;
+    if (!g || !pin || !q) return;
     const res = computeScores(g, live, data);
     if (!res) return;
     const current = live.scores.filter((s) => s.tag === res.tag);
-    if (sig(current) === sig(res.events.filter((e) => e.points !== 0))) return;
-    busy.current = true;
-    const t = setTimeout(() => {
-      host.setScores(pin, res.tag, res.events).catch(() => {}).finally(() => { busy.current = false; });
-    }, 400);
-    return () => { clearTimeout(t); busy.current = false; };
+    if (sig(current) === sig(res.events.filter((e) => e.points !== 0))) q.done(res.tag);
+    else q.offer(res.tag, res.events);
   }, [pin, g, live, data]);
 }
