@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
-import type { Game, Pair } from '../../logic/types';
+import type { Game } from '../../logic/types';
 import { HORSES, RACE_PAYOUT, RACE_SECONDS } from '../../config/horses';
 import { roundCfg } from '../../config/rounds';
 import { buildRace, FINISH_TIMES } from '../../logic/race';
@@ -17,6 +17,7 @@ import { GALLOP_FRAMES } from '../../race2/horseArt';
 import { Confetti, PairTag } from '../../components/common';
 import { Timer } from './Tv';
 import { Race2 } from './race2';
+import { ridersOf, ridersText } from './riders';
 import { COUNTDOWN } from '../../logic/raceTimeline';
 import { prepareRaceArt, preloadRaceHair } from '../../race2/scene';
 
@@ -77,8 +78,9 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2vh 2vw', flex: 1 }}>
         {HORSES.map((h) => {
-          const e = entries.find((x) => x.horse === h.n);
-          const p = e ? byId(live, e.pair_id) : undefined;
+          const es = entries.filter((x) => x.horse === h.n);
+          const ps = ridersOf(live, entries, h.n);
+          const p = ps[0];
           return (
             <motion.div key={h.n} className="card" style={{ display: 'flex', alignItems: 'center', gap: '1em', borderColor: p ? h.silk : 'var(--line)', borderWidth: 3, opacity: p ? 1 : 0.92 }}>
               <PaddockHorse horse={h} width={horseW} offset={h.n} />
@@ -86,8 +88,12 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
                 <div className="display" style={{ fontSize: '1.1em' }}>{h.name}</div>
                 <div className="muted" style={{ fontSize: '0.7em' }}>{h.jockey}</div>
                 <div style={{ marginTop: '0.5em', fontSize: '0.75em' }}>
-                  {p ? <PairTag pair={p} /> : <span className="muted">{SHOW_EN ? 'Libre · Free' : 'Libre'}</span>}
-                  {betting && p && <span className="gold" style={{ marginLeft: '0.5em' }}>{e!.betPlaced ? '✓ apostado' : '…'}</span>}
+                  {ps.length ? ps.map((x, i) => (
+                    <div key={x.id} style={{ marginTop: i ? '0.3em' : 0 }}>
+                      <PairTag pair={x} />
+                      {betting && <span className="gold" style={{ marginLeft: '0.5em' }}>{es[i]?.betPlaced ? '✓ apostado' : '…'}</span>}
+                    </div>
+                  )) : <span className="muted">{SHOW_EN ? 'Libre · Free' : 'Libre'}</span>}
                 </div>
               </div>
             </motion.div>
@@ -172,7 +178,7 @@ function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry
   const stand = track.standings(Math.max(0, t));
   const leader = HORSES[stand[0]];
   const winner = HORSES[race.order[0]];
-  const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? byId(live, e.pair_id) : undefined; };
+  const teamOf = (h: number) => ridersOf(live, entries, h);
   const FINISH = 88; // % of the lane where the line sits
   const START = 14;
 
@@ -198,7 +204,7 @@ function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry
                   <span className="display" style={{ color: h.silk, fontSize: '1.3em', textShadow: '0 1px 0 #0006' }}>{h.n + 1}</span>
                   <b>{h.name}</b>
                 </div>
-                {team && <div style={{ marginTop: '0.2em' }}><span style={{ fontSize: '1.1em' }}>{team.emoji}</span> {team.team_name}</div>}
+                {team.length > 0 && <div style={{ marginTop: '0.2em' }}>{ridersText(team)}</div>}
               </div>
               <div style={{ position: 'relative', flex: 1, height: '100%', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', left: `${START}%`, top: 0, bottom: 0, width: 3, background: 'rgba(251,246,236,0.6)' }} />
@@ -227,7 +233,7 @@ function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry
             style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
             <div style={{ fontSize: '0.8em' }}>{SHOW_EN ? '🏆 Gana · Winner' : '🏆 Gana'}</div>
             <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={64} /> {winner.name}</div>
-            {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
+            {teamOf(winner.n).length > 0 && <div style={{ marginTop: '0.3em', display: 'flex', gap: '0.4em', justifyContent: 'center' }}>{teamOf(winner.n).map((x) => <PairTag key={x.id} pair={x} />)}</div>}
           </motion.div>
           </div>
         )}
@@ -237,6 +243,8 @@ function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry
   );
 }
 
+const fmtPts = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
 function Results({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {
   const order = g.race?.order ?? [];
   return (
@@ -245,21 +253,28 @@ function Results({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }
       <div className="scoreboard" style={{ gap: '0.8vh' }}>
         {order.map((hn, place) => {
           const h = HORSES[hn];
-          const e = entries.find((x) => x.horse === hn);
-          const p = e ? byId(live, e.pair_id) : undefined;
+          const es = entries.filter((x) => x.horse === hn);
           const mult = RACE_PAYOUT[place];
-          const pts = e ? e.bet * mult : 0;
           return (
             <motion.div key={hn} className={'score-row' + (place === 0 ? ' leader' : '')} initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: (order.length - place) * 0.35 }}>
               <span className="place">{place + 1}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.6em', minWidth: 0 }}>
                 <JockeyHead horse={h} size={40} />
                 <b>{h.name}</b>
-                {p ? <PairTag pair={p} /> : <span className="muted" style={{ fontSize: '0.75em' }}>{IS_FAMILION ? 'Sin jugador' : 'sin equipo'}</span>}
-                {e && <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {e.bet} · {mult > 0 ? `×${mult}` : mult === 0 ? 'recupera' : 'pierde'}</span>}
+                {es.length === 0 && <span className="muted" style={{ fontSize: '0.75em' }}>{IS_FAMILION ? 'Sin jugador' : 'sin equipo'}</span>}
+                {es.map((e) => {
+                  const p = byId(live, e.pair_id);
+                  return p && (
+                    <span key={e.pair_id} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em' }}>
+                      <PairTag pair={p} />
+                      <span className="muted" style={{ fontSize: '0.75em' }}>apuesta {e.bet}{es.length > 1 ? ` (${fmtPts(e.bet * mult)})` : ''}</span>
+                    </span>
+                  );
+                })}
+                {es.length > 0 && <span className="muted" style={{ fontSize: '0.75em' }}>{mult > 0 ? `×${mult}` : mult === 0 ? 'recupera' : 'pierde'}</span>}
               </span>
-              <span className="pts" style={{ color: pts > 0 ? 'var(--gold)' : pts < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
-                {e ? (pts > 0 ? `+${pts}` : pts < 0 ? `−${-pts}` : '0') : ''}
+              <span className="pts" style={{ color: mult > 0 ? 'var(--gold)' : mult < 0 ? 'var(--cranberry)' : 'var(--snow-dim)' }}>
+                {es.length === 1 ? fmtPts(es[0].bet * mult) : ''}
               </span>
             </motion.div>
           );

@@ -56,3 +56,22 @@ describe('scoring edge cases', () => {
     expect(r.map((x) => x.place)).toEqual([1, 1, 3]);
   });
 });
+
+describe('race: two riders per horse (Familion)', () => {
+  it('a horse with one rider still has room; with two it is full', async () => {
+    const { freeHorses } = await import('./derive');
+    expect(freeHorses([0, 0, 1], [0, 1, 2], 2)).toEqual([2, 1]);
+    expect(freeHorses([0, 1], [0, 1, 2], 1)).toEqual([2]);
+  });
+  it('fills the empty horses before doubling up', async () => {
+    const { freeHorses } = await import('./derive');
+    const taken: number[] = [];
+    for (let i = 0; i < 12; i++) taken.push(freeHorses(taken, [0, 1, 2, 3, 4, 5], 2)[0]);
+    expect(taken.slice(0, 6).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(freeHorses(taken, [0, 1, 2, 3, 4, 5], 2)).toEqual([]);
+  });
+  it('two riders on the winner each win their own bet', () => {
+    const e = scoreRace([2, 0, 1, 3, 4, 5], [{ pair_id: 'a', horse: 2, bet: 100 }, { pair_id: 'b', horse: 2, bet: 300 }]);
+    expect(e.map((x) => [x.pair_id, x.points])).toEqual([['a', 300], ['b', 900]]);
+  });
+});

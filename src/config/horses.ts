@@ -17,5 +17,8 @@ export const HORSES: Horse[] = [
 export const RACE_PAYOUT = [3, 1, 0, -1, -1, -1];
 export const RACE_SECONDS = 60;
 
+/** Familion has up to 12 players and 6 horses: two players may ride the same horse. */
+export const RIDERS_PER_HORSE = IS_FAMILION ? 2 : 1;
+
 /** Minimum race bet (or everything a player has, if less). */
 export const RACE_MIN_BET = IS_FAMILION ? 100 : 200;

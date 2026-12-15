@@ -108,3 +108,9 @@ export function pointsWithout(scores: { pair_id: string; points: number; tag?: s
   for (const s of scores) if (s.pair_id in t && s.tag !== tag) t[s.pair_id] += s.points;
   return t;
 }
+
+/** R6 race: horses with room for one more rider, emptiest first (for the panel's free horses). */
+export function freeHorses(taken: number[], horses: number[], perHorse: number): number[] {
+  const n = (h: number) => taken.filter((x) => x === h).length;
+  return horses.filter((h) => n(h) < perHorse).sort((a, b) => n(a) - n(b));
+}

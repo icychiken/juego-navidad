@@ -19,8 +19,8 @@ import { PinGate } from '../../components/PinGate';
 import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
-import { raceEntries } from '../../logic/derive';
-import { HORSES, RACE_MIN_BET } from '../../config/horses';
+import { freeHorses, raceEntries } from '../../logic/derive';
+import { HORSES, RACE_MIN_BET, RIDERS_PER_HORSE } from '../../config/horses';
 import { SurveyTab, autoBoards } from './survey';
 
 export default function Panel() {
@@ -114,12 +114,15 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const assignFreeHorses = async () => {
-    const taken = new Set(raceEntries(data.answers, live.scores, RACE_MIN_BET).map((e) => e.horse));
-    const withHorse = new Set(raceEntries(data.answers, live.scores, RACE_MIN_BET).map((e) => e.pair_id));
-    const free = HORSES.map((h) => h.n).filter((n) => !taken.has(n)).sort(() => Math.random() - 0.5);
+    const entries = raceEntries(data.answers, live.scores, RACE_MIN_BET);
+    const taken = entries.map((e) => e.horse);
+    const withHorse = new Set(entries.map((e) => e.pair_id));
+    const shuffled = HORSES.map((h) => h.n).sort(() => Math.random() - 0.5);
     for (const p of live.pairs.filter((x) => x.joined && !withHorse.has(x.id))) {
-      const h = free.shift();
+      // Emptiest horse first (random among equals); in Familion up to two players share a horse.
+      const h = freeHorses(taken, shuffled, RIDERS_PER_HORSE)[0];
       if (h === undefined) break;
+      taken.push(h);
       await host.setAnswer(pin, p.id, 6, 0, { horse: h });
     }
   };

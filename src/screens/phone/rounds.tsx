@@ -7,7 +7,7 @@ import { useCountdown } from '../../lib/clock';
 import { paint, useDrawChannel, drawId, SEND_MS, type Stroke } from '../../lib/draw';
 import { SHAPES } from '../../components/common';
 import { HorseFigure } from '../../components/Horse';
-import { HORSES, RACE_MIN_BET } from '../../config/horses';
+import { HORSES, RACE_MIN_BET, RIDERS_PER_HORSE } from '../../config/horses';
 import { FINAL_RULES } from '../../config/rounds';
 import { Center, type Ctx } from './Phone';
 import { LITTLE_STEP } from '../../logic/flow';
@@ -396,16 +396,18 @@ function Q6({ ctx }: { ctx: Ctx }) {
         <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{T.pickHorse}</span><Clock endsAt={g.timer_ends_at} /></div>
         <div className="pick-list">
           {HORSES.map((h) => {
-            const taken = picks.find((x) => x.horse === h.n && x.pair_id !== me.id);
+            const others = picks.filter((x) => x.horse === h.n && x.pair_id !== me.id);
+            const taken = others.length >= RIDERS_PER_HORSE;
             const on = mine === h.n;
+            const partner = others.length ? live.pairs.find((p) => p.id === others[0].pair_id) : undefined;
             return (
-              <button key={h.n} className={'pick' + (on ? ' on' : '')} disabled={!!taken || over}
+              <button key={h.n} className={'pick' + (on ? ' on' : '')} disabled={taken || over}
                 style={{ display: 'flex', alignItems: 'center', gap: '0.7em', opacity: taken ? 0.4 : 1, borderColor: on ? h.silk : undefined }}
                 onClick={() => send(ctx, { horse: h.n }, T.horseIsYours(h.name))}>
                 <HorseFigure horse={h} width={84} number={h.n + 1} />
                 <span style={{ flex: 1 }}>
                   <b>{h.name}</b>
-                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? T.takenByOther : on ? T.yours : h.jockey}</span>
+                  <span className="muted" style={{ display: 'block', fontSize: '0.8em' }}>{taken ? T.takenByOther : on ? (partner ? `${T.yours} Con ${partner.team_name ?? partner.members}` : T.yours) : partner ? `Lo lleva ${partner.team_name ?? partner.members}: queda 1 sitio` : h.jockey}</span>
                 </span>
               </button>
             );

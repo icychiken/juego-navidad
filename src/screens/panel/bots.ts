@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { phone } from '../../lib/api';
 import { EMOJIS } from '../../config/rounds';
 import { IS_FAMILION } from '../../config/edition';
+import { RIDERS_PER_HORSE } from '../../config/horses';
+import { freeHorses } from '../../logic/derive';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, HostPair } from '../../logic/types';
 
@@ -69,8 +71,8 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
           break;
         case 6:
           if (g.step === 0) later(rnd(1500, 25000), async () => {
-            const taken = new Set((await phone.racePicks()).map((x) => x.horse));
-            const free = [0, 1, 2, 3, 4, 5].filter((n) => !taken.has(n));
+            const taken = (await phone.racePicks()).map((x) => x.horse);
+            const free = freeHorses(taken, [0, 1, 2, 3, 4, 5], RIDERS_PER_HORSE);
             if (free.length) await phone.submit(t, { horse: pick(free) });
           });
           if (g.step === 1) later(rnd(2000, 20000), () => phone.submit(t, { bet: Math.round(rnd(100, 900) / 10) * 10 }));

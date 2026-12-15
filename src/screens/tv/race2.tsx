@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import type { Live } from '../../lib/live';
-import type { Game, Pair } from '../../logic/types';
+import type { Game } from '../../logic/types';
 import { HORSES } from '../../config/horses';
+import { ridersOf, ridersText } from './riders';
 import { buildRace } from '../../logic/race';
 import { pickSeed, raceEvents, type RaceEvent } from '../../logic/raceDrama';
 import { COUNTDOWN, raceClock, type Stage } from '../../logic/raceTimeline';
@@ -48,8 +49,8 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
   // Start from the line-up, not from race.order (the result): the bar would slide from one to the other.
   const [ui, setUi] = useState<Ui>({ stage: 'countdown', countdown: 3, standings: track.standings(-1), ev: '' });
   const bar = useRef<HTMLDivElement>(null);
-  const teamOf = (h: number) => { const e = entries.find((x) => x.horse === h); return e ? live.pairs.find((p) => p.id === e.pair_id) : undefined; };
-  const badgeKey = HORSES.map((h) => teamOf(h.n)?.id ?? '').join(',');
+  const teamOf = (h: number) => ridersOf(live, entries, h);
+  const badgeKey = HORSES.map((h) => teamOf(h.n).map((p) => p.id).join('+')).join(',');
 
   useEffect(() => {
     let scene: RaceScene | null = null, raf = 0, alive = true, last = -1, uiKey = '';
@@ -57,7 +58,12 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
     // Date.now() inside the loop is not aligned with the display and makes fast scenery judder.
     const anchor = serverNow() - performance.now();
     const audio = createRaceAudio();
-    const badges = HORSES.map((h) => { const p = teamOf(h.n); return p ? { emoji: p.emoji ?? '🏇', name: p.team_name ?? p.members } : null; });
+    const badges = HORSES.map((h) => {
+      const [p, q] = teamOf(h.n);
+      if (!p) return null;
+      // Two riders share the tag: «🎅 Ana · ⛄ Bea» (the small tag keeps the first emoji).
+      return { emoji: p.emoji ?? '🏇', name: (p.team_name ?? p.members) + (q ? ` · ${q.emoji ?? ''} ${q.team_name ?? q.members}` : '') };
+    });
     // The clock, captions and sound run from the first frame, even while the scene is still loading.
     // If the 3D scene breaks or the device cannot draw it fast enough, switch to the classic race
     // on its own (and remember it on this TV) instead of freezing in front of everyone.
@@ -172,7 +178,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
               <JockeyHead horse={h} size="1.75em" />
               <span style={{ minWidth: 0, lineHeight: 1.1 }}>
                 <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</b>
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', opacity: 0.85 }}>{team ? `${team.emoji} ${team.team_name}` : IS_FAMILION ? 'Sin jugador' : 'Sin equipo'}</span>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', opacity: 0.85 }}>{team.length ? ridersText(team) : IS_FAMILION ? 'Sin jugador' : 'Sin equipo'}</span>
               </span>
             </motion.div>
           );
@@ -192,7 +198,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
               style={{ background: 'var(--snow)', color: 'var(--ink)', borderRadius: 24, padding: '0.6em 1.4em', boxShadow: '0 0 0 8px var(--gold)', textAlign: 'center' }}>
               <div style={{ fontSize: '0.8em' }}>{SHOW_EN ? '🏆 Gana · Winner' : '🏆 Gana'}</div>
               <div className="display" style={{ fontSize: '2.4em', display: 'flex', alignItems: 'center', gap: '0.3em' }}><JockeyHead horse={winner} size={72} /> {winner.name}</div>
-              {teamOf(winner.n) && <div style={{ marginTop: '0.3em' }}><PairTag pair={teamOf(winner.n) as Pair} /></div>}
+              {teamOf(winner.n).length > 0 && <div style={{ marginTop: '0.3em', display: 'flex', gap: '0.4em', justifyContent: 'center' }}>{teamOf(winner.n).map((x) => <PairTag key={x.id} pair={x} />)}</div>}
             </motion.div>
           </div>
         )}
