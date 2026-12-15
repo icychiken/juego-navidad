@@ -11,7 +11,7 @@ Las pruebas se hacen contra un **Supabase local** con el esquema de producción 
 
 | # | Grav. | Qué pasa | Dónde | Cómo se reproduce | Estado |
 |---|---|---|---|---|---|
-| 1 | P0 | Capacidad del plan gratis en Nochebuena: el dibujo manda muchos mensajes de tiempo real (trazo entero cada 45 ms + dibujo completo cada 3 s) y cada partida abre ~12 conexiones. | `src/lib/draw.ts`, `src/screens/phone/rounds.tsx` (Drawer), `src/lib/live.ts` | Ver «Capacidad» más abajo. | abierto |
+| 1 | P0 | Capacidad del plan gratis en Nochebuena: el dibujo manda muchos mensajes de tiempo real (trazo entero cada 45 ms + dibujo completo cada 3 s) y cada partida abre ~12 conexiones. | `src/lib/draw.ts`, `src/screens/phone/rounds.tsx` (Drawer), `src/lib/live.ts` | Ver «Capacidad» más abajo. | medido; reducido en la rama (dibujo −50 % de mensajes en el pico, menos consultas); ver «Capacidad» |
 | 2 | P0 | Los puntos solo se calculan en el panel abierto. (a) El temporizador de 400 ms se cancelaba al cambiar de pregunta, y un fallo de red al guardar no se reintentaba. (b) Si este panel no llega a ver la revelación (otro panel avanza enseguida, o el panel estaba cerrado), esa pregunta se queda sin puntos. | `src/screens/panel/autoscore.ts`, `src/logic/scoreQueue.ts` | (a) En local no se reproduce: el panel se entera de su propio cambio por la base de datos y tarda más de 400 ms; con buena conexión sí puede pasar. (b) Revelar y avanzar desde otro panel 150 ms después: 0 puntos en 5 de 6 intentos, en el código viejo y en el nuevo. | (a) arreglado (rama): cola con reintento, test `scoreQueue.test.ts`. (b) abierto: la solución buena es puntuar en la base de datos al revelar; es un cambio grande, lo dejo propuesto |
 | 3 | P0 | Al revelar el dibujo, el lienzo de la tele se queda vacío. | `src/screens/tv/Tv.tsx` (la pantalla se monta de nuevo al cambiar de fase), `src/lib/draw.ts` | Dibujar en el móvil y pulsar «Revelar»: la tele pasa de 3456 píxeles pintados a 0. | arreglado (rama): la tele guarda el dibujo en la pestaña y lo conserva al revelar y al recargar |
 | 4 | P0 | Si quien dibuja recarga el móvil, el dibujo de la tele se borra (el móvil reenvía un dibujo vacío cada 3 s). | `src/lib/draw.ts` | Dibujar, recargar el móvil del dibujante: la tele pasa a 0 píxeles. | arreglado (rama): el móvil guarda el dibujo y lo reenvía al volver; una tele nueva lo pide al entrar |
@@ -26,7 +26,46 @@ Las pruebas se hacen contra un **Supabase local** con el esquema de producción 
 
 ## Capacidad
 
-_Pendiente: medición con partidas simuladas contra el Supabase local._
+**Cómo se midió.** Una partida completa de Familion a ritmo real (39 min, las 8 rondas) contra el Supabase local, con el código de producción.
+Había tele, panel, 2 móviles reales y 6 bots, y se contaron todos los mensajes de tiempo real de cada pantalla.
+Supabase cuenta un mensaje por cada envío y por cada entrega. Se modeló una sala de P jugadores: tele + panel + P móviles, con una conexión cada uno.
+El dibujo se corrigió aparte: en Playwright se dibuja más despacio que con un dedo. Un móvil de verdad manda hasta 22 trazos/s con el código viejo, y 11/s como máximo con el nuevo.
+
+| Por partida (10 jugadores) | Código de producción | Rama nueva |
+|---|---|---|
+| Conexiones | 12 | 12 |
+| Mensajes/s de media (toda la partida) | ~10 | ~7 |
+| Mensajes/s en el dibujo (pico) | ~35 | ~20 |
+| Mensajes por partida | ~23.000 | ~17.000 |
+
+Sin el dibujo, cada sala gasta unos 13.000 mensajes por partida. De esos, unos 3.000 son avisos de «ha contestado alguien» que llegan a todos los móviles aunque solo los usan la tele y el panel; separarlos es la siguiente mejora barata.
+Los latidos de la conexión (unos 2.000 por partida) van incluidos; puede que Supabase no los cuente.
+
+**Límites del plan gratis** (documentación de Supabase, diciembre 2026): 200 conexiones a la vez, 100 mensajes/s y 2 millones de mensajes al mes.
+
+- **Partidas a la vez:** 200 conexiones / 12 = **unas 16 partidas** de 10 jugadores (unas 25 de 6). Es el primer límite que se alcanza.
+  Si se pasa, las conexiones nuevas se rechazan. Con la rama nueva esas salas siguen jugando sin tiempo real (consultas cada 3 s y aviso «Reconectando…»), pero el dibujo no llega a la tele.
+- **Mensajes por segundo:** 16 partidas × ~7 msg/s ≈ 110: con las conexiones llenas ya se pasa un poco, y cada sala que está dibujando suma unos 20. Si se pasa, Supabase corta conexiones y se reconectan solas.
+- **Mensajes al mes: unas 85 partidas en diciembre con el código de producción y unas 120 con la rama nueva**, sumando las dos semanas. Si se pasa la cuota mensual, Supabase puede restringir el proyecto entero tras un periodo de gracia. Es el riesgo más serio.
+
+**¿Hace falta Pro?** Depende de cuántas partidas esperes:
+- Menos de unas 100 partidas en todo diciembre y menos de unas 15 a la vez: el plan gratis aguanta con la rama nueva.
+- Más que eso: hace falta Pro (25 $/mes, 5 millones de mensajes incluidos, 2,50 $ por millón extra). Mil partidas serían unos 17 millones de mensajes, unos 55 $ en total.
+  La documentación de Supabase da dos cifras para las conexiones de Pro (500 en una página, 10.000 en otra): con 500 caben unas 40 partidas a la vez.
+- No he cambiado nada del plan.
+
+## Seguridad (propuesta, sin aplicar)
+
+Nada de esto está hecho: todo toca la base de datos de producción y necesita tu OK.
+
+1. **Listado de salas y nombres (n.º 6).** Hoy `select room from game` sin filtro devuelve todas las salas activas, y con eso cualquiera puede entrar en una sala ajena y llenarla.
+   Arreglo barato y seguro antes de Navidad: que la lectura pública de `game` y `pairs` exija la sala de la cabecera (`room = private._room()`).
+   El problema es que el tiempo real de la base de datos (`postgres_changes`) no manda esa cabecera, así que dejaría de llegar.
+   El juego seguiría funcionando por el aviso rápido (broadcast) y la consulta de seguridad, pero con más retraso en la lista de jugadores.
+   Antes de aplicarlo lo probaría en local. Si prefieres no tocarlo este mes, el riesgo es un gracioso que entra en salas ajenas: no se pierden datos.
+2. **Límites contra abuso (n.º 7).** Un límite por minuto en `create_room` y en `create_pair` (tabla de contadores por IP o por sala), y borrar `metrics` de más de 30 días con el mismo `keepalive`.
+3. **Clave del presentador.** Va bien: 72 bits al azar con bcrypt, y todas las escrituras pasan por funciones que la comprueban. El único fallo era «Cambiar clave» en Familion (n.º 5, ya oculto).
+4. **Lo que lee un jugador.** `my_secret_word` solo responde a quien dibuja o tararea, y `current_item` no da la solución hasta la revelación. Está bien.
 
 ## Cómo se montó la base local
 
