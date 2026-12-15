@@ -79,6 +79,14 @@ Son unas 900 líneas que no se ejecutan. Borrarlas no cambia nada de lo que se v
 
 **Tamaño de descarga:** el paquete inicial de Familion son 596 kB (179 kB comprimidos), casi todo librerías: React, motion y supabase-js (que trae la parte de usuarios y ficheros, que no se usa). La carrera ya se carga aparte (489 kB) y solo en la tele. Bien para este mes.
 
+**Accesibilidad:** análisis automático (axe, WCAG 2 AA) del móvil (entrar y pregunta), la tele y el panel. Solo falló el contraste del texto en la opción roja del móvil (3,9:1). La he aclarado un poco y pasa (4,7:1).
+Queda revisar a mano lo que axe no ve: tamaños de letra en móviles pequeños y que se entienda sin color (las opciones ya llevan forma además de color).
+
+**Separar las dos ediciones (propuesta para enero):** hay 125 `IS_FAMILION` repartidos por 20 archivos, la mitad en las pantallas de rondas.
+Propongo pasar los textos a `config/texts.ts`, que ya existe para parte de ellos, con un objeto por edición, y dejar `IS_FAMILION` solo para la lógica de verdad (salas, clave, carrera individual).
+`check:familion` seguiría vigilando que no se cuele nada.
+Los archivos grandes (`tv/rounds.tsx` 538 líneas, `phone/rounds.tsx` 506) se partirían por ronda en el mismo paso. No lo toco antes de Navidad.
+
 **Datos y opiniones:** Familion en producción tiene 10 salas, 48 métricas, 0 opiniones y 12 MB. No hace falta limpiar. Las consultas para leer opiniones y métricas, y para limpiar en enero, están en `docs/leer-opiniones-y-limpiar.md`.
 
 ## Seguridad (propuesta, sin aplicar)

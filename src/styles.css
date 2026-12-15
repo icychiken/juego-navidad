@@ -94,7 +94,7 @@ input.field, textarea.field {
 input.field:focus, textarea.field:focus { border-color: var(--gold); outline: none; }
 
 /* ---------- Opciones del quiz: color + forma, para no depender solo del color ---------- */
-.opt-0 { --oc: #e5484d; } .opt-1 { --oc: #3e8ef7; } .opt-2 { --oc: #f5b83d; } .opt-3 { --oc: #30a46c; }
+.opt-0 { --oc: #ec6064; } /* a touch lighter than the brand red: 4.7:1 with the dark text */ .opt-1 { --oc: #3e8ef7; } .opt-2 { --oc: #f5b83d; } .opt-3 { --oc: #30a46c; }
 
 /* =================== TV =================== */
 .tv {
