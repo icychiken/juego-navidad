@@ -5,6 +5,7 @@ import { ROOM, roomLink } from '../../lib/room';
 import { RoomCode } from '../../components/RoomGate';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
+import { useWakeLock } from '../../lib/wakeLock';
 import { phone, reasonText } from '../../lib/api';
 import { EMOJIS, roundCfg } from '../../config/rounds';
 import { ranking } from '../../logic/scoring';
@@ -52,6 +53,7 @@ export default function Phone() {
   const [k, setK] = useState(0);
   const g = live.game;
   const reconnecting = useReconnecting(live.online);
+  useWakeLock(!!token && g?.phase === 'play'); // drawing or humming without touching the screen
 
   const toast = useCallback((s: string) => { setMsg(s); setTimeout(() => setMsg(''), 2600); }, []);
   const refresh = useCallback(() => setK((x) => x + 1), []);

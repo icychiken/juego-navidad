@@ -22,7 +22,7 @@ Las pruebas se hacen contra un **Supabase local** con el esquema de producción 
 | 9 | P1 | Inglés visible en Familion: al revelar el dibujo, la tele pone la palabra en inglés debajo («Parachute»). `check:familion` no lo ve porque viene de la base de datos. | `src/screens/tv/rounds.tsx` (R4, `word.en`) | Revelar un dibujo en Familion. | arreglado (rama) |
 | 10 | P1 | «Deshacer último punto» no deshace los puntos automáticos: el panel los vuelve a crear. Con dos paneles abiertos, los puntos se pueden duplicar un momento y el reloj se acorta dos veces. | `src/screens/panel/Panel.tsx`, `autoscore.ts`, RPC `host_undo_score`, `host_set_scores` | Leyendo el código. | abierto |
 | 11 | P2 | El repo va por detrás de la base de datos: faltan las funciones de la votación previa (`lobby_questions`, `lobby_voters`, `cast_lobby_vote`) y las preguntas de las rondas 1, 5 y 7 del banco de Familion. | `supabase/familion/` | Aplicar los SQL del repo a una base vacía y comparar. | abierto |
-| 12 | P2 | No se usa Wake Lock: la pantalla del móvil se apaga mientras se dibuja o se tararea. | — | — | abierto |
+| 12 | P2 | No se usa Wake Lock: la pantalla del móvil se apaga mientras se dibuja o se tararea. | — | — | arreglado (rama): la tele siempre y el móvil mientras hay una pregunta abierta (se pide de nuevo al volver a la pestaña). Falta probar en iPhone real (Safari ≥ 16.4) |
 
 ## Capacidad
 

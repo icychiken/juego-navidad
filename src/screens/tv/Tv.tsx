@@ -7,6 +7,7 @@ import { HostGate } from '../../components/RoomGate';
 import { MaterialsTv } from '../../components/Materials';
 import QRCode from 'qrcode';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { useWakeLock } from '../../lib/wakeLock';
 import { useLive, type Live } from '../../lib/live';
 import { getPin, useRoundData, type RoundData } from '../../lib/hostData';
 import { useCountdown } from '../../lib/clock';
@@ -54,6 +55,7 @@ function useSlowDisplay() {
 export default function Tv() {
   const [pin, setPinS] = useState(getPin());
   const live = useLive();
+  useWakeLock(true); // a laptop on the TV must not dim or sleep mid-game
   const g = live.game;
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [muted, setM] = useState(isMuted());
