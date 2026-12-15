@@ -56,6 +56,31 @@ Los latidos de la conexión (unos 2.000 por partida) van incluidos; puede que Su
 
 **Conclusión para este diciembre** (previsión del dueño: su partida y como mucho 2 más, repartidas entre el 24 y el 26): unos 70.000 mensajes de 2 millones y 36 conexiones de 200 en el peor caso. **No hace falta Pro.**
 
+## Resto de la fase 2
+
+**Robustez comprobada en local (sin cambios necesarios):**
+- Doble toque en «Siguiente»: avanza una sola vez.
+- Un jugador que entra en la ronda 3: juega ya la pregunta en curso y sale en la tele.
+- Tele en segundo plano mientras la partida avanza: al volver se pone al día en menos de 0,1 s.
+- Móvil sin red y tiempo real caído: ver hallazgos 1 y 12.
+
+**Lint (49 avisos): lo dejo para enero.** Son reglas pensadas para el compilador de React, que el proyecto no usa: 22 `set-state-in-effect`, 12 `purity`, 11 `only-export-components` y 4 más.
+Ninguno es un fallo, y arreglarlos obliga a reescribir efectos que funcionan.
+
+**Código muerto (propuesta, sin hacer):** ninguna de las dos bases tiene retos de 1 minuto en la ronda 2 (solo canciones para tararear), y la familiar conserva 4 pistas `qr` de una búsqueda que la carrera sustituyó.
+Lo que sobra:
+- `src/screens/tv/retos.tsx` (670 líneas)
+- `src/components/Materials.tsx`
+- `scoreR2` y la clasificación manual de retos en `panel/helpers.tsx`
+- `skipChallenge`, `materialsOf` y los botones «Arrancar 60 s» y «Saltar reto»
+- `scoreR6` y `r6Progress`
+
+Son unas 900 líneas que no se ejecutan. Borrarlas no cambia nada de lo que se ve, pero toca el flujo de la ronda 2: mejor en enero, salvo que quieras que lo haga ya.
+
+**Tamaño de descarga:** el paquete inicial de Familion son 596 kB (179 kB comprimidos), casi todo librerías: React, motion y supabase-js (que trae la parte de usuarios y ficheros, que no se usa). La carrera ya se carga aparte (489 kB) y solo en la tele. Bien para este mes.
+
+**Datos y opiniones:** Familion en producción tiene 10 salas, 48 métricas, 0 opiniones y 12 MB. No hace falta limpiar. Las consultas para leer opiniones y métricas, y para limpiar en enero, están en `docs/leer-opiniones-y-limpiar.md`.
+
 ## Seguridad (propuesta, sin aplicar)
 
 Nada de esto está hecho: todo toca la base de datos de producción y necesita tu OK.
