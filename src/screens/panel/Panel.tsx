@@ -327,18 +327,25 @@ function Settings({ pin, onLogout }: { pin: string; onLogout: () => void }) {
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1em' }}>
       <div>
         <h3 style={{ marginTop: 0 }}>Enlaces</h3>
-        <p>TV: <a className="gold" href={`${base}#/tv`} target="_blank">{base}#/tv</a></p>
+        {IS_FAMILION ? (
+          // The TV needs the room's key: this link carries it, so the TV can be opened on another computer.
+          <p>Tele: <a className="gold" href={roomLink('tv', `&k=${encodeURIComponent(pin)}`)} target="_blank">abrir la tele en este u otro ordenador</a><br />
+            <span className="muted" style={{ fontSize: '0.85em' }}>Este enlace da el control de la partida: no lo mandes a los jugadores.</span></p>
+        ) : (
+          <p>TV: <a className="gold" href={`${base}#/tv`} target="_blank">{base}#/tv</a></p>
+        )}
         <p>Jugadores: <a className="gold" href={IS_FAMILION ? roomLink('jugar') : `${base}#/jugar`} target="_blank">{IS_FAMILION ? roomLink('jugar') : `${base}#/jugar`}</a></p>
         <p>Encuesta: <a className="gold" href={IS_FAMILION ? roomLink('encuesta') : `${base}#/encuesta`} target="_blank">{IS_FAMILION ? roomLink('encuesta') : `${base}#/encuesta`}</a></p>
       </div>
-      <form className="rowx" onSubmit={async (e) => {
+      {/* Familion has no key to type: the TV and the panels get it by link or QR, so a new key would lock everyone out. */}
+      {!IS_FAMILION && <form className="rowx" onSubmit={async (e) => {
         e.preventDefault();
         try { await host.changePin(pin, np); setPin(np); setMsg('Clave cambiada. Los demás dispositivos tendrán que escribirla de nuevo.'); setNp(''); }
         catch (er) { setMsg((er as Error).message); }
       }}>
         <input className="field" style={{ flex: 1 }} type="password" autoComplete="new-password" value={np} onChange={(e) => setNp(e.target.value)} placeholder="Nueva clave (mínimo 4 caracteres)" aria-label="Nueva clave" />
         <button className="btn" disabled={np.length < 4}>Cambiar clave</button>
-      </form>
+      </form>}
       {msg && <p className="gold">{msg}</p>}
       <div>
         <h3>Empezar de cero</h3>
