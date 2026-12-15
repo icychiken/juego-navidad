@@ -26,6 +26,15 @@ const banned = [
   // (English data that Familion keeps but never shows, such as the rounds' and awards' en fields, is not checked here.)
 ];
 
+// Neither build may point at a local Supabase (VITE_SUPABASE_URL is only for tests on this machine).
+for (const d of ['dist/assets', dir]) {
+  const all = readdirSync(d).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${d}/${f}`, 'utf8')).join('\n');
+  if (/127\.0\.0\.1:543|localhost:543/.test(all)) {
+    console.error(`✗ ${d} apunta a un Supabase local: vuelve a compilar sin VITE_SUPABASE_URL.`);
+    process.exit(1);
+  }
+}
+
 const found = banned.filter((w) => js.includes(w));
 if (found.length) {
   for (const w of found) {

@@ -4,8 +4,12 @@ import { ROOM } from './room';
 
 // Publishable key: safe to ship in the browser. All writes go through RPCs that check a pair token or the host PIN.
 // Familion has its own project, with rooms; every request carries the room (x-room header).
-export const SUPABASE_URL = IS_FAMILION ? 'https://drmmfwijuhmyqfqsnwxh.supabase.co' : 'https://qfphzqqlmtiupdvxuwpy.supabase.co';
-const SUPABASE_KEY = IS_FAMILION ? 'sb_publishable_YCZ4DbK5ueUyjfTIfZKRKA_BwBK2o3B' : 'sb_publishable_Mx3hci-bhfJP1uIQU7pTuQ_EfifGXyv';
+// VITE_SUPABASE_URL / VITE_SUPABASE_KEY point a local build at another project (e.g. `supabase start`)
+// for tests; the published builds never set them.
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+  || (IS_FAMILION ? 'https://drmmfwijuhmyqfqsnwxh.supabase.co' : 'https://qfphzqqlmtiupdvxuwpy.supabase.co');
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY
+  || (IS_FAMILION ? 'sb_publishable_YCZ4DbK5ueUyjfTIfZKRKA_BwBK2o3B' : 'sb_publishable_Mx3hci-bhfJP1uIQU7pTuQ_EfifGXyv');
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
