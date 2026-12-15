@@ -54,6 +54,8 @@ Los latidos de la conexión (unos 2.000 por partida) van incluidos; puede que Su
   La documentación de Supabase da dos cifras para las conexiones de Pro (500 en una página, 10.000 en otra): con 500 caben unas 40 partidas a la vez.
 - No he cambiado nada del plan.
 
+**Conclusión para este diciembre** (previsión del dueño: su partida y como mucho 2 más, repartidas entre el 24 y el 26): unos 70.000 mensajes de 2 millones y 36 conexiones de 200 en el peor caso. **No hace falta Pro.**
+
 ## Seguridad (propuesta, sin aplicar)
 
 Nada de esto está hecho: todo toca la base de datos de producción y necesita tu OK.
