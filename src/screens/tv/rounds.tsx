@@ -15,7 +15,7 @@ import type { Game, Item, Pair } from '../../logic/types';
 import { FINAL_RULES, roundCfg } from '../../config/rounds';
 import { finalRows, pointsWithout, r3Matched, r4Guesses } from '../../logic/derive';
 import { humHits, ranking, type HumSolution } from '../../logic/scoring';
-import { useDrawChannel, paint, type Stroke } from '../../lib/draw';
+import { useDrawChannel, drawId, paint, type Stroke } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
 import { CountUp, PairTag, SHAPES, Tri } from '../../components/common';
 import { sfx } from '../../lib/sound';
@@ -347,7 +347,7 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
   const item = itemOf(data, g.item);
   const cfg = roundCfg(4)!;
   const drawer = g.drawer_pair ? byId(live, g.drawer_pair) : undefined;
-  const channel = useDrawChannel(`${g.item}`, 'viewer');
+  const channel = useDrawChannel(`${g.item}`, 'viewer', drawId(g));
   const strokes = demoStrokes ?? channel.strokes;
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -373,7 +373,7 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
         {reveal && word ? (
           <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
             <div className="display gold" style={{ fontSize: '3em' }}>{IS_FAMILION ? word.es : word.ca ?? word.es}</div>
-            <div className="sub">{[IS_FAMILION ? '' : word.es, word.en].filter(Boolean).join(' · ')}</div>
+            {!IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
           </motion.div>
         ) : (
           <Timer g={g} total={cfg.seconds!} />

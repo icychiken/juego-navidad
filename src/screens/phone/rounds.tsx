@@ -4,7 +4,7 @@ import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { useEffect, useRef, useState } from 'react';
 import { phone, reasonText } from '../../lib/api';
 import { useCountdown } from '../../lib/clock';
-import { paint, useDrawChannel, type Stroke } from '../../lib/draw';
+import { paint, useDrawChannel, drawId, SEND_MS, type Stroke } from '../../lib/draw';
 import { SHAPES } from '../../components/common';
 import { HorseFigure } from '../../components/Horse';
 import { HORSES, RACE_MIN_BET } from '../../config/horses';
@@ -235,10 +235,11 @@ const INKS = ['#102a20', '#c8323b', '#1f7a4d', '#2a62c9', '#e0a21b'];
 
 function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?: string } | null }) {
   const { g } = ctx;
-  const { strokes, send: sendStroke, clear } = useDrawChannel(`${g.item}`, 'drawer');
+  const { strokes, send: sendStroke, clear } = useDrawChannel(`${g.item}`, 'drawer', drawId(g));
   const cv = useRef<HTMLCanvasElement>(null);
   const cur = useRef<Stroke | null>(null);
   const last = useRef(0);
+  const sentPts = useRef(0); // points of the current stroke the TV already has
   const [ink, setInk] = useState(INKS[0]);
   const [w, setW] = useState(0.012);
   useEffect(() => {
@@ -254,16 +255,22 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
   const down = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture(e.pointerId);
     cur.current = { id: Math.random().toString(36).slice(2), color: ink, w, pts: [pos(e)] };
-    sendStroke({ ...cur.current });
+    flush();
+  };
+  const flush = () => {
+    const c = cur.current; if (!c) return;
+    last.current = performance.now();
+    sendStroke({ ...c, pts: [...c.pts] }, c.pts.length === 1 ? 0 : sentPts.current);
+    sentPts.current = c.pts.length;
   };
   const move = (e: React.PointerEvent) => {
     if (!cur.current) return;
     cur.current.pts.push(pos(e));
     const now = performance.now();
-    if (now - last.current > 45) { last.current = now; sendStroke({ ...cur.current, pts: [...cur.current.pts] }); }
+    if (now - last.current > SEND_MS) flush();
     else paint(cv.current!, [...strokes.filter((s) => s.id !== cur.current!.id), cur.current]);
   };
-  const up = () => { if (cur.current) sendStroke({ ...cur.current, pts: [...cur.current.pts] }); cur.current = null; };
+  const up = () => { if (cur.current && sentPts.current < cur.current.pts.length) flush(); cur.current = null; };
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>

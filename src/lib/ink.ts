@@ -62,3 +62,31 @@ export function paint(cv: HTMLCanvasElement, strokes: Stroke[]) {
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
+
+/** New points of one stroke, starting at index `at` (the first message of a stroke has at = 0). */
+export interface PtsMsg { id: string; color: string; w: number; at: number; pts: [number, number][] }
+
+/**
+ * Appends the points of a delta message. `gap` means points were lost (a message went missing,
+ * or we joined mid-stroke): the caller should ask the drawer for the full drawing.
+ */
+export function applyPts(strokes: Stroke[], m: PtsMsg): { strokes: Stroke[]; gap: boolean } {
+  const i = strokes.findIndex((s) => s.id === m.id);
+  if (i < 0) {
+    if (m.at > 0) return { strokes, gap: true };
+    return { strokes: [...strokes, { id: m.id, color: m.color, w: m.w, pts: m.pts.slice() }], gap: false };
+  }
+  const s = strokes[i];
+  if (m.at > s.pts.length) return { strokes, gap: true };
+  const next = strokes.slice();
+  next[i] = { ...s, pts: [...s.pts.slice(0, m.at), ...m.pts] };
+  return { strokes: next, gap: false };
+}
+
+/** Replaces (or adds) a whole stroke: the message the older drawers sent. */
+export function upsert(strokes: Stroke[], s: Stroke): Stroke[] {
+  const i = strokes.findIndex((x) => x.id === s.id);
+  if (i < 0) return [...strokes, s];
+  const next = strokes.slice(); next[i] = s; return next;
+}
+
