@@ -49,8 +49,17 @@ const LOCAL_PING = 'jn-local-ping';
 type Via = 'load' | 'broadcast' | 'change' | 'ping' | 'safety';
 const newer = (a: Game | null, b: Game) => !a || !a.updated_at || !b.updated_at || Date.parse(b.updated_at) >= Date.parse(a.updated_at);
 
+export interface LiveOptions {
+  /** Fetch the answer counters only when this says so (phones only need them for the race). Default: always. */
+  countsWhen?: (g: Game | null) => boolean;
+}
+
+/** Safety refetch while the live channel is up (it only covers lost messages) and while it is down (it keeps the game moving). */
+export const SAFETY_MS = { online: 8000, offline: 3000 };
+
 /** Public game state, kept live over Supabase Realtime with a periodic safety refetch. */
-export function useLive(): Live {
+export function useLive(opts: LiveOptions = {}): Live {
+  const countsWhen = useRef(opts.countsWhen); // read once: each screen passes fixed options
   const [game, setGame] = useState<Game | null>(null);
   const [pairs, setPairs] = useState<Pair[]>([]);
   const [scores, setScores] = useState<ScoreEvent[]>([]);
@@ -103,6 +112,7 @@ export function useLive(): Live {
       setScores(same(rows as ScoreEvent[]));
     };
     const fetchCounts = async (via: Via = 'load') => {
+      if (countsWhen.current && !countsWhen.current(gameNow)) return;
       const { data } = await inRoom(supabase.from('answer_counts').select('*'));
       if (!alive.current || !data) return;
       const rows = data as (Count & { updated_at?: string })[];
@@ -127,6 +137,7 @@ export function useLive(): Live {
 
     syncClock();
     all();
+    let up = false;
     const ch = supabase
       .channel('live-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game', ...roomFilter }, (p) => {
@@ -136,7 +147,8 @@ export function useLive(): Live {
       // Points and answer counters arrive by the fast ping only (whoever writes them sends it), not also as
       // database changes: that halved the realtime messages, whose per-second cap is shared by every game.
       .subscribe((status) => {
-        setOnline(status === 'SUBSCRIBED');
+        up = status === 'SUBSCRIBED';
+        setOnline(up);
         watch('db', status);
         if (status === 'SUBSCRIBED') all();
       });
@@ -152,9 +164,16 @@ export function useLive(): Live {
     fast = fastCh;
     const onLocal = (e: Event) => onPing((e as CustomEvent).detail);
     addEventListener(LOCAL_PING, onLocal);
-    // Safety net if a live message gets lost: the game and the counters every 4 s, the points every 8 s.
-    let tick = 0;
-    const safety = setInterval(() => { fetchGame('safety'); fetchCounts('safety'); if (++tick % 2 === 0) fetchScores('safety'); }, 4000);
+    // Safety net: the game and the counters every 8 s while the live channel is up (in case a message
+    // gets lost), every 3 s while it is down (the game keeps moving without it); the points half as often.
+    // A hidden tab (TV in the background, locked phone) skips it: it catches up when it becomes visible.
+    let tick = 0, lastSafety = 0;
+    const safety = setInterval(() => {
+      const now = Date.now();
+      if (document.visibilityState === 'hidden' || now - lastSafety < (up ? SAFETY_MS.online : SAFETY_MS.offline) - 100) return;
+      lastSafety = now;
+      fetchGame('safety'); fetchCounts('safety'); if (++tick % 2 === 0) fetchScores('safety');
+    }, 1000);
     const resync = setInterval(() => syncClock(3), 4 * 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') { syncClock(); all(); } };
     document.addEventListener('visibilitychange', onVisible);

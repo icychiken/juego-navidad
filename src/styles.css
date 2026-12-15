@@ -257,6 +257,7 @@ input.field:focus, textarea.field:focus { border-color: var(--gold); outline: no
 .wait { text-align: center; padding: 2em 0.5em; }
 .wait .big { font-size: 3.5em; }
 .toast { position: fixed; left: 50%; bottom: 1.2em; transform: translateX(-50%); background: var(--snow); color: var(--ink); padding: 0.7em 1.1em; border-radius: 999px; font-weight: 700; z-index: 10; }
+.net-banner { position: sticky; top: 0; z-index: 11; background: var(--gold); color: var(--fir); text-align: center; font-weight: 700; padding: 0.45em 0.8em; border-radius: 0 0 14px 14px; }
 
 /* =================== Panel =================== */
 .panel { min-height: 100%; font-size: 16px; max-width: 1100px; margin: 0 auto; padding: 1em; display: flex; flex-direction: column; gap: 1em; }

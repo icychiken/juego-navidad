@@ -14,6 +14,26 @@ import { PhoneRound } from './rounds';
 import Feedback from './Feedback';
 import Support from './Support';
 
+// Phones only show the answer counters in the race (who bet on which horse).
+const PHONE_LIVE = { countsWhen: (g: Game | null) => g?.round === 6 };
+
+/** True once the live connection has been down for a moment (not on the first load, not for a blink). */
+function useReconnecting(online: boolean) {
+  const [shown, setShown] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const on = () => setOffline(false), off = () => setOffline(true);
+    addEventListener('online', on); addEventListener('offline', off);
+    return () => { removeEventListener('online', on); removeEventListener('offline', off); };
+  }, []);
+  useEffect(() => {
+    if (online) return;
+    const t = setTimeout(() => setShown(true), 2500);
+    return () => { clearTimeout(t); setShown(false); };
+  }, [online]);
+  return offline ? 'Sin conexión: revisa el wifi o los datos' : !online && shown ? 'Reconectando…' : '';
+}
+
 const TOKEN_KEY = IS_FAMILION ? `familion-token-${ROOM}` : 'jn-token';
 
 export interface Status { pair: Pair; score: number; answer: any; vote: number | null }
@@ -24,13 +44,14 @@ export interface Ctx {
 }
 
 export default function Phone() {
-  const live = useLive();
+  const live = useLive(PHONE_LIVE);
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) ?? '');
   const [status, setStatus] = useState<Status | null>(null);
   const [item, setItem] = useState<Item | null>(null);
   const [msg, setMsg] = useState('');
   const [k, setK] = useState(0);
   const g = live.game;
+  const reconnecting = useReconnecting(live.online);
 
   const toast = useCallback((s: string) => { setMsg(s); setTimeout(() => setMsg(''), 2600); }, []);
   const refresh = useCallback(() => setK((x) => x + 1), []);
@@ -40,7 +61,7 @@ export default function Phone() {
     phone.status(token).then(setStatus).catch((e: Error) => {
       if (/desconocida/.test(e.message)) { localStorage.removeItem(TOKEN_KEY); setToken(''); setStatus(null); }
     });
-  }, [token, g?.round, g?.phase, g?.item, g?.step, live.scores.length, live.answersVersion, k]);
+  }, [token, g?.round, g?.phase, g?.item, g?.step, live.scores.length, k]); // my status only changes with my own answers (refresh) or new points
 
   useEffect(() => {
     if (!g || g.round < 1 || g.round > 7 || g.round === 6) { setItem(null); return; } // la carrera no usa preguntas
@@ -73,6 +94,7 @@ export default function Phone() {
           <span className="pts" aria-label={T.yourPoints}>{hidden ? '🤫' : `${status?.score ?? 0} pts`}</span>
         </header>
       )}
+      {reconnecting && g && <div className="net-banner" role="status">{reconnecting}</div>}
       <main className="phone-body">{body}</main>
       <AnimatePresence>{msg && <motion.div className="toast" role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>{msg}</motion.div>}</AnimatePresence>
     </div>
