@@ -56,7 +56,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
   const chosen: number | undefined = status?.answer?.choice;
   const over = useTimeUp(g.timer_ends_at);
   if (g.phase === 'play' && g.step === LITTLE_STEP) {
-    return <Center big="🧒" text="¡Pregunta del peque!" sub={SHOW_EN ? 'Dadle el móvil al más joven de la pareja · Give the phone to the youngest' : 'Dale el móvil al más joven'} />;
+    return <Center big="🧒" text="¡Pregunta del peque!" sub={IS_FAMILION ? 'Dale el móvil al más joven · Give the phone to the youngest' : 'Dadle el móvil al más joven de la pareja · Give the phone to the youngest'} />;
   }
   if (g.phase === 'reveal') {
     const correct = item?.solution?.index;
@@ -277,7 +277,7 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
         <span className="muted">{IS_FAMILION ? '¡Dibuja!' : 'Dibuixeu! · ¡Dibujad!'}</span><Clock endsAt={g.timer_ends_at} />
       </div>
       <div className="card" style={{ textAlign: 'center' }}>
-        <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta' : 'Paraula secreta · Palabra secreta'}</div>
+        <div className="muted" style={{ fontSize: '0.85em' }}>{IS_FAMILION ? 'Palabra secreta · Secret word' : 'Paraula secreta · Palabra secreta'}</div>
         <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
         {word && !IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
         <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>{SHOW_EN ? 'Sin letras ni números · No letters or numbers' : 'Sin letras ni números'}</div>

@@ -367,7 +367,7 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
       <div className="canvas-frame"><canvas ref={cv} aria-label="Dibujo en directo" /></div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2vh' }}>
         <div>
-          <div className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Dibuja' : 'Dibuixa · Dibuja · Drawing'}</div>
+          <div className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Dibuja · Drawing' : 'Dibuixa · Dibuja · Drawing'}</div>
           {drawer && <div style={{ fontSize: '1.2em', marginTop: '0.4em' }}><PairTag pair={drawer} /></div>}
         </div>
         {reveal && word ? (
@@ -387,7 +387,7 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
           )}
         </AnimatePresence>
         <div>
-          <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado' : 'Ho han endevinat · Lo han adivinado'}</div>
+          <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado · Guessed it' : 'Ho han endevinat · Lo han adivinado'}</div>
           <div style={{ display: 'flex', flexDirection: IS_FAMILION ? 'row' : 'column', flexWrap: 'wrap', gap: '0.5em', fontSize: IS_FAMILION ? '0.8em' : undefined }}>
             <AnimatePresence>
               {guesses.map((x, i) => {

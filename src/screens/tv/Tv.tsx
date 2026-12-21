@@ -223,7 +223,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
       <div>
         <h1 className="tv-title">{IS_FAMILION ? BRAND : <>Juego de<br />Navidad</>}</h1>
         <p style={{ fontSize: '1.2em', marginTop: '3vh' }}>{IS_FAMILION ? 'Cada uno con su móvil: escanea el código y escribe tu nombre.' : 'Una persona de cada pareja: escanead el código con el móvil.'}</p>
-        {SHOW_EN && <p className="sub">One person per pair: scan the code with your phone.</p>}
+        {SHOW_EN && <p className="sub">{IS_FAMILION ? 'Everyone on their own phone: scan the code and type your name.' : 'One person per pair: scan the code with your phone.'}</p>}
         {IS_FAMILION && <VoteQr />}
         <p className="counter" style={{ marginTop: '2vh' }}><b>{joined.length}</b> de {live.pairs.length} {IS_FAMILION ? 'jugadores' : 'parejas'} dentro</p>
         <div className="tag-cloud" style={{ marginTop: '1.5vh', ...(IS_FAMILION && joined.length > 4 ? { fontSize: '0.75em' } : {}) }}>

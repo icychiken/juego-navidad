@@ -1,7 +1,7 @@
 /**
  * Texts that differ between the two games. The code is shared; the words are not.
  *  - familia: teams of two or three, spoken to in plural (vosotros), Spanish + English subtitles.
- *  - familion: one player per phone, spoken to as tú, Spanish only, no family names.
+ *  - familion: one player per phone, spoken to as tú, Spanish + English subtitles, no family names.
  * Anything said to players that depends on the edition goes here, never inline in a screen.
  */
 import { IS_FAMILION } from './edition';
@@ -70,12 +70,12 @@ const familia = {
 const familion: typeof familia = {
   changeUntilEnd: 'Puedes cambiarla hasta el final',
   canChange: 'Puedes cambiarla',
-  tryAgain: 'Puedes probar varias veces.',
-  pickHorse: 'Elige caballo',
+  tryAgain: 'Puedes probar varias veces. You can try several times.',
+  pickHorse: 'Elige caballo · Pick a horse',
   horseIsYours: (name: string) => `¡${name} es tuyo!`,
   yours: '¡Tuyo!',
   takenByOther: 'Ya lo llevan dos jugadores',
-  placeBet: '¡Apuesta!',
+  placeBet: '¡Apuesta! · Place your bet',
   yourHorse: 'Tu caballo',
   youHave: (n: number) => `Tienes ${n} puntos.`,
   allYouHave: ' (todo lo que tienes)',
@@ -104,27 +104,27 @@ const familion: typeof familia = {
   botsPlayAlone: 'Los jugadores de prueba juegan solos (deja este panel abierto)',
   watchTv: 'Mira la tele',
   watchTvBang: '¡Mira la tele!',
-  watchTvSub: 'Mira la tele',
+  watchTvSub: 'Mira la tele · Watch the TV',
   noPairsYet: 'Aún no hay jugadores',
-  noPairsYetSub: 'Escanea el QR de la tele para unirte.',
+  noPairsYetSub: 'Escanea el QR de la tele para unirte. Scan the QR code on the TV to join.',
   youreIn: '¡Ya estás dentro! Mira la tele.',
-  youreInSub: '',
+  youreInSub: "You're in! Watch the TV.",
   noOtherAnswers: 'No hay respuestas de otros jugadores.',
   resetHelp: 'Borra respuestas, votos y puntos, y vuelve a la bienvenida. Los jugadores se mantienen pero tienen que volver a unirse.',
   tvDrawTitle: '¡Estos son los jugadores!',
-  tvRaceSub: (betting: boolean, min: number) => (betting ? `Apuesta mínima: ${min} puntos.` : 'Cada uno elige caballo en su móvil. Caben dos jugadores por caballo.'),
-  tvAwardsSub: '',
-  tvCongratsSub: '',
-  humYourTurn: '¡Te toca tararear!',
+  tvRaceSub: (betting: boolean, min: number) => (betting ? `Apuesta mínima: ${min} puntos. Minimum bet: ${min} points.` : 'Cada uno elige caballo en su móvil. Caben dos jugadores por caballo. Pick your horse on your phone: two players per horse.'),
+  tvAwardsSub: 'Special prizes',
+  tvCongratsSub: 'Congratulations!',
+  humYourTurn: '¡Te toca tararear! · Your turn to hum',
   humHow: 'Tararéala para todos: <na-na-na>, sin decir la letra ni el título. Que no vean tu pantalla.',
   humGain: 'Ganas 25 por cada uno que acierte la canción.',
   humSaved: 'Guardado ✓ Puedes cambiarlo hasta el final',
-  tvQuipWrite: 'Escribe en el móvil la respuesta más graciosa',
-  tvQuipVote: 'Vota tu favorita en el móvil (no la tuya)',
-  tvCategory: 'Categoría',
+  tvQuipWrite: 'Escribe en el móvil la respuesta más graciosa · Write the funniest answer on your phone',
+  tvQuipVote: 'Vota tu favorita en el móvil (no la tuya) · Vote for your favourite (not your own)',
+  tvCategory: 'Categoría · Category',
   awardR3: 'Conoce a la mesa',
   r3Name: 'Lo que votó la mesa',
-  thanksForPlaying: 'Gracias por jugar',
+  thanksForPlaying: 'Gracias por jugar · Thanks for playing',
 };
 
 export const T = IS_FAMILION ? familion : familia;
