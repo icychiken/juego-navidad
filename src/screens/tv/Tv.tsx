@@ -174,6 +174,7 @@ function VoteQr() {
       <div style={{ fontSize: '0.95em' }}>
         <b className="gold">Encuesta secreta, antes de empezar:</b><br />
         desde el botón de tu móvil (o escaneando este código) contesta las preguntas.<br />
+        <span className="sub" style={{ fontSize: '0.85em' }}>Secret survey before we start: answer it from your phone or scan this code.</span><br />
         <span className="counter"><b>{n}</b> {n === 1 ? 'persona ha' : 'personas han'} contestado</span>
       </div>
     </div>
@@ -311,7 +312,7 @@ export function RoundIntro({ g, live }: { g: Game; live: Live }) {
       </ul>
       {g.round <= 6 && (
         <div style={{ marginTop: '3vh', display: 'flex', alignItems: 'center', gap: '0.8em', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <span className="gold">🍯 Turrón dorado: activadlo ahora en el móvil para doblar los puntos de esta ronda.</span>
+          <span className="gold">🍯 Turrón dorado: {IS_FAMILION ? 'actívalo' : 'activadlo'} ahora en el móvil para doblar los puntos de esta ronda.<span className="sub" style={{ display: 'block', fontSize: '0.8em', textAlign: 'center' }}>Golden nougat: use it now on your phone to double this round’s points.</span></span>
           {turrons.map((p) => (
             <motion.span key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }}><PairTag pair={p} /></motion.span>
           ))}

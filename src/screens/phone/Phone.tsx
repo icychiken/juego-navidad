@@ -134,24 +134,24 @@ function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => voi
   return (
     <>
       <h1>¿Cómo te llamas?</h1>
-      <p className="sub" style={{ margin: 0 }}>Cada uno juega con su móvil.</p>
+      <p className="sub" style={{ margin: 0 }}>Cada uno juega con su móvil. What’s your name? Everyone plays on their own phone.</p>
       <form className="card" onSubmit={create} style={{ display: 'flex', flexDirection: 'column', gap: '0.8em' }}>
         <label>
-          <b>Tu nombre</b>
+          <b>Tu nombre <span className="sub" style={{ fontWeight: 400 }}>· Your name</span></b>
           <input className="field" style={{ marginTop: '0.4em' }} value={name} onChange={(e) => setName(e.target.value)}
             maxLength={20} placeholder="Por ejemplo: Ana" autoComplete="given-name" required />
         </label>
         <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Saldrá en las votaciones de la encuesta. Si hay dos con el mismo nombre, añade la inicial del apellido.</p>
         {taken && <p className="gold" style={{ margin: 0 }}>Ya hay alguien con ese nombre. ¿Eres tú en otro móvil? Usa el botón de abajo.</p>}
         <div>
-          <b>Tu emoji</b>
+          <b>Tu emoji <span className="sub" style={{ fontWeight: 400 }}>· Your emoji</span></b>
           <div className="emoji-grid" style={{ marginTop: '0.5em' }}>
             {EMOJIS.map((x) => (
               <button type="button" key={x} className={x === emoji ? 'on' : ''} onClick={() => setEmoji(x)} aria-pressed={x === emoji}>{x}</button>
             ))}
           </div>
         </div>
-        <button className="btn" disabled={busy || !name.trim() || taken}>{busy ? 'Entrando…' : 'Entrar a jugar'}</button>
+        <button className="btn" disabled={busy || !name.trim() || taken}>{busy ? 'Entrando…' : 'Entrar a jugar · Join'}</button>
       </form>
       {err && <p role="alert" className="gold">{err}</p>}
       {live.pairs.length > 0 && <button className="btn ghost" style={{ color: 'var(--snow)' }} onClick={() => setBack(true)}>Ya estaba dentro (cambio de móvil)</button>}
@@ -234,14 +234,14 @@ function Main({ ctx }: { ctx: Ctx }) {
       try { surveyDone = localStorage.getItem(`familion-encuesta-hecha-${ROOM}`) === '1'; } catch { /* private mode */ }
       return surveyDone ? (
         <>
-          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Encuesta hecha ✓ Mira la tele: empezamos enseguida." />
+          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Encuesta hecha ✓ Mira la tele: empezamos enseguida. Survey done! Watch the TV." />
           <a className="btn ghost" href={roomLink('votar')}>Cambiar mis respuestas</a>
         </>
       ) : (
         <>
-          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Ahora contesta la encuesta secreta" />
-          <a className="btn" href={roomLink('votar')}>Contestar la encuesta secreta</a>
-          <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.</p>
+          <Center big={me.emoji || '🎁'} text={`¡Ya estás dentro, ${me.team_name ?? me.members}!`} sub="Ahora contesta la encuesta secreta · Now answer the secret survey" />
+          <a className="btn" href={roomLink('votar')}>Contestar la encuesta · Answer the survey</a>
+          <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Espera a que entren todos: votarás entre sus nombres.<br /><span className="sub">Wait until everyone has joined: you’ll vote for one of them.</span></p>
         </>
       );
     }
@@ -249,7 +249,7 @@ function Main({ ctx }: { ctx: Ctx }) {
   }
   if (g.round === 8) {
     // The TV reveals 3rd, 2nd and 1st one by one (winner at step 3, after a drumroll): show results on the phone from step 4.
-    if (g.step < 4) return <Center big="🥁" text="Mira la tele" sub="Se está desvelando el podio…" />;
+    if (g.step < 4) return <Center big="🥁" text="Mira la tele" sub={SHOW_EN ? 'Se está desvelando el podio… · Watch the TV: the podium is being revealed' : 'Se está desvelando el podio…'} />;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
     const end = <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad · Thanks for playing! Merry Christmas' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
     return IS_FAMILION ? <>{end}<Feedback /><Support /></> : end;
@@ -290,7 +290,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
         ) : (
           <button className="turron" onClick={use}>
             <span className="ico">🍯</span>
-            <span>Usar el turrón dorado en esta ronda<br /><span style={{ fontWeight: 400, fontSize: '0.85em' }}>Doble de puntos. Solo una vez en todo el juego.</span></span>
+            <span>Usar el turrón dorado en esta ronda<br /><span style={{ fontWeight: 400, fontSize: '0.85em' }}>Doble de puntos. Solo una vez en todo el juego.{SHOW_EN && <><br /><i>Golden nougat: double points this round. Once per game.</i></>}</span></span>
           </button>
         )
       )}

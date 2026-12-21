@@ -10,7 +10,7 @@ import type { Item } from '../../logic/types';
 
 /** Before round 3 (best in the welcome): every question of the survey, one after another. */
 function LobbyVote() {
-  const [qs, setQs] = useState<{ idx: number; prompt: { es: string }; options: { es: string }[] }[] | null>(null);
+  const [qs, setQs] = useState<{ idx: number; prompt: { es: string; en?: string }; options: { es: string }[] }[] | null>(null);
   const [i, setI] = useState(0);
   const [msg, setMsg] = useState('');
   const key = `familion-encuesta-hecha-${ROOM}`;
@@ -24,7 +24,7 @@ function LobbyVote() {
       <div className="card" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '2.4em' }}>✅</div>
         <h2>¡Encuesta hecha!</h2>
-        <p>Tus votos son secretos. Saldrán en la ronda 3.</p>
+        <p>Tus votos son secretos. Saldrán en la ronda 3.<span className="sub" style={{ display: 'block', fontSize: '0.85em' }}>Survey done! Your votes are secret and will show up in round 3.</span></p>
         <a className="btn" href={roomLink('jugar')} style={{ marginBottom: '0.6em' }}>Volver al juego</a>
         <button className="btn ghost" onClick={() => { setDone(false); setI(0); try { localStorage.removeItem(key); } catch { /* */ } load(); }}>Cambiar mis respuestas</button>
       </div>
@@ -42,10 +42,11 @@ function LobbyVote() {
   return (
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}>
-        <span className="muted">Encuesta secreta · {i + 1} de {qs.length}</span>
+        <span className="muted">Encuesta secreta · Secret survey · {i + 1} / {qs.length}</span>
         <button className="btn ghost small" onClick={load}>Actualizar nombres</button>
       </div>
       <h2 style={{ margin: 0 }}>{q.prompt?.es}</h2>
+      {q.prompt?.en && <p className="sub" style={{ margin: 0 }}>{q.prompt.en}</p>}
       <div className="pick-list">
         {q.options.map((o, k) => <button key={k} className="pick" onClick={() => tap(k)}>{o.es}</button>)}
       </div>
@@ -92,6 +93,7 @@ export default function Vote() {
       <div className="card" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '2.4em' }}>🗳️</div>
         <h2>¡Listo! Deja esta página abierta</h2>
+        <p className="sub" style={{ marginTop: 0 }}>Done! Keep this page open.</p>
         <p style={{ marginBottom: 0 }}>En la ronda 3, cuando salga una votación en la tele, aquí aparecerán las opciones para votar en secreto.</p>
       </div>
     );
@@ -103,6 +105,7 @@ export default function Vote() {
           {left !== null && <b className="gold" style={{ fontSize: '1.4em' }}>{Math.ceil(left)}s</b>}
         </div>
         <h2 style={{ margin: 0 }}>{item.prompt?.es}</h2>
+        {item.prompt?.en && <p className="sub" style={{ margin: 0 }}>{item.prompt.en}</p>}
         <div className="pick-list">
           {opts.map((o, i) => (
             <button key={i} className={'pick' + (mine === i ? ' on' : '')} disabled={left !== null && left <= 0} onClick={() => tap(i)}>{o.es}</button>

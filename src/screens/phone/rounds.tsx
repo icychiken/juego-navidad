@@ -60,7 +60,7 @@ function Q1({ ctx }: { ctx: Ctx }) {
   }
   if (g.phase === 'reveal') {
     const correct = item?.solution?.index;
-    if (chosen === undefined) return <Center big="⌛" text="No contestasteis a tiempo" sub={`Era la ${SHAPES[correct] ?? ''}`} />;
+    if (chosen === undefined) return <Center big="⌛" text={IS_FAMILION ? 'No contestaste a tiempo' : 'No contestasteis a tiempo'} sub={`Era la ${SHAPES[correct] ?? ''} · Time’s up! It was ${SHAPES[correct] ?? ''}`} />;
     return chosen === correct
       ? <Center big="🎉" text={`¡Correcto! +${myPoints(ctx, `r1:${g.item}`)}`} sub="Correct!" />
       : <Center big="😅" text={`Era la ${SHAPES[correct] ?? '?'}`} sub="Not this time" />;
@@ -169,6 +169,7 @@ function Q3Vote({ ctx }: { ctx: Ctx }) {
       <p className="muted" style={{ margin: 0 }}>{voting
         ? 'Tu voto personal. Los demás votan con su móvil desde el QR de la tele.'
         : '¿Qué opción ha votado más gente? 40 puntos por cada persona que la votó.'}</p>
+      {SHOW_EN && <p className="sub" style={{ margin: 0 }}>{voting ? 'Your own secret vote.' : 'Which one did most people vote for? 40 points per vote.'}</p>}
       <div className="pick-list">
         {opts.map((o, i) => {
           const on = voting ? mine === i : guess === o.es;

@@ -13,7 +13,7 @@ export type Result = { ok: boolean; reason?: string; [k: string]: any };
 /** Phone side: every call carries the pair token. */
 export const phone = {
   join: (pairId: string, code?: string) => andPing('pairs', rpc<string>('join_pair', { p_pair: pairId, p_code: code ?? null })),
-  lobbyQuestions: () => rpc<{ idx: number; prompt: { es: string }; options: { es: string }[] }[]>('lobby_questions'),
+  lobbyQuestions: () => rpc<{ idx: number; prompt: { es: string; en?: string }; options: { es: string }[] }[]>('lobby_questions'),
   lobbyVote: (respondent: string, idx: number, choice: number) => rpc<Result>('cast_lobby_vote', { p_respondent: respondent, p_idx: idx, p_choice: choice }),
   lobbyVoters: () => rpc<number>('lobby_voters'),
   tableVote: (respondent: string, choice: number) => andPing('counts', rpc<Result>('cast_table_vote', { p_respondent: respondent, p_choice: choice })),

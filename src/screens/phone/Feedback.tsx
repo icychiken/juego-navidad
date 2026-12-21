@@ -70,18 +70,18 @@ export default function Feedback() {
     <form className="card" onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: '0.9em', textAlign: 'left' }}>
       <div>
         <h2 style={{ margin: 0, fontSize: '1.15em' }}>¿Qué tal la partida?</h2>
-        <p className="muted" style={{ margin: '0.2em 0 0', fontSize: '0.85em' }}>Tres preguntas rápidas. Todo es opcional.</p>
+        <p className="muted" style={{ margin: '0.2em 0 0', fontSize: '0.85em' }}>Tres preguntas rápidas. Todo es opcional. · How was the game? Three quick questions, all optional.</p>
       </div>
       <label>
-        <b>¿Qué es lo que más te ha gustado?</b>
+        <b>¿Qué es lo que más te ha gustado?</b> <span className="sub">What did you like most?</span>
         <textarea className="field" rows={2} maxLength={600} style={{ marginTop: '0.4em' }} value={liked} onChange={(e) => setLiked(e.target.value)} />
       </label>
       <label>
-        <b>¿Qué cambiarías?</b>
+        <b>¿Qué cambiarías?</b> <span className="sub">What would you change?</span>
         <textarea className="field" rows={2} maxLength={600} style={{ marginTop: '0.4em' }} value={change} onChange={(e) => setChange(e.target.value)} />
       </label>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend><b>¿Pagarías por usarlo en tus fiestas?</b></legend>
+        <legend><b>¿Pagarías por usarlo en tus fiestas?</b> <span className="sub">Would you pay to use it at your parties?</span></legend>
         <div className="chips" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
           {PAY.map(([v, l]) => <button type="button" key={v} className={chip(pay === v)} aria-pressed={pay === v} onClick={() => setPay(pay === v ? null : v)}>{l}</button>)}
         </div>

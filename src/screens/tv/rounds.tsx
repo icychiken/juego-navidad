@@ -331,7 +331,7 @@ function R3Vote({ g, live, item, total }: { g: Game; live: Live; item: Item; tot
             </>
           ) : (
             <>
-              <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>¿Qué ha votado <b className="gold">más gente</b>?<br /><span className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Elige en tu móvil' : 'Elegid en el móvil del equipo'} · 40 puntos por cada voto</span></p>
+              <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>¿Qué ha votado <b className="gold">más gente</b>?<br /><span className="muted" style={{ fontSize: '0.8em' }}>{IS_FAMILION ? 'Elige en tu móvil' : 'Elegid en el móvil del equipo'} · 40 puntos por cada voto</span><br /><span className="sub" style={{ fontSize: '0.7em' }}>What did most people vote? Pick on your phone · 40 points per vote</span></p>
               <Timer g={g} total={GUESS_SECONDS} />
               <Answered n={live.answered} of={players(live).length} />
             </>
