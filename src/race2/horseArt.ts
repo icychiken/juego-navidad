@@ -539,3 +539,7 @@ export function horseSVG(h: Horse, frame: number, opts: { number?: number } = {}
     + `<g transform="translate(0 ${f(by)}) rotate(${f(pitch)} ${BODY_PIVOT.x} ${BODY_PIVOT.y})">${saddleMarkup(h, opts.number)}<g transform="translate(0 ${f(jockeyOffset(s))})">${jockeyMarkup(h)}</g></g>`
     + `</svg>`;
 }
+
+// The 3D race (src/race3) builds its horse on this same skeleton, so both gallop alike.
+export { ap, bones, dir, angOf, limbPoint, tr, mul, rot };
+export type { Bones, M, P };

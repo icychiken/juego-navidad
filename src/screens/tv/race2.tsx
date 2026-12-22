@@ -38,7 +38,7 @@ function hasFastWebGL(): boolean {
   } catch { return false; }
 }
 
-export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entries: Entry[]; onFail: () => void }) {
+export function Race2({ g, live, entries, onFail, create = createRaceScene, patient = false }: { g: Game; live: Live; entries: Entry[]; onFail: () => void; create?: typeof createRaceScene; /** Trial page: keep going however slow the screen is, and allow starting mid-race. */ patient?: boolean }) {
   const race = g.race!;
   const seed = useMemo(() => pickSeed(race.order, race.seed), [race.order, race.seed]);
   const track = useMemo(() => buildRace(race.order, seed), [race.order, seed]);
@@ -74,7 +74,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       console.error('Carrera 3D: paso a la clásica (' + why + ')', e ?? '');
       metric('race_fallback', 0, { round: 6, meta: { why } });
       // Remembered on this screen (same switch as the C key, which brings the 3D race back).
-      if (why !== 'error') { try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ } dispatchEvent(new Event('jn-race-classic')); }
+      if (why !== 'error' && create === createRaceScene) { try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ } dispatchEvent(new Event('jn-race-classic')); }
       onFail();
     };
     const loop = (now: number) => {
@@ -82,7 +82,7 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
       raf = requestAnimationFrame(loop);
       const gap = last < 0 ? 16 : now - last;
       // Two seconds' worth of frames slower than 5 per second: this screen cannot run the 3D race.
-      if (scene) { slow = gap > 200 ? slow + gap : 0; if (slow > 2000) return giveUp('lenta'); }
+      if (scene) { slow = gap > 200 ? slow + gap : 0; if (slow > 2000 && !patient) return giveUp('lenta'); }
       const dt = last < 0 ? 1 / 60 : Math.min(0.1, gap / 1000); last = now;
       const c = raceClock((anchor + now - start) / 1000);
       const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
@@ -107,9 +107,9 @@ export function Race2({ g, live, entries, onFail }: { g: Game; live: Live; entri
     document.addEventListener('visibilitychange', onVis);
     if (!hasFastWebGL()) { queueMicrotask(() => giveUp('sin gráfica')); return () => { alive = false; document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); audio.stop(); }; }
     // The scene must be ready before the horses have run 3 seconds; later than that it is no use.
-    const deadline = setTimeout(() => { if (!scene) giveUp('carga lenta'); }, Math.max(0, start + COUNTDOWN * 1000 + 3000 - serverNow()));
+    const deadline = setTimeout(() => { if (!scene && !patient) giveUp('carga lenta'); }, Math.max(0, start + COUNTDOWN * 1000 + 3000 - serverNow()));
     const t0 = performance.now();
-    createRaceScene(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
+    create(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
       .then((s) => {
         if (!alive) { s.destroy(); return; }
         scene = s;
