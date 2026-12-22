@@ -14,13 +14,13 @@ const respondent = () => {
 };
 
 type Pay = 'no' | 'quizas' | 'si';
-const PAY: [Pay, string][] = [['si', 'Sí'], ['quizas', 'Quizás'], ['no', 'No']];
-const PRICES = [['<3', 'Menos de 3 €'], ['3-5', '3–5 €'], ['5-10', '5–10 €'], ['>10', 'Más de 10 €']];
+const PAY: [Pay, string][] = [['si', 'Sí · Yes'], ['quizas', 'Quizás · Maybe'], ['no', 'No']];
+const PRICES = [['<3', 'Menos de 3 € · Under €3'], ['3-5', '3–5 €'], ['5-10', '5–10 €'], ['>10', 'Más de 10 € · Over €10']];
 
 const reasons: Record<string, string> = {
-  email: 'Ese correo no parece válido.',
-  consent: 'Marca la casilla para que podamos escribirte.',
-  empty: 'Escribe algo o marca una opción antes de enviar.',
+  email: 'Ese correo no parece válido. · That email doesn\'t look right.',
+  consent: 'Marca la casilla para que podamos escribirte. · Tick the box so we can email you.',
+  empty: 'Escribe algo o marca una opción antes de enviar. · Write something or pick an option first.',
 };
 
 /** Familion only: short opinion form at the end of the game, plus an opt-in email for news. */
@@ -53,15 +53,15 @@ export default function Feedback() {
         p_source: `partida-${ROOM}`,
       });
       if (r.ok) setState('sent');
-      else { setErr(reasons[r.reason ?? ''] ?? 'No se ha podido enviar. Prueba otra vez.'); setState('idle'); }
-    } catch { setErr('No se ha podido enviar. Prueba otra vez.'); setState('idle'); }
+      else { setErr(reasons[r.reason ?? ''] ?? 'No se ha podido enviar. Prueba otra vez. · Couldn\'t send it. Please try again.'); setState('idle'); }
+    } catch { setErr('No se ha podido enviar. Prueba otra vez. · Couldn\'t send it. Please try again.'); setState('idle'); }
   };
 
   if (state === 'sent') return (
     <div className="card" role="status">
-      <h2 style={{ margin: 0, fontSize: '1.15em' }}>¡Gracias! 🎁</h2>
-      <p style={{ margin: '0.4em 0 0' }}>{email.trim() ? 'Te escribiremos cuando haya novedades. Puedes darte de baja cuando quieras.' : 'Lo leeremos todo.'}</p>
-      <button className="btn ghost" style={{ color: 'var(--snow)', marginTop: '0.6em' }} onClick={() => setState('idle')}>Cambiar mi respuesta</button>
+      <h2 style={{ margin: 0, fontSize: '1.15em' }}>¡Gracias! 🎁 <span className="sub">Thank you!</span></h2>
+      <p style={{ margin: '0.4em 0 0' }}>{email.trim() ? 'Te escribiremos cuando haya novedades. Puedes darte de baja cuando quieras. · We\'ll email you when there\'s news. You can unsubscribe any time.' : 'Lo leeremos todo. · We\'ll read every word.'}</p>
+      <button className="btn ghost" style={{ color: 'var(--snow)', marginTop: '0.6em' }} onClick={() => setState('idle')}>Cambiar mi respuesta · Change my answer</button>
     </div>
   );
 
@@ -88,25 +88,25 @@ export default function Feedback() {
       </fieldset>
       {pay && pay !== 'no' && (
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend><b>¿Cuánto por una noche de juego?</b></legend>
+          <legend><b>¿Cuánto por una noche de juego?</b> <span className="sub">How much for one game night?</span></legend>
           <div className="chips" style={{ gridTemplateColumns: '1fr 1fr' }}>
             {PRICES.map(([v, l]) => <button type="button" key={v} className={chip(price === v)} aria-pressed={price === v} onClick={() => setPrice(price === v ? null : v)}>{l}</button>)}
           </div>
         </fieldset>
       )}
       <label>
-        <b>Avísame cuando salga Familion</b>
+        <b>Avísame cuando salga Familion</b> <span className="sub">Let me know when Familion comes out</span>
         <input className="field" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder="tu@correo.com"
           style={{ marginTop: '0.4em' }} value={email} onChange={(e) => { setEmail(e.target.value); if (!e.target.value.trim()) setNotify(false); }} />
       </label>
       {email.trim() && (
         <label style={{ display: 'flex', gap: '0.6em', alignItems: 'flex-start', fontSize: '0.9em' }}>
           <input type="checkbox" checked={notify} onChange={(e) => { setNotify(e.target.checked); setErr(''); }} style={{ marginTop: '0.25em', width: '1.2em', height: '1.2em' }} />
-          <span>Acepto que Familion me escriba a este correo con novedades. Solo para eso, y puedo darme de baja cuando quiera. <a href="#/privacidad" className="gold">Privacidad</a></span>
+          <span>Acepto que Familion me escriba a este correo con novedades. Solo para eso, y puedo darme de baja cuando quiera. <span className="sub" style={{ display: 'block' }}>I agree that Familion may email me with news. Only for that, and I can unsubscribe any time.</span> <a href="#/privacidad" className="gold">Privacidad · Privacy</a></span>
         </label>
       )}
       {err && <p role="alert" className="gold" style={{ margin: 0 }}>{err}</p>}
-      <button className="btn" disabled={state === 'busy'}>{state === 'busy' ? 'Enviando…' : 'Enviar opinión'}</button>
+      <button className="btn" disabled={state === 'busy'}>{state === 'busy' ? 'Enviando… · Sending…' : 'Enviar opinión · Send'}</button>
     </form>
   );
 }
