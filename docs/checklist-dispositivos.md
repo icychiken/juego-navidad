@@ -43,3 +43,8 @@ Anota en cada línea ✓ / ✗ y el modelo del móvil.
 ## Familion
 - [ ] Nada en inglés en la tele, el panel ni los móviles (fíjate en la revelación del dibujo).
 - [ ] El móvil y el panel hablan de «tú».
+
+## Carrera en 3D (desde el 22 dic 2026)
+- [ ] En la tele con la que se va a jugar: abrir `#/demo-carrera` y ver una carrera entera. Tiene que ir fluida.
+- [ ] Si va a tirones, la tecla **C** cambia el dibujo: 3D → 2D → clásica. Esa pantalla lo recuerda.
+- [ ] Si la 3D falla o va muy lenta, la tele pasa sola a la 2D (y de ahí a la clásica) sin parar la carrera.

@@ -3,12 +3,12 @@ import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
 import type { Game, Pair } from '../../logic/types';
 import { Knit, Snow } from '../../components/common';
-import { R6, useClassicRace } from '../tv/race';
+import { R6, useRaceMode } from '../tv/race';
 
 /** Public preview of the race with made-up teams: no presenter PIN and no game data needed. */
 export default function RaceDemo() {
   const [k, setK] = useState(0);
-  const [classic, toggle] = useClassicRace();
+  const [mode, toggle] = useRaceMode();
   const { g, live, data } = useMemo(() => {
     const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
     const skip = k === 0 ? Number(q.get('t') ?? 0) : 0; // ?t=50 starts the demo 50 s into the race
@@ -41,7 +41,7 @@ export default function RaceDemo() {
         <span className="round-name">Demostración de la carrera</span>
         <span>Equipos inventados</span>
         <span className="spacer" />
-        <button className="btn ghost small" onClick={toggle}>{classic ? 'Ver carrera nueva' : 'Ver carrera clásica'}</button>
+        <button className="btn ghost small" onClick={toggle}>Dibujo: {{ '3d': '3D', '2d': '2D', classic: 'clásica' }[mode]}</button>
         <button className="btn ghost small" onClick={() => setK((x) => x + 1)}>Otra carrera</button>
       </footer>
       <Knit />

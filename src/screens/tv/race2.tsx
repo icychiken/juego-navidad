@@ -12,7 +12,7 @@ import { metric } from '../../lib/metrics';
 import type { raceEntries } from '../../logic/derive';
 import { serverNow } from '../../lib/clock';
 import { sfx } from '../../lib/sound';
-import { createRaceScene, type RaceScene } from '../../race2/scene';
+import type { createRaceScene, RaceScene } from '../../race2/scene';
 import { createRaceAudio } from '../../race2/audio';
 import { JockeyHead } from '../../components/Horse';
 import { Confetti, PairTag } from '../../components/common';
@@ -26,7 +26,7 @@ const CAPTIONS: Record<RaceEvent['kind'], (name: string) => [string, string]> = 
   finish: () => ['¡Foto finish!', SHOW_EN ? 'Photo finish' : ''],
 };
 
-/** The new race: a PixiJS scene plus DOM overlays that change a few times per second. */
+/** The race: a WebGL scene (3D or 2D) plus DOM overlays that change a few times per second. */
 /** A WebGL context the browser does not flag as slow (software rendering, blocklisted GPU). */
 function hasFastWebGL(): boolean {
   try {
@@ -38,7 +38,13 @@ function hasFastWebGL(): boolean {
   } catch { return false; }
 }
 
-export function Race2({ g, live, entries, onFail, create = createRaceScene, patient = false }: { g: Game; live: Live; entries: Entry[]; onFail: () => void; create?: typeof createRaceScene; /** Trial page: keep going however slow the screen is, and allow starting mid-race. */ patient?: boolean }) {
+export function Race2({ g, live, entries, onFail, create, name }: {
+  g: Game; live: Live; entries: Entry[];
+  /** Draws the race: the 3D scene or the 2D one. */
+  create: typeof createRaceScene; name: string;
+  /** This drawing cannot go on; `remember` when it is this screen's fault and would happen again. */
+  onFail: (remember: boolean) => void;
+}) {
   const race = g.race!;
   const seed = useMemo(() => pickSeed(race.order, race.seed), [race.order, race.seed]);
   const track = useMemo(() => buildRace(race.order, seed), [race.order, seed]);
@@ -65,24 +71,24 @@ export function Race2({ g, live, entries, onFail, create = createRaceScene, pati
       return { emoji: p.emoji ?? '🏇', name: (p.team_name ?? p.members) + (q ? ` · ${q.emoji ?? ''} ${q.team_name ?? q.members}` : '') };
     });
     // The clock, captions and sound run from the first frame, even while the scene is still loading.
-    // If the 3D scene breaks or the device cannot draw it fast enough, switch to the classic race
+    // If the scene breaks or the device cannot draw it fast enough, switch to a simpler race
     // on its own (and remember it on this TV) instead of freezing in front of everyone.
     let failed = false, slow = 0;
     const giveUp = (why: string, e?: unknown) => {
       if (failed || !alive) return;
       failed = true;
-      console.error('Carrera 3D: paso a la clásica (' + why + ')', e ?? '');
-      metric('race_fallback', 0, { round: 6, meta: { why } });
-      // Remembered on this screen (same switch as the C key, which brings the 3D race back).
-      if (why !== 'error' && create === createRaceScene) { try { localStorage.setItem('jn-race-classic', '1'); } catch { /* private mode */ } dispatchEvent(new Event('jn-race-classic')); }
-      onFail();
+      console.error(`Carrera ${name}: paso a una más sencilla (${why})`, e ?? '');
+      metric('race_fallback', 0, { round: 6, meta: { why, name } });
+      // A slow download or a one-off error says nothing about this screen: next race it tries again.
+      onFail(why === 'lenta' || why === 'sin gráfica');
     };
     const loop = (now: number) => {
       if (failed) return;
       raf = requestAnimationFrame(loop);
       const gap = last < 0 ? 16 : now - last;
-      // Two seconds' worth of frames slower than 5 per second: this screen cannot run the 3D race.
-      if (scene) { slow = gap > 200 ? slow + gap : 0; if (slow > 2000 && !patient) return giveUp('lenta'); }
+      // Two seconds' worth of frames slower than 5 per second: this screen cannot run this race.
+      // The 3D scene gets longer because it first lowers its own quality.
+      if (scene) { slow = gap > 200 ? slow + gap : 0; if (slow > (scene.tooSlow ? 5000 : 2000) || scene.tooSlow?.()) return giveUp('lenta'); }
       const dt = last < 0 ? 1 / 60 : Math.min(0.1, gap / 1000); last = now;
       const c = raceClock((anchor + now - start) / 1000);
       const excite = c.stage === 'live' ? Math.max(0, Math.min(1, (c.t - 35) / 18)) : 1;
@@ -106,15 +112,16 @@ export function Race2({ g, live, entries, onFail, create = createRaceScene, pati
     const onVis = () => { last = -1; slow = 0; };
     document.addEventListener('visibilitychange', onVis);
     if (!hasFastWebGL()) { queueMicrotask(() => giveUp('sin gráfica')); return () => { alive = false; document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); audio.stop(); }; }
-    // The scene must be ready before the horses have run 3 seconds; later than that it is no use.
-    const deadline = setTimeout(() => { if (!scene && !patient) giveUp('carga lenta'); }, Math.max(0, start + COUNTDOWN * 1000 + 3000 - serverNow()));
+    // The scene must be ready before the horses have run 3 seconds. Coming in late (the TV was reloaded
+    // mid-race, or this scene takes over from a heavier one) it gets 6 seconds of its own.
+    const deadline = setTimeout(() => { if (!scene) giveUp('carga lenta'); }, Math.max(6000, start + COUNTDOWN * 1000 + 3000 - serverNow()));
     const t0 = performance.now();
     create(host.current!, { horses: HORSES, badges, reduceMotion: reduce, track })
       .then((s) => {
         if (!alive) { s.destroy(); return; }
         scene = s;
         // How long the scene took, and how far the horses were already running when it appeared (> 0 = late).
-        metric('race_load', performance.now() - t0, { round: 6, meta: { late: Math.round(serverNow() - start - COUNTDOWN * 1000) } });
+        metric('race_load', performance.now() - t0, { round: 6, meta: { name, late: Math.round(serverNow() - start - COUNTDOWN * 1000) } });
       })
       .catch((e) => giveUp('error', e));
     return () => { alive = false; clearTimeout(deadline); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); scene?.destroy(); audio.stop(); };

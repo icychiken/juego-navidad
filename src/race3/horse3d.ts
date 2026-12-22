@@ -258,34 +258,44 @@ function build(c: Ctx, r: Rec) {
   }
 }
 
-export interface HorseBake { geometry: THREE.InstancedBufferGeometry; pos: THREE.DataTexture; nor: THREE.DataTexture; rows: number; vertices: number; triangles: number }
+interface Baked { idx: number[]; part: number[]; uv: number[]; rest: number[]; P4: Float32Array<ArrayBuffer>; N4: Float32Array<ArrayBuffer>; rows: number }
+let baked: Promise<Baked> | null = null;
+/** Compute every pose once per page, a few at a time so the screen keeps moving while the teams bet. */
+export function prepareHorse(): Promise<Baked> {
+  return (baked ??= (async () => {
+    const first = new Rec(true);
+    build(gallopCtx(0), first);
+    const n = first.pos.length / 3, rows = Math.ceil(n / TEX_W);
+    const P4 = new Float32Array(TEX_W * rows * ROWS * 4), N4 = new Float32Array(TEX_W * rows * ROWS * 4);
+    const tmp = new THREE.BufferGeometry();
+    tmp.setIndex(first.idx);
+    let since = performance.now();
+    for (let k = 0; k < ROWS; k++) {
+      const r = new Rec(false);
+      build(k < POSES ? gallopCtx(k / POSES) : standCtx(k === STAND_B ? 1 : 0), r);
+      tmp.setAttribute('position', new THREE.Float32BufferAttribute(r.pos, 3));
+      tmp.deleteAttribute('normal');
+      tmp.computeVertexNormals();
+      const nr = tmp.getAttribute('normal').array, off = k * rows * TEX_W * 4;
+      for (let v = 0; v < n; v++) for (let a = 0; a < 3; a++) { P4[off + v * 4 + a] = r.pos[v * 3 + a]; N4[off + v * 4 + a] = nr[v * 3 + a]; }
+      if (performance.now() - since > 12) { await new Promise((ok) => setTimeout(ok)); since = performance.now(); }
+    }
+    return { idx: first.idx, part: first.part, uv: first.uv, rest: first.pos, P4, N4, rows };
+  })());
+}
 
-/** Compute every pose once (a few tens of milliseconds) and pack it for the shader. */
-export function bakeHorse(): HorseBake {
-  const first = new Rec(true);
-  build(gallopCtx(0), first);
-  const n = first.pos.length / 3, rows = Math.ceil(n / TEX_W);
-  const P4 = new Float32Array(TEX_W * rows * ROWS * 4), N4 = new Float32Array(TEX_W * rows * ROWS * 4);
-  const tmp = new THREE.BufferGeometry();
-  tmp.setIndex(first.idx);
-  for (let k = 0; k < ROWS; k++) {
-    const r = new Rec(false);
-    build(k < POSES ? gallopCtx(k / POSES) : standCtx(k === STAND_B ? 1 : 0), r);
-    tmp.setAttribute('position', new THREE.Float32BufferAttribute(r.pos, 3));
-    tmp.deleteAttribute('normal');
-    tmp.computeVertexNormals();
-    const nr = tmp.getAttribute('normal').array, off = k * rows * TEX_W * 4;
-    for (let v = 0; v < n; v++) for (let a = 0; a < 3; a++) { P4[off + v * 4 + a] = r.pos[v * 3 + a]; N4[off + v * 4 + a] = nr[v * 3 + a]; }
-  }
-  tmp.dispose();
-  const tex = (d: Float32Array) => { const t = new THREE.DataTexture(d as Float32Array<ArrayBuffer>, TEX_W, rows * ROWS, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+export interface HorseBake { geometry: THREE.InstancedBufferGeometry; pos: THREE.DataTexture; nor: THREE.DataTexture; rows: number }
+/** Fresh graphics-card objects for one scene, over the shared poses. */
+export async function bakeHorse(): Promise<HorseBake> {
+  const b = await prepareHorse();
+  const tex = (d: Float32Array<ArrayBuffer>) => { const t = new THREE.DataTexture(d, TEX_W, b.rows * ROWS, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
   const g = new THREE.InstancedBufferGeometry();
-  g.setIndex(first.idx);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(first.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
-  g.setAttribute('aPart', new THREE.Float32BufferAttribute(first.part, 1));
-  g.setAttribute('aUv', new THREE.Float32BufferAttribute(first.uv, 2));
-  return { geometry: g, pos: tex(P4), nor: tex(N4), rows, vertices: n, triangles: first.idx.length / 3 };
+  g.setIndex(b.idx);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(b.rest, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(b.rest.length), 3));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(b.part, 1));
+  g.setAttribute('aUv', new THREE.Float32BufferAttribute(b.uv, 2));
+  return { geometry: g, pos: tex(b.P4), nor: tex(b.N4), rows: b.rows };
 }
 
 /** GLSL shared by the visible and the shadow material: blend the two nearest poses and the line-up pose. */

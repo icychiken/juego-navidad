@@ -19,13 +19,18 @@ import { Timer } from './Tv';
 import { Race2 } from './race2';
 import { ridersOf, ridersText } from './riders';
 import { COUNTDOWN } from '../../logic/raceTimeline';
-import { prepareRaceArt, preloadRaceHair } from '../../race2/scene';
+import { createRaceScene, prepareRaceArt, preloadRaceHair } from '../../race2/scene';
+import { nextMode, savedMode, simplerMode, type RaceMode } from '../../logic/raceMode';
 
 const byId = (live: Live, id: string) => live.pairs.find((p) => p.id === id);
 
 export function R6({ g, live, data }: { g: Game; live: Live; data: RoundData }) {
   // Download the hair images and draw every gallop pose while the teams pick, so the race starts at once.
-  useEffect(() => { preloadRaceHair(); void prepareRaceArt(HORSES).catch(() => {}); }, []);
+  // The 2D race is prepared too: it is the one that takes over if this screen cannot do 3D.
+  useEffect(() => {
+    if (readMode() === '3d') void load3D().then((m) => m.prepareRace3D()).catch(() => {});
+    preloadRaceHair(); void prepareRaceArt(HORSES).catch(() => {});
+  }, []);
   const entries = raceEntries(data.answers, live.scores, RACE_MIN_BET);
   if (g.phase === 'reveal') return <Results g={g} live={live} entries={entries} />;
   if (g.phase === 'play' && g.step === 2 && g.race) return <Race g={g} live={live} entries={entries} />;
@@ -107,30 +112,43 @@ function Picks({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) 
   );
 }
 
-const CLASSIC_KEY = 'jn-race-classic';
-/** Whether the TV shows the old SVG race. Toggle with the C key (or the demo button); remembered on this device. */
-export function useClassicRace(): [boolean, () => void] {
-  const read = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
-  const [classic, setClassic] = useState(read);
+const MODE_KEY = 'jn-race-mode', LEGACY_KEY = 'jn-race-classic', MODE_EVENT = 'jn-race-mode';
+const readMode = (): RaceMode => { try { return savedMode(localStorage.getItem(MODE_KEY), localStorage.getItem(LEGACY_KEY)); } catch { return '3d'; } };
+/** Remember on this screen how to draw the race. */
+function saveMode(m: RaceMode) {
+  try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ }
+  dispatchEvent(new Event(MODE_EVENT));
+}
+/** How this TV draws the race: 3D, 2D or classic. The C key (or the demo button) goes round them. */
+export function useRaceMode(): [RaceMode, () => void] {
+  const [mode, setMode] = useState(readMode);
   useEffect(() => {
-    const sync = () => setClassic(read());
-    const key = (e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') toggleClassicRace(); };
-    addEventListener('jn-race-classic', sync);
+    const sync = () => setMode(readMode());
+    // The demo page uses this hook twice: only the first listener answers each press.
+    const key = (e: KeyboardEvent) => { if ((e.key === 'c' || e.key === 'C') && !e.defaultPrevented) { e.preventDefault(); cycleMode(); } };
+    addEventListener(MODE_EVENT, sync);
     addEventListener('keydown', key);
-    return () => { removeEventListener('jn-race-classic', sync); removeEventListener('keydown', key); };
+    return () => { removeEventListener(MODE_EVENT, sync); removeEventListener('keydown', key); };
   }, []);
-  return [classic, toggleClassicRace];
+  return [mode, cycleMode];
 }
-export function toggleClassicRace() {
-  try { localStorage.setItem(CLASSIC_KEY, localStorage.getItem(CLASSIC_KEY) === '1' ? '0' : '1'); } catch { /* private mode */ }
-  dispatchEvent(new Event('jn-race-classic'));
-}
+function cycleMode() { saveMode(nextMode(readMode())); }
+
+/** The 3D scene lives in its own file, downloaded while the teams pick; nobody else pays for it. */
+const load3D = () => import('../../race3/scene3d');
+const create3D: typeof createRaceScene = async (host, opts) => (await load3D()).createRaceScene3D(host, opts);
 
 function Race(props: { g: Game; live: Live; entries: Entry[] }) {
-  const [classic] = useClassicRace();
-  const [failed, setFailed] = useState(false);
-  if (classic || failed) return <ClassicRace {...props} />;
-  return <Race2 {...props} onFail={() => setFailed(true)} />;
+  const [saved] = useRaceMode();
+  // If a drawing fails, the next simpler one takes over at the same second of the same race.
+  const [fell, setFell] = useState<{ from: RaceMode; to: RaceMode } | null>(null);
+  const mode = fell && fell.from === saved ? fell.to : saved;
+  if (mode === 'classic') return <ClassicRace {...props} />;
+  const onFail = (remember: boolean) => {
+    const to = simplerMode(mode);
+    if (remember) saveMode(to); else setFell({ from: saved, to });
+  };
+  return <Race2 key={mode} {...props} name={mode} create={mode === '3d' ? create3D : createRaceScene} onFail={onFail} />;
 }
 
 function ClassicRace({ g, live, entries }: { g: Game; live: Live; entries: Entry[] }) {

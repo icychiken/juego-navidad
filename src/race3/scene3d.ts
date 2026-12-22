@@ -5,7 +5,7 @@ import type { Stage } from '../logic/raceTimeline';
 import { LEGS, bodyMotion, hoofContacts, jockeyOffset } from '../race2/horseArt';
 import type { RaceScene, SceneFrame, createRaceScene } from '../race2/scene';
 import { rng } from './build';
-import { PART, PIVOT, POSE_GLSL, S, bakeHorse } from './horse3d';
+import { PART, PIVOT, POSE_GLSL, S, bakeHorse, prepareHorse } from './horse3d';
 import { TAG_Y, riderGeometry } from './riders3d';
 import { FOG, buildWorld } from './world3d';
 
@@ -33,23 +33,30 @@ const KEY = 'carrera-3d-calidad';
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-export interface Race3Stats { fps: number; quality: number; calls: number; triangles: number; width: number; height: number; loadMs: number }
-export let race3Stats: Race3Stats | null = null;
+/** The browser inside a TV set: start low instead of finding out during the countdown. */
+const TV_SET = /SMART-?TV|SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|BRAVIA|AFT[A-Z]|GoogleTV|Android TV|CrKey/i;
+
+const fonts = () => Promise.race([Promise.all([document.fonts.load('40px "Bagel Fat One"'), document.fonts.load('700 40px "Atkinson Hyperlegible"')]).catch(() => {}), new Promise((ok) => setTimeout(ok, 1200))]);
+/** What can be done ahead, while the teams pick and bet. */
+export async function prepareRace3D() { await Promise.all([prepareHorse(), fonts()]); }
 
 export const createRaceScene3D: typeof createRaceScene = async (host, opts): Promise<RaceScene> => {
   const t0 = performance.now();
   // The signs and numbers are painted on canvases: have the game's fonts ready, but never wait long.
-  await Promise.race([Promise.all([document.fonts.load('40px "Bagel Fat One"'), document.fonts.load('700 40px "Atkinson Hyperlegible"')]).catch(() => {}), new Promise((ok) => setTimeout(ok, 1200))]);
+  await prepareRace3D();
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
   const W = () => Math.max(1, host.clientWidth), H = () => Math.max(1, host.clientHeight);
   let q = 0;
-  try { q = clamp(Number(localStorage.getItem(KEY)) || 0, 0, LEVELS.length - 1); } catch { /* private mode */ }
+  if (TV_SET.test(navigator.userAgent)) q = 2;
+  try { const v = localStorage.getItem(KEY); if (v !== null) q = clamp(Number(v) || 0, 0, LEVELS.length - 1); } catch { /* private mode */ }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = LEVELS[q].shadow > 0;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.info.autoReset = false;
+  // A graphics card that gives up mid-race: say so on the next frame, and the 2D race takes over.
+  let lost = false;
+  renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   host.appendChild(renderer.domElement);
   const veil = document.createElement('div');
@@ -79,7 +86,7 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
 
   // ---- horses: one instanced mesh, posed in the shader ----
   const N = opts.horses.length;
-  const bake = bakeHorse();
+  const bake = await bakeHorse();
   const g = bake.geometry;
   g.instanceCount = N;
   const inst = (name: string, size: number, f: (h: Horse) => number[]) => g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(opts.horses.flatMap(f)), size));
@@ -276,11 +283,12 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
   const ro = new ResizeObserver(() => setLevel(q));
   ro.observe(host);
 
-  let clock = 0, stageClock = 0, last: Stage | null = null, wall = 0, frames = 0, warm = 0, slow = 0, shown = 0, shownT = 0;
+  let clock = 0, stageClock = 0, last: Stage | null = null, wall = 0, frames = 0, warm = 0, slow = 0, hopeless = 0;
   const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4(), v3 = new THREE.Vector3(), look = new THREE.Vector3();
   const xs = new Array<number>(N).fill(0);
 
   function update({ t: rt, dt, stage, excite }: SceneFrame) {
+    if (lost) throw new Error('contexto WebGL perdido');
     clock += dt;
     if (stage !== last) { stageClock = 0; }
     const jumped = stage !== last; last = stage; stageClock += dt;
@@ -359,7 +367,6 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
       const len = yy - e.y; e.tg.stem.position.set(e.x, e.y + len / 2, 0); e.tg.stem.scale.set(Math.max(1.5, th * 0.07), Math.max(1, len), 1);
     }
 
-    renderer.info.reset();
     renderer.autoClear = true;
     renderer.render(scene, cam);
     renderer.autoClear = false;
@@ -371,23 +378,25 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
     if (now - wall > 1500) { wall = now; frames = 0; } // first frame, or back from a hidden tab
     frames++;
     if (now - wall >= 900) {
-      const ms = (now - wall) / (frames - 1 || 1); shown = 1000 / ms; wall = now; frames = 1;
+      const ms = (now - wall) / (frames - 1 || 1); wall = now; frames = 1;
       slow = ms > 40 ? 2 : ms > 23 ? slow + 1 : 0;
-      if (warm++ > 0 && slow >= 2 && q < LEVELS.length - 1 && !document.hidden) { slow = 0; setLevel(q + 1); try { localStorage.setItem(KEY, String(q)); } catch { /* private mode */ } }
+      if (warm++ > 0 && !document.hidden) {
+        if (slow >= 2 && q < LEVELS.length - 1) { slow = 0; setLevel(ms > 80 ? LEVELS.length - 1 : q + 1); try { localStorage.setItem(KEY, String(q)); } catch { /* private mode */ } }
+        // Under 20 frames a second with nothing left to remove, three seconds running.
+        else hopeless = q === LEVELS.length - 1 && ms > 50 ? hopeless + 1 : 0;
+      }
     }
-    if (clock - shownT > 0.3) { shownT = clock; race3Stats = { fps: shown, quality: q, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, width: renderer.domElement.width, height: renderer.domElement.height, loadMs }; }
   }
 
   // Compile and upload everything now, during the countdown, so nothing stalls at the start.
   const loadMs0 = performance.now();
-  let loadMs = 0;
   update({ t: 0, dt: 0, stage: 'countdown', track: opts.track, excite: 0 });
   last = null; clock = 0; stageClock = 0; wall = 0;
-  loadMs = Math.round(performance.now() - t0);
-  console.info(`[carrera 3D] lista en ${loadMs} ms (primer dibujo ${Math.round(performance.now() - loadMs0)} ms, caballo ${bake.vertices} vértices)`);
+  console.info(`[carrera 3D] lista en ${Math.round(performance.now() - t0)} ms (primer dibujo ${Math.round(performance.now() - loadMs0)} ms), calidad ${q}`);
 
   return {
     update,
+    tooSlow: () => hopeless >= 3,
     destroy() {
       ro.disconnect();
       const seen = new Set<{ dispose(): void }>();

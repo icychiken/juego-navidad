@@ -12,7 +12,11 @@ import { ART_H, ART_W, BODY_PIVOT, GALLOP_FRAMES, GROUND, HAIR_POSES, HAIR_SCALE
  * from x = 0 (start) to x = L (finish).
  */
 export interface SceneFrame { t: number; dt: number; stage: Stage; track: RaceTrack; excite: number }
-export interface RaceScene { update(f: SceneFrame): void; destroy(): void }
+export interface RaceScene {
+  update(f: SceneFrame): void; destroy(): void;
+  /** Even at the lowest quality this screen cannot keep up: a lighter scene should take over. */
+  tooSlow?(): boolean;
+}
 
 const NOSE = NOSE_X / ART_W; // anchor so progress 1 = nose on the line
 const HOOF = GROUND / ART_H;
