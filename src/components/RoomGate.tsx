@@ -31,6 +31,9 @@ export function RoomCode() {
   );
 }
 
+/** The +18 mode is closed for now (Lucas, 25 Dec 2026). Set to true to offer it again. */
+const ADULTS_OPEN: boolean = false;
+
 /**
  * Familion, TV and presenter panel: the room's key instead of a PIN. The TV creates the game;
  * the presenter's phone receives the key through the QR that the TV shows (…&k=ABCD:secret).
@@ -65,8 +68,14 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
             <p style={{ margin: 0 }}>Abre esta página en el ordenador conectado a la tele y crea la partida. Luego, cada jugador se une con su móvil.</p>
             <p style={{ margin: 0 }}><b>¿Quién juega?</b></p>
             <button className="btn" onClick={() => create('familia')} disabled={busy}>{busy ? 'Creando…' : 'Para toda la familia'}</button>
-            <button className="btn red" onClick={() => create('adultos')} disabled={busy}>{busy ? 'Creando…' : 'Solo adultos (+18)'}</button>
-            <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>Solo cambian las preguntas de «¿Quién es más probable que…?». El resto del juego es igual.</p>
+            <button className="btn red" onClick={() => create('adultos')} disabled={busy || !ADULTS_OPEN}>
+              {!ADULTS_OPEN ? '🔒 Solo adultos (+18) · En desarrollo' : busy ? 'Creando…' : 'Solo adultos (+18)'}
+            </button>
+            <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>
+              {ADULTS_OPEN
+                ? 'Solo cambian las preguntas de «¿Quién es más probable que…?». El resto del juego es igual.'
+                : 'El modo +18 estará disponible más adelante.'}
+            </p>
           </>
         ) : (
           <p style={{ margin: 0 }}>Para llevar la partida desde el móvil, escanea el código «Mando del presentador» que sale en la tele.</p>
