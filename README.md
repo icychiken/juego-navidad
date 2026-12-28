@@ -6,6 +6,10 @@ Concurso familiar de Navidad con tres pantallas conectadas en tiempo real:
 - `#/jugar` — el móvil de cada pareja (se entra con el QR de la tele).
 - `#/panel` — el panel del presentador. Pide la clave de presentador.
 
+Familion se puede jugar sin presentador (por defecto): la tele lleva la partida (`src/screens/tv/director.tsx`) y un jugador
+tiene el mando en su móvil (`src/screens/phone/remote.tsx`), que solo manda órdenes y nunca recibe respuestas antes de tiempo.
+Necesita `supabase/familion/015_sin_presentador.sql`, que va antes que la web.
+
 Hecho con React + Vite + TypeScript, Supabase (base de datos y tiempo real) y publicado en GitHub Pages.
 
 Las preguntas y los nombres de la familia **no** están en este repositorio: viven en la base de datos.

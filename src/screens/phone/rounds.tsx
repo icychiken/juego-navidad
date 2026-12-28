@@ -11,6 +11,17 @@ import { HORSES, RACE_MIN_BET, RIDERS_PER_HORSE } from '../../config/horses';
 import { FINAL_RULES } from '../../config/rounds';
 import { Center, type Ctx } from './Phone';
 import { LITTLE_STEP } from '../../logic/flow';
+import { isPreparing, noPresenter } from '../../logic/players';
+import { ReadyButton } from './remote';
+
+/** Without presenter, the performer starts the clock when ready; meanwhile the rest wait. */
+function StartMyTurn({ ctx }: { ctx: Ctx }) {
+  return <ReadyButton g={ctx.g} live={ctx.live} me={ctx.me} token={ctx.token} toast={ctx.toast} refresh={ctx.refresh} label="Estoy listo: arranca el reloj · Start" done="✓ ¡Allá vamos!" />;
+}
+function PerformerWait({ ctx, big }: { ctx: Ctx; big: string }) {
+  const p = ctx.live.pairs.find((x) => x.id === ctx.g.drawer_pair);
+  return <Center big={big} text={`${p?.team_name ?? p?.members ?? 'Alguien'} se está preparando`} sub="El reloj arranca cuando pulse su botón · Getting ready" />;
+}
 
 export function PhoneRound({ ctx }: { ctx: Ctx }) {
   const { g } = ctx;
@@ -121,9 +132,11 @@ function QHum({ ctx }: { ctx: Ctx }) {
         </div>
         <p style={{ margin: 0 }}>{T.humHow.split(/<|>/).map((x, i) => (i === 1 ? <b key={i}>{x}</b> : x))}</p>
         <p className="muted" style={{ margin: 0 }}>{T.humGain}</p>
+        {isPreparing(g) && <StartMyTurn ctx={ctx} />}
       </>
     );
   }
+  if (isPreparing(g)) return <PerformerWait ctx={ctx} big="🎤" />;
   const upd = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form onSubmit={(e) => { e.preventDefault(); send(ctx, { title: f.title.trim(), artist: f.artist.trim(), year: f.year.trim() }, T.humSaved); }}
@@ -220,6 +233,20 @@ function Q4({ ctx }: { ctx: Ctx }) {
     const w = item?.solution?.word;
     const pts = myPoints(ctx, `r4:${g.item}`);
     return <Center big={pts > 0 ? '🎉' : '🎨'} text={w ? `Era: ${IS_FAMILION ? w.es : w.ca ?? w.es}` : T.watchTv} sub={pts > 0 ? `+${pts} puntos` : w ? (IS_FAMILION ? [] : [w.es, w.en]).filter(Boolean).join(' · ') : ''} />;
+  }
+  if (isPreparing(g)) {
+    if (!drawing) return <PerformerWait ctx={ctx} big="🎨" />;
+    return (
+      <>
+        <span className="muted">Te toca dibujar · Your turn to draw</span>
+        <div className="card" style={{ textAlign: 'center' }}>
+          <div className="muted" style={{ fontSize: '0.85em' }}>Palabra secreta · Secret word</div>
+          <div className="display gold" style={{ fontSize: '2em' }}>{word?.es ?? '…'}</div>
+        </div>
+        <p style={{ margin: 0 }}>Piensa cómo dibujarla. Tendrás 60 segundos, sin letras ni números.</p>
+        <StartMyTurn ctx={ctx} />
+      </>
+    );
   }
   if (drawing) return <Drawer ctx={ctx} word={word} />;
   return <Guesser ctx={ctx} />;
@@ -427,7 +454,7 @@ function Q6({ ctx }: { ctx: Ctx }) {
           <HorseFigure horse={h} width={110} number={h.n + 1} />
           <div><div className="muted" style={{ fontSize: '0.85em' }}>{T.yourHorse}</div><h2>{h.name}</h2></div>
         </div>
-      ) : <p className="gold">{IS_FAMILION ? 'Aún no tienes caballo: el presentador te dará uno libre.' : 'Aún no tenéis caballo: el presentador os dará uno libre.'}</p>}
+      ) : <p className="gold">{IS_FAMILION ? (noPresenter(g) ? 'Aún no tienes caballo: te tocará uno libre.' : 'Aún no tienes caballo: el presentador te dará uno libre.') : 'Aún no tenéis caballo: el presentador os dará uno libre.'}</p>}
       <div className="card">
         <p style={{ marginTop: 0 }}>{T.youHave(score)} Apuesta mínima: <b>{min}</b>{score < RACE_MIN_BET ? T.allYouHave : ''}.</p>
         <div className="display gold" style={{ fontSize: '2.6em', textAlign: 'center' }}>{bet}</div>

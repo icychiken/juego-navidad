@@ -33,8 +33,10 @@ let fast: ReturnType<typeof supabase.channel> | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const inRoom = <Q,>(q: Q): Q => (ROOM ? (q as any).eq('room', ROOM) : q);
 const roomFilter = ROOM ? { filter: `room=eq.${ROOM}` } : {};
-export function broadcastGame(g: Game) {
+/** `echo`: also update this very screen now (the channel does not send our own messages back). */
+export function broadcastGame(g: Game, echo = false) {
   void fast?.send({ type: 'broadcast', event: 'game', payload: g });
+  if (echo) dispatchEvent(new CustomEvent(LOCAL_GAME, { detail: g }));
 }
 /**
  * Tell every screen that a table just changed, so they fetch it now instead of waiting for the
@@ -47,6 +49,7 @@ export function ping(t: 'counts' | 'scores' | 'pairs') {
   dispatchEvent(new CustomEvent(LOCAL_PING, { detail: t }));
 }
 const LOCAL_PING = 'jn-local-ping';
+const LOCAL_GAME = 'jn-local-game';
 type Via = 'load' | 'broadcast' | 'change' | 'ping' | 'safety';
 const newer = (a: Game | null, b: Game) => !a || !a.updated_at || !b.updated_at || Date.parse(b.updated_at) >= Date.parse(a.updated_at);
 
@@ -166,6 +169,8 @@ export function useLive(opts: LiveOptions = {}): Live {
     fast = fastCh;
     const onLocal = (e: Event) => onPing((e as CustomEvent).detail);
     addEventListener(LOCAL_PING, onLocal);
+    const onLocalGame = (e: Event) => take((e as CustomEvent).detail as Game, 'broadcast');
+    addEventListener(LOCAL_GAME, onLocalGame);
     // Safety net: the game and the counters every 8 s while the live channel is up (in case a message
     // gets lost), every 3 s while it is down (the game keeps moving without it); the points half as often.
     // A hidden tab (TV in the background, locked phone) skips it: it catches up when it becomes visible.
@@ -186,6 +191,7 @@ export function useLive(opts: LiveOptions = {}): Live {
       supabase.removeChannel(fastCh);
       document.removeEventListener('visibilitychange', onVisible);
       removeEventListener(LOCAL_PING, onLocal);
+      removeEventListener(LOCAL_GAME, onLocalGame);
       supabase.removeChannel(ch);
     };
   }, []);

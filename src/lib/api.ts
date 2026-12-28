@@ -9,6 +9,7 @@ import type { SurveyResp } from '../logic/survey';
 import type { BoardSlot } from '../logic/scoring';
 import type { Answer, Game, HostPair, Item, Patch, ScoreEvent, Vote } from '../logic/types';
 
+export type RemoteAction = 'next' | 'skip' | 'pause' | 'resume' | 'more' | 'give';
 export type Result = { ok: boolean; reason?: string; [k: string]: any };
 
 /** Phone side: every call carries the pair token. */
@@ -27,6 +28,12 @@ export const phone = {
   submit: (t: string, payload: Record<string, unknown>) => andPing('counts', rpc<Result>('submit_answer', { p_token: t, p_payload: payload })),
   voteOptions: (t: string) => rpc<{ id: number; text: string }[]>('vote_options', { p_token: t }),
   vote: (t: string, answerId: number) => andPing('counts', rpc<Result>('cast_vote', { p_token: t, p_answer: answerId })),
+  /** Familion without presenter. */
+  beat: (t: string) => rpc<void>('player_beat', { p_token: t }),
+  ready: (t: string) => andPing('pairs', rpc<Result>('set_ready', { p_token: t })),
+  remote: (t: string, action: RemoteAction, expect: Patch['expect'], to?: string) =>
+    rpc<Result & { game?: Game }>('remote_command', { p_token: t, p_action: action, p_expect: expect ?? null, p_to: to ?? null }),
+  remoteCodes: (t: string) => rpc<{ id: string; code: string }[]>('remote_codes', { p_token: t }),
   racePicks: () => rpc<{ pair_id: string; horse: number; bet: boolean }[]>('race_picks'),
   qrNext: (t: string) => rpc<{ solved: number; total: number; done: boolean; next_hint: any }>('my_qr_next', { p_token: t }),
   scan: (t: string, code: string) => rpc<Result>('scan_qr', { p_token: t, p_code: code }),
@@ -46,6 +53,8 @@ export const host = {
   check: (p: string) => rpc<boolean>('host_check', { p }),
   changePin: (p: string, next: string) => rpc<void>('host_change_pin', { p, p_new: next }),
   setGame: (p: string, patch: Patch) => rpc<Game & { stale?: boolean }>('host_set_game', { p, patch }),
+  setPresenter: (p: string, on: boolean) => rpc<Game>('host_set_presenter', { p, p_on: on }),
+  watchPlayers: (p: string) => rpc<{ away: string[]; game: Game }>('host_watch_players', { p }),
   pairs: (p: string) => rpc<HostPair[]>('host_pairs', { p }),
   savePairs: (p: string, list: { id?: string; members: string; slot: number; is_bot?: boolean }[]) =>
     andPing('pairs', rpc<HostPair[]>('host_save_pairs', { p, list })),
@@ -76,6 +85,9 @@ export function reasonText(reason?: string): string {
     case 'invalid': return 'Esa opción no vale';
     case 'unknown': return 'Ese código no es de este juego';
     case 'taken': return IS_FAMILION ? 'Ese caballo ya lo ha cogido otro jugador' : 'Ese caballo ya lo ha cogido otro equipo';
+    case 'stale': return 'La partida ya había avanzado';
+    case 'notyours': return 'Ahora el mando lo lleva otro jugador';
+    case 'noclock': return 'Ahora no hay reloj en marcha';
     case 'nohorse': return 'Primero elegid caballo';
     default: return 'Algo ha fallado, prueba otra vez';
   }

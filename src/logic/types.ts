@@ -20,6 +20,13 @@ export interface Game {
   /** Familion: chosen when the room is created. */
   mode?: 'familia' | 'amigos';
   difficulty?: string;
+  /** Familion: false = no presenter, the TV runs the show and `controller` (a player) carries the remote. */
+  presenter?: boolean;
+  controller?: string | null;
+  /** The remote's last order, for the TV. Only valid on the screen it was given on. */
+  command?: { id: string; action: 'next' | 'skip'; expect: { round: number; phase: Phase; item: number; step: number } } | null;
+  /** Clock stopped by the remote: seconds left, and the screen it belongs to. */
+  paused?: { left: number; at: string; key: string } | null;
 }
 
 export interface Pair {
@@ -31,6 +38,8 @@ export interface Pair {
   joined: boolean;
   turron_round: number | null;
   is_bot: boolean;
+  /** Familion without presenter: what this player said «Listo» to ('4' = round 4, '4:2' = their turn). */
+  ready_key?: string | null;
 }
 
 export interface HostPair extends Pair {

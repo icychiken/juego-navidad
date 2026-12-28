@@ -52,12 +52,14 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
   const [mode, setMode] = useState<Mode>('familia');
   const [difficulty, setDifficulty] = useState<Difficulty>('facil');
   const [adults, setAdults] = useState(false);
+  const [presenter, setPresenter] = useState(false);
   const create = async () => {
     setBusy(true); setErr('');
     try {
       const r = await rpc<{ code: string; key: string }>('create_room', {
         p_level: mode === 'amigos' && adults && ADULTS_OPEN ? 'adultos' : 'familia', p_mode: mode, p_difficulty: difficulty,
       });
+      if (!presenter) await host.setPresenter(r.key, false);
       localStorage.setItem(`familion-key-${r.code}`, r.key);
       goToRoom(r.code, 'tv');
     } catch { setErr('No se ha podido crear la partida. Comprueba internet y vuelve a probar.'); setBusy(false); }
@@ -93,6 +95,14 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
                 ))}
               </div>
               <span className="muted" style={{ fontSize: '0.85em' }}>Cambian las preguntas de cultura general y de la gran final.</span>
+            </div>
+            <div role="group" aria-label="¿Quién lleva la partida?" className="choice">
+              <b>¿Quién lleva la partida?</b>
+              <div className="choice-row">
+                <button className={'pick' + (!presenter ? ' on' : '')} aria-pressed={!presenter} onClick={() => setPresenter(false)}>🎮 Jugamos todos</button>
+                <button className={'pick' + (presenter ? ' on' : '')} aria-pressed={presenter} onClick={() => setPresenter(true)}>🎙️ Un presentador</button>
+              </div>
+              <span className="muted" style={{ fontSize: '0.85em' }}>{presenter ? 'Una persona lee, anima y pasa las preguntas, pero no juega.' : 'La tele lleva el juego. Un jugador pasa las preguntas desde su móvil.'}</span>
             </div>
             <button className="btn" onClick={create} disabled={busy}>{busy ? 'Creando…' : 'Crear la partida'}</button>
           </>

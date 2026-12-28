@@ -1,5 +1,5 @@
 import { T } from '../../config/texts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { ROOM, roomLink } from '../../lib/room';
 import { RoomCode } from '../../components/RoomGate';
@@ -15,6 +15,9 @@ import { Knit, PairTag, Snow } from '../../components/common';
 import { PhoneRound } from './rounds';
 import Feedback from './Feedback';
 import Support from './Support';
+import { TOKEN_KEY, useBeat } from '../../lib/beat';
+import { isPaused, noPresenter } from '../../logic/players';
+import { ReadyButton, RemoteBar } from './remote';
 
 // Phones only show the answer counters in the race (who bet on which horse).
 const PHONE_LIVE = { countsWhen: (g: Game | null) => g?.round === 6 };
@@ -36,8 +39,6 @@ function useReconnecting(online: boolean) {
   return offline ? 'Sin conexión: revisa el wifi o los datos' : !online && shown ? 'Reconectando…' : '';
 }
 
-const TOKEN_KEY = IS_FAMILION ? `familion-token-${ROOM}` : 'jn-token';
-
 export interface Status { pair: Pair; score: number; answer: any; vote: number | null }
 
 export interface Ctx {
@@ -54,7 +55,10 @@ export default function Phone() {
   const [k, setK] = useState(0);
   const g = live.game;
   const reconnecting = useReconnecting(live.online);
-  useWakeLock(!!token && g?.phase === 'play'); // drawing or humming without touching the screen
+  const solo = noPresenter(g); // everyone plays; one of the phones carries the remote
+  // Drawing or humming without touching the screen; without presenter, all along (a locked phone loses the remote).
+  useWakeLock(!!token && (g?.phase === 'play' || (solo && (g?.round ?? 0) < 8)));
+  useBeat(token, solo);
 
   const toast = useCallback((s: string) => { setMsg(s); setTimeout(() => setMsg(''), 2600); }, []);
   const refresh = useCallback(() => setK((x) => x + 1), []);
@@ -73,7 +77,17 @@ export default function Phone() {
     if (g.phase === 'play' && g.step === 0) navigator.vibrate?.(80);
   }, [g?.round, g?.phase, g?.item, g?.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const me = status?.pair ?? live.pairs.find((p) => p.id === status?.pair?.id);
+  const row = live.pairs.find((p) => p.id === status?.pair?.id);
+  // «Listo» travels with the public row, which is refreshed on every change.
+  const me = solo && status?.pair && row ? { ...status.pair, ready_key: row.ready_key } : status?.pair ?? row;
+  const remote = solo && !!me?.team_name && g?.controller === me.id;
+  const had = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!solo || !me) return;
+    if (remote && had.current === false) { toast('🎮 Ahora llevas tú el mando'); navigator.vibrate?.([80, 60, 80]); }
+    had.current = remote;
+  }, [remote, solo, !me]); // eslint-disable-line react-hooks/exhaustive-deps
+  const paused = !!g && isPaused(g);
 
   let body: React.ReactNode;
   if (IS_FAMILION && !ROOM) body = <RoomCode />;
@@ -98,8 +112,13 @@ export default function Phone() {
         </header>
       )}
       {reconnecting && g && <div className="net-banner" role="status">{reconnecting}</div>}
-      <main className="phone-body">{body}</main>
-      <AnimatePresence>{msg && <motion.div className="toast" role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>{msg}</motion.div>}</AnimatePresence>
+      <main className="phone-body">
+        {paused && me && <Center big="⏸️" text="En pausa" sub="El reloj está parado · The clock is stopped" />}
+        {/* Kept mounted while paused, so a half-written answer or a drawing is still there afterwards. */}
+        <div style={{ display: paused && me ? 'none' : 'contents' }}>{body}</div>
+      </main>
+      {remote && <RemoteBar g={g!} live={live} me={me!} token={token} toast={toast} />}
+      <AnimatePresence>{msg && <motion.div className={'toast' + (remote ? ' up' : '')} role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>{msg}</motion.div>}</AnimatePresence>
     </div>
   );
 }
@@ -167,7 +186,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
   const go = async (p: Pair, c?: string) => {
     setErr('');
     try { onToken(await phone.join(p.id, c)); }
-    catch (e) { setErr(/codigo/.test((e as Error).message) ? 'Ese código no es. Pedídselo a los presentadores.' : 'No se ha podido entrar. Probad otra vez.'); }
+    catch (e) { setErr(/codigo/.test((e as Error).message) ? (noPresenter(live.game) ? 'Ese código no es. Pídeselo a quien lleva el mando.' : 'Ese código no es. Pedídselo a los presentadores.') : 'No se ha podido entrar. Probad otra vez.'); }
   };
   if (!live.pairs.length) return <Center big="🎁" text={T.noPairsYet} sub={T.noPairsYetSub} />;
   return (
@@ -184,7 +203,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
       </div>
       {pick?.joined && (
         <div className="card">
-          <p style={{ marginTop: 0 }}>{IS_FAMILION ? 'Ya entraste desde otro móvil. Pide tu código de 4 letras al presentador (lo ve en su mando).' : 'Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.'}</p>
+          <p style={{ marginTop: 0 }}>{IS_FAMILION ? (noPresenter(live.game) ? 'Ya entraste desde otro móvil. Pide tu código de 4 letras a quien lleva el mando: lo ve en «Más», «Alguien ha cambiado de móvil».' : 'Ya entraste desde otro móvil. Pide tu código de 4 letras al presentador (lo ve en su mando).') : 'Esta pareja ya entró desde otro móvil. Escribid el código de 4 letras que os den los presentadores.'}</p>
           <form onSubmit={(e) => { e.preventDefault(); go(pick, code); }} className="rowx">
             <input className="field" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.3em' }} maxLength={4}
               aria-label="Código de 4 letras" value={code} onChange={(e) => setCode(e.target.value)} />
@@ -264,6 +283,11 @@ function Main({ ctx }: { ctx: Ctx }) {
   return <PhoneRound ctx={ctx} />;
 }
 
+function ReadyWait({ g, live }: { g: Game; live: Live }) {
+  const missing = live.pairs.filter((p) => p.joined && p.ready_key !== `${g.round}`);
+  return <>✓ {missing.length ? `Listo. Falta${missing.length === 1 ? '' : 'n'}: ${missing.map((p) => p.team_name ?? p.members).join(', ')}` : '¡Todos listos! Empezamos'}</>;
+}
+
 function Intro({ ctx }: { ctx: Ctx }) {
   const { g, me, token, refresh, toast } = ctx;
   const cfg = roundCfg(g.round)!;
@@ -295,6 +319,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
           </button>
         )
       )}
+      {noPresenter(g) && <ReadyButton g={g} live={ctx.live} me={me} token={token} toast={toast} refresh={refresh} label="¡Listo! · Ready" done={<ReadyWait g={g} live={ctx.live} />} />}
       <p className="muted" style={{ textAlign: 'center' }}>{T.watchTv} 👀</p>
     </>
   );

@@ -6,6 +6,8 @@ import { voterId } from '../../lib/vote';
 import { ROOM, roomLink } from '../../lib/room';
 import { Knit, Snow } from '../../components/common';
 import { RoomCode } from '../../components/RoomGate';
+import { TOKEN_KEY, useBeat } from '../../lib/beat';
+import { noPresenter } from '../../logic/players';
 import type { Item } from '../../logic/types';
 
 /** Before round 3 (best in the welcome): every question of the survey, one after another. */
@@ -67,6 +69,12 @@ export default function Vote() {
   const [mine, setMine] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   const left = useCountdown(g?.timer_ends_at ?? null);
+  // Without presenter everyone plays: this page keeps the player present, and hands over when the game starts.
+  const [token] = useState(() => { try { return localStorage.getItem(TOKEN_KEY) ?? ''; } catch { return ''; } });
+  const solo = noPresenter(g) && !!token;
+  useBeat(token, solo);
+  const back = solo && (g?.round ?? 0) > 0;
+  useEffect(() => { if (back) location.replace(roomLink('jugar')); }, [back]);
   const open = !!g && g.round === 3 && g.phase === 'play' && g.step === 0;
 
   useEffect(() => {

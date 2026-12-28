@@ -17,6 +17,7 @@ import { finalRows, pointsWithout, r3Matched, r4Guesses } from '../../logic/deri
 import { humHits, ranking, type HumSolution } from '../../logic/scoring';
 import { useDrawChannel, drawId, paint, type Stroke } from '../../lib/draw';
 import { useCountdown } from '../../lib/clock';
+import { isPreparing } from '../../logic/players';
 import { CountUp, PairTag, SHAPES, Tri } from '../../components/common';
 import { sfx } from '../../lib/sound';
 import { Answered, Timer } from './Tv';
@@ -190,8 +191,9 @@ function Hum({ g, live, data }: P) {
           {hummer && <h2 className="tv-prompt" style={{ margin: 0, textAlign: 'center' }}>Tararea <PairTag pair={hummer} /></h2>}
           <p style={{ margin: 0, fontSize: '1.2em', textAlign: 'center' }}>Los demás, en el móvil: <b className="gold">canción, grupo y año</b></p>
           <div className="rowx" style={{ gap: '3vw', alignItems: 'center' }}>
+            {isPreparing(g) && <p className="muted" style={{ margin: 0, fontSize: '1.1em' }}>El reloj arranca cuando pulse «Estoy listo» en su móvil</p>}
             <Timer g={g} total={roundCfg(2)!.seconds ?? 60} />
-            <Answered n={live.answered} of={Math.max(0, players(live).length - 1)} />
+            {!isPreparing(g) && <Answered n={live.answered} of={Math.max(0, players(live).length - 1)} />}
           </div>
         </div>
       ) : (
@@ -376,7 +378,10 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
             {!IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
           </motion.div>
         ) : (
-          <Timer g={g} total={cfg.seconds!} />
+          <>
+            {isPreparing(g) && <p style={{ margin: 0 }}>Está pensando el dibujo.<span className="muted" style={{ display: 'block' }}>El reloj arranca cuando pulse «Estoy listo».</span></p>}
+            <Timer g={g} total={cfg.seconds!} />
+          </>
         )}
         <AnimatePresence>
           {showPista && !reveal && (

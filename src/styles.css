@@ -331,3 +331,20 @@ button.chip { cursor: pointer; }
 .choice-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5em; }
 .choice .pick { text-align: center; }
 .choice .pick:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ---------- Familion sin presentador: el mando y los avisos de la tele ---------- */
+.remote { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 0.6em; padding: 0.7em 1.1em max(0.9em, env(safe-area-inset-bottom)); background: var(--fir-2); border-top: 2px solid var(--gold); border-radius: 20px 20px 0 0; }
+.remote.below { position: relative; }
+.remote p { margin: 0; font-size: 0.85em; }
+.remote-head { display: flex; align-items: center; gap: 0.5em; font-size: 0.9em; }
+.remote-head .spacer { flex: 1; }
+.remote-menu { display: grid; gap: 0.5em; }
+.remote .pick-list, .remote table { max-height: 40vh; overflow-y: auto; }
+.remote .pick { background: var(--fir); }
+.toast.up { bottom: auto; top: 4em; }
+.btn.ready { font-size: 1.25em; padding: 0.9em 1em; }
+.ready-done { margin: 0; text-align: center; font-weight: 700; color: var(--gold); }
+.tv-over { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; background: var(--fir); }
+.round-card.with-ready { font-size: 0.78em; }
+.round-card.with-ready .round-num { font-size: 4.2em; }
+.ready-row { margin-top: 2.5vh; font-size: 1.15em; max-width: 86vw; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6em; }

@@ -48,3 +48,13 @@ Anota en cada línea ✓ / ✗ y el modelo del móvil.
 - [ ] En la tele con la que se va a jugar: abrir `#/demo-carrera` y ver una carrera entera. Tiene que ir fluida.
 - [ ] Si va a tirones, la tecla **C** cambia el dibujo: 3D → 2D → clásica. Esa pantalla lo recuerda.
 - [ ] Si la 3D falla o va muy lenta, la tele pasa sola a la 2D (y de ahí a la clásica) sin parar la carrera.
+
+## Sin presentador (Familion, desde el 28 dic 2026)
+Al crear la partida, «Jugamos todos» (por defecto) o «Un presentador».
+- [ ] El primero que entra ve «🎮 Llevas el mando» abajo; los demás no.
+- [ ] La ronda empieza con 3, 2, 1 cuando todos pulsan «Listo».
+- [ ] La respuesta sale sola al contestar todos o al acabar el tiempo, y luego espera a «Siguiente».
+- [ ] Tararear y dibujar: el reloj no arranca hasta que esa persona pulsa «Estoy listo».
+- [ ] «Parar el reloj» y «Seguir»: el dibujo y lo que se estaba escribiendo siguen ahí.
+- [ ] Bloquear el móvil del mando 1 minuto → el mando pasa a otro jugador.
+- [ ] «Más» → «Pasar el mando a otro».

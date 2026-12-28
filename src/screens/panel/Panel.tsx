@@ -1,18 +1,16 @@
 import { isFriends } from '../../lib/mode';
 import { T } from '../../config/texts';
-import { phone } from '../../lib/api';
-import { voteBoard } from '../../logic/survey';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import Guide from './Guide';
 import { IS_FAMILION } from '../../config/edition';
 import { roomLink } from '../../lib/room';
 import { HostGate } from '../../components/RoomGate';
-import { broadcastGame, useLive, type Live } from '../../lib/live';
+import { useLive, type Live } from '../../lib/live';
 import { getPin, setPin, useHostPairs, useRoundData, type RoundData } from '../../lib/hostData';
 import { host } from '../../lib/api';
-import { useCountdown } from '../../lib/clock';
 import { ROUNDS, roundCfg } from '../../config/rounds';
-import { LITTLE_STEP, nextLabel, nextPatch, skipChallenge, type FlowCtx } from '../../logic/flow';
+import { nextLabel, skipChallenge } from '../../logic/flow';
+import { noPresenter } from '../../logic/players';
 import { MaterialsChecklist } from '../../components/Materials';
 import type { Game, HostPair } from '../../logic/types';
 import { Knit, PairTag } from '../../components/common';
@@ -20,9 +18,8 @@ import { PinGate } from '../../components/PinGate';
 import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
-import { freeHorses, raceEntries } from '../../logic/derive';
-import { HORSES, RACE_MIN_BET, RIDERS_PER_HORSE } from '../../config/horses';
-import { SurveyTab, autoBoards } from './survey';
+import { SurveyTab } from './survey';
+import { useShow } from './useShow';
 
 export default function Panel() {
   const [pin, setPinS] = useState(getPin());
@@ -32,10 +29,21 @@ export default function Panel() {
   const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
   const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings' | 'guide'>('live');
   const [bots, setBots] = useState(false);
-  useAutoScore(pin, g, live, data);
+  const mine = !noPresenter(g); // without a presenter the TV runs the show, and nobody sees the answers here
+  useAutoScore(mine ? pin : '', g, live, data);
   useBots(bots, g, hostPairs, data);
 
   if (!pin) return IS_FAMILION ? <HostGate route="panel" onOk={setPinS} /> : <PinGate title="Panel del presentador" onOk={setPinS} />;
+  if (!mine) return (
+    <>
+      <Knit thin />
+      <div className="home">
+        <h1 className="display" style={{ margin: 0 }}>Sin presentador</h1>
+        <p style={{ margin: 0 }}>En esta partida jugáis todos: la tele lleva el juego y un jugador tiene el mando en su móvil.</p>
+        <a className="btn" href={roomLink('jugar')}>Entrar a jugar</a>
+      </div>
+    </>
+  );
   return (
     <>
       <Knit thin />
@@ -68,104 +76,11 @@ export default function Panel() {
   );
 }
 
-function useFlowCtx(g: Game, live: Live, data: RoundData, pin: string): FlowCtx {
-  // R3: questions everybody already voted in the welcome skip the live vote.
-  const [voted, setVoted] = useState<Set<number>>(new Set());
-  useEffect(() => {
-    if (g.round !== 3 || !pin) return;
-    host.survey(pin).then((r) => setVoted(new Set((r ?? []).map((x) => x.idx)))).catch(() => {});
-  }, [g.round, g.phase, g.item, pin]);
-  return useMemo(() => {
-    const joined = live.pairs.filter((p) => p.joined).sort((a, b) => a.slot - b.slot);
-    return {
-      pairIds: joined.map((p) => p.id),
-      isLittle: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.little,
-      isVote: (idx) => !!data.items.find((i) => i.idx === idx)?.meta?.vote,
-      preVoted: (idx) => voted.has(idx),
-      isHum: (idx) => data.items.find((i) => i.idx === idx)?.kind === 'hum',
-      boardSize: (idx) => data.items.find((i) => i.idx === idx)?.solution?.board?.length ?? 0,
-      itemsCount: (r) => {
-        if (r !== g.round) return 1;
-        const n = data.items.length;
-        if (r === 4) return Math.min(n, Math.max(1, joined.length));
-        // Humming: everybody hums once (if there are songs enough).
-        if (r === 2 && data.items.some((i) => i.kind === 'hum')) return Math.min(n, Math.max(1, joined.length));
-        if (r === 6) return 1;
-        return Math.min(n, roundCfg(r)?.maxItems ?? n);
-      },
-    };
-  }, [g.round, live.pairs, data.items, voted]);
-}
-
 function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   g: Game; live: Live; data: RoundData; pin: string; hostPairs: HostPair[]; bots: boolean; setBots: (b: boolean) => void;
 }) {
-  const ctx = useFlowCtx(g, live, data, pin);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const left = useCountdown(g.timer_ends_at);
+  const { ctx, set, next, busy, err, left, needsItems, joined } = useShow(g, live, data, pin);
   const cfg = roundCfg(g.round);
-  const set = async (patch: Parameters<typeof host.setGame>[1]) => {
-    setBusy(true); setErr('');
-    try {
-      // Carrera: al cerrar la elección, los equipos sin caballo reciben uno libre al azar.
-      if (g.round === 6 && g.phase === 'play' && g.step === 0 && patch.step === 1) await assignFreeHorses();
-      const row = await host.setGame(pin, patch);
-      if (row && !row.stale) broadcastGame(row);
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-  };
-  const assignFreeHorses = async () => {
-    const entries = raceEntries(data.answers, live.scores, RACE_MIN_BET);
-    const taken = entries.map((e) => e.horse);
-    const withHorse = new Set(entries.map((e) => e.pair_id));
-    const shuffled = HORSES.map((h) => h.n).sort(() => Math.random() - 0.5);
-    for (const p of live.pairs.filter((x) => x.joined && !withHorse.has(x.id))) {
-      // Emptiest horse first (random among equals); in Familion up to two players share a horse.
-      const h = freeHorses(taken, shuffled, RIDERS_PER_HORSE)[0];
-      if (h === undefined) break;
-      taken.push(h);
-      await host.setAnswer(pin, p.id, 6, 0, { horse: h });
-    }
-  };
-  const next = nextPatch(g, ctx);
-  // Pregunta del peque: el aviso se queda 6 s en la tele y luego sale la pregunta sola.
-  const littleNotice = g.round === 1 && g.phase === 'play' && g.step === LITTLE_STEP;
-  useEffect(() => {
-    if (!littleNotice || !next) return;
-    const id = setTimeout(() => set(next), 6000);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [littleNotice, g.item]);
-  const needsItems = g.round >= 1 && g.round <= 7 && g.round !== 6 && !data.loaded;
-  const joined = live.pairs.filter((p) => p.joined);
-  // Todos han contestado (o votado): el reloj se acorta a 3 s para no esperar en balde.
-  // Los puntos por rapidez no cambian (no se toca la hora de inicio) y "+15 s" lo vuelve a alargar.
-  const waitingOn = g.phase !== 'play' ? null
-    : (g.round === 1 && g.step === 0) || g.round === 3 || (g.round === 5 && g.step === 0) ? live.answered
-    : g.round === 5 && g.step === 1 ? live.votes : null;
-  const allIn = waitingOn !== null && joined.length > 0 && waitingOn >= joined.length && left !== null && left > 4;
-  useEffect(() => {
-    if (!allIn || left === null) return;
-    void set({ timer_add: -Math.floor(left - 3) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allIn, g.item, g.step]);
-  // Voted on the spot: when the vote closes (step 1), the votes become the board the teams are scored against.
-  useEffect(() => {
-    if (g.round !== 3 || g.phase !== 'play' || g.step !== 1 || !ctx.isVote?.(g.item)) return;
-    const people = data.items.find((i) => i.idx === g.item)?.meta?.vote === 'people';
-    Promise.all([phone.item(), host.survey(pin)]).then(([cur, r]) => {
-      const opts = (cur?.options ?? []) as { es: string; en?: string }[];
-      if (!opts.length) return;
-      return host.setBoard(pin, g.item, voteBoard(opts, (r ?? []).filter((x) => x.idx === g.item), people));
-    }).then(() => data.reload?.()).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.round, g.phase, g.step, g.item]);
-  // Familion: nobody prepares the survey boards by hand; they are made from the answers when round 3 starts.
-  useEffect(() => {
-    if (!IS_FAMILION || g.round !== 3 || g.phase !== 'intro' || data.items.some((i) => i.meta?.vote)) return;
-    autoBoards(pin).then((n) => { if (n) data.reload?.(); }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g.round, g.phase]);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
 
   return (

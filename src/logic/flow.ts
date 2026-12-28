@@ -1,4 +1,5 @@
 import { roundCfg } from '../config/rounds';
+import { isPreparing } from './players';
 import type { Game, Patch } from './types';
 
 export interface FlowCtx {
@@ -16,6 +17,8 @@ export interface FlowCtx {
   preVoted?: (idx: number) => boolean;
   /** R2 humming song (Familion): one player hums, the rest guess. */
   isHum?: (idx: number) => boolean;
+  /** Familion without presenter: whoever hums or draws starts their own clock (see logic/players). */
+  waitPerformer?: boolean;
 }
 
 /** R2 humming: seconds per song. */
@@ -37,7 +40,7 @@ export function nextRound(after: number, skipped: number[]): number {
   return 8;
 }
 
-function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
+export function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   const cfg = roundCfg(round)!;
   if (round === 1 && ctx.isLittle?.(idx)) return { phase: 'play', item: idx, step: LITTLE_STEP, timer_stop: true };
   const p: Patch = { phase: 'play', item: idx, step: 0 };
@@ -47,7 +50,9 @@ function startItem(round: number, idx: number, ctx: FlowCtx): Patch {
   else if (round === 2) p.timer_stop = true; // an old 1-minute challenge: the host starts it by hand
   else if (cfg.seconds) p.timer_seconds = cfg.seconds;
   else p.timer_stop = true;
-  if (round === 4 || (round === 2 && ctx.isHum?.(idx))) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';
+  const performs = round === 4 || (round === 2 && !!ctx.isHum?.(idx));
+  if (performs && ctx.waitPerformer) { delete p.timer_seconds; p.timer_stop = true; }
+  if (performs) p.drawer_pair = ctx.pairIds[idx % Math.max(1, ctx.pairIds.length)] ?? '';
   return p;
 }
 
@@ -76,6 +81,7 @@ export function nextPatch(g: Game, ctx: FlowCtx): Patch | null {
       return with_(startItem(R, 0, ctx));
     case 'play': {
       const cfg = roundCfg(R)!;
+      if (ctx.waitPerformer && isPreparing(g)) return with_({ timer_seconds: R === 2 ? HUM_SECONDS : cfg.seconds ?? 60 });
       if (R === 1 && g.step === LITTLE_STEP) return with_({ step: 0, timer_seconds: cfg.seconds ?? 20 });
       if (R === 3 && g.step === 0 && ctx.isVote?.(g.item)) return with_({ step: 1, timer_seconds: GUESS_SECONDS });
       if ((R === 5 || R === 7 || R === 6) && g.step === 0) return with_({ step: 1, timer_seconds: cfg.seconds2 });

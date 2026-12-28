@@ -21,6 +21,8 @@ import { R1, R2, R3, R4, R5, R7 } from './rounds';
 import { LittleNotice } from './little';
 import { LITTLE_STEP } from '../../logic/flow';
 import { R6 } from './race';
+import { noPresenter } from '../../logic/players';
+import { Director, ReadyRow } from './director';
 import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
 
 export const joinUrl = () => (IS_FAMILION ? roomLink('jugar') : `${location.origin}${location.pathname}#/jugar`);
@@ -69,6 +71,7 @@ export default function Tv() {
 
   const cfg = roundCfg(g.round);
   const players = live.pairs.filter((p) => p.joined);
+  const boss = noPresenter(g) ? players.find((p) => p.id === g.controller) : undefined;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -76,6 +79,7 @@ export default function Tv() {
       <Snow />
       <Knit />
       <Curtain k={`${g.round}`} />
+      {noPresenter(g) && <Director g={g} live={live} data={data} pin={pin} />}
       <main className="tv-stage">
         <AnimatePresence mode="wait">
           <motion.div key={`${g.round}-${g.phase}-${g.round === 3 || g.round === 7 ? 'x' : g.item}-${g.round === 5 || g.round === 1 ? g.step : ''}`}
@@ -91,6 +95,7 @@ export default function Tv() {
         {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}{IS_FAMILION && g.mode ? ` · ${isFriends() ? 'Amigos' : 'Familia'} · ${difficultyName(g.difficulty)}` : ''}</span>}
         {g.round === 8 && <span className="round-name">¡Final!</span>}
         <span>{players.length} {IS_FAMILION ? 'jugadores' : 'parejas'} conectad{IS_FAMILION ? 'os' : 'as'}</span>
+        {boss && g.round > 0 && <span>🎮 {boss.team_name ?? boss.members}</span>}
         {!live.online && <span style={{ color: 'var(--gold-2)' }}>Reconectando…</span>}
         {slowTv && g.round !== 6 && <span className="gold" role="status">⚠️ La tele va a unos 30 fps: enchufa el cargador y quita el Ahorro de energía de Chrome</span>}
         <span className="spacer" />
@@ -196,6 +201,17 @@ function PresenterQr() {
   );
 }
 
+/** Without a presenter: who carries the remote (the first to join, until they pass it on). */
+function RemoteNote({ g, joined }: { g: Game; joined: Pair[] }) {
+  const boss = joined.find((p) => p.id === g.controller);
+  return (
+    <p style={{ margin: '2vh 0 0', fontSize: '0.85em', maxWidth: '26em' }}>
+      {boss ? <>🎮 <PairTag pair={boss} /> lleva el mando.<br /><span className="muted">Cuando estéis todos, empieza la partida desde su móvil.</span></>
+        : <>🎮 Jugáis todos, sin presentador.<br /><span className="muted">El primero que entre lleva el mando. Luego puede pasárselo a otro.</span></>}
+    </p>
+  );
+}
+
 /* ---------------- Bienvenida ---------------- */
 export function Lobby({ g, live }: { g: Game; live: Live }) {
   const [qr, setQr] = useState('');
@@ -245,7 +261,7 @@ export function Lobby({ g, live }: { g: Game; live: Live }) {
         {IS_FAMILION ? (
           <>
             <p style={{ fontSize: '1.4em', margin: '2vh 0 0' }}>Código: <b className="gold" style={{ letterSpacing: '0.2em' }}>{ROOM}</b></p>
-            <PresenterQr />
+            {noPresenter(g) ? <RemoteNote g={g} joined={joined} /> : <PresenterQr />}
             <MaterialsTv pin={getPin()} />
           </>
         ) : <p className="muted" style={{ fontSize: '0.7em', marginTop: '2vh', wordBreak: 'break-all' }}>{joinUrl()}</p>}
@@ -299,7 +315,7 @@ export function RoundIntro({ g, live }: { g: Game; live: Live }) {
   const turrons = live.pairs.filter((p) => p.turron_round === g.round);
   const lead = g.round === 4 ? 'ca' : 'es';
   return (
-    <div className="center fill round-card">
+    <div className={'center fill round-card' + (noPresenter(g) ? ' with-ready' : '')}>
       <motion.div className="round-num" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 140, damping: 12, delay: 0.5 }}>{g.round}</motion.div>
       <h1 className="tv-title" style={{ marginTop: '1vh' }}><Tri t={cfg.name} lead={lead} /></h1>
@@ -319,6 +335,7 @@ export function RoundIntro({ g, live }: { g: Game; live: Live }) {
           ))}
         </div>
       )}
+      {noPresenter(g) && <ReadyRow g={g} live={live} />}
     </div>
   );
 }
