@@ -202,8 +202,6 @@ export const roundCfg = (n: number) => ROUNDS.find((r) => r.n === n);
 export const PAIR_COLORS = ['#e5484d', '#30a46c', '#3e8ef7', '#f5b83d', '#a06cd5', '#f76b15', '#e93d82', '#12a594'];
 export const pairColor = (slot: number) => PAIR_COLORS[((slot % PAIR_COLORS.length) + PAIR_COLORS.length) % PAIR_COLORS.length];
 
-export const EMOJIS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🔔', '⭐', '🧦', '🍫', '🐧'];
-
 /** Final bets. Familion: from 100 to everything you have; under 100 you do not bet and each right answer gives 200. */
 export const FINAL_RULES: FinalRules = IS_FAMILION
   ? { minBet: 100, maxBet: Infinity, rescueBelow: 100, rescuePoints: 200, yearBands: true }

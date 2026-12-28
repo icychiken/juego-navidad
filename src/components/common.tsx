@@ -1,3 +1,4 @@
+import { isFriends } from '../lib/mode';
 import { IS_FAMILION, SHOW_EN } from '../config/edition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -109,7 +110,7 @@ export function Scoreboard({ pairs, totals, compact }: { pairs: Pair[]; totals: 
           <span className="place">{place}</span>
           <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
             <PairTag pair={pair} />
-            {place === 1 && total > 0 && <span aria-label="líder" style={{ marginLeft: '0.4em' }}>🎅</span>}
+            {place === 1 && total > 0 && <span aria-label="líder" style={{ marginLeft: '0.4em' }}>{isFriends() ? '👑' : '🎅'}</span>}
             <span className="members">{pair.members}</span>
           </span>
           <span className="pts"><CountUp value={total} /></span>

@@ -4,6 +4,7 @@ import { host } from '../lib/api';
 import { setPin } from '../lib/hostData';
 import { KEY_IN_URL, ROOM, goToRoom } from '../lib/room';
 import { BRAND, SLOGAN } from '../config/edition';
+import { DIFFICULTIES, type Difficulty, type Mode } from '../lib/mode';
 import { Knit, Snow } from './common';
 
 /** Familion, phones: type the 4-letter code shown on the TV. */
@@ -48,10 +49,15 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
       else setErr('Este enlace de presentador ya no vale. Crea una partida nueva desde la tele.');
     }).catch(() => setErr('No hay conexión. Comprueba internet y vuelve a probar.'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const create = async (level: 'familia' | 'adultos') => {
+  const [mode, setMode] = useState<Mode>('familia');
+  const [difficulty, setDifficulty] = useState<Difficulty>('facil');
+  const [adults, setAdults] = useState(false);
+  const create = async () => {
     setBusy(true); setErr('');
     try {
-      const r = await rpc<{ code: string; key: string }>('create_room', { p_level: level });
+      const r = await rpc<{ code: string; key: string }>('create_room', {
+        p_level: mode === 'amigos' && adults && ADULTS_OPEN ? 'adultos' : 'familia', p_mode: mode, p_difficulty: difficulty,
+      });
       localStorage.setItem(`familion-key-${r.code}`, r.key);
       goToRoom(r.code, 'tv');
     } catch { setErr('No se ha podido crear la partida. Comprueba internet y vuelve a probar.'); setBusy(false); }
@@ -66,16 +72,29 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
         {route === 'tv' ? (
           <>
             <p style={{ margin: 0 }}>Abre esta página en el ordenador conectado a la tele y crea la partida. Luego, cada jugador se une con su móvil.</p>
-            <p style={{ margin: 0 }}><b>¿Quién juega?</b></p>
-            <button className="btn" onClick={() => create('familia')} disabled={busy}>{busy ? 'Creando…' : 'Para toda la familia'}</button>
-            <button className="btn red" onClick={() => create('adultos')} disabled={busy || !ADULTS_OPEN}>
-              {!ADULTS_OPEN ? '🔒 Solo adultos (+18) · En desarrollo' : busy ? 'Creando…' : 'Solo adultos (+18)'}
-            </button>
-            <p className="muted" style={{ margin: 0, fontSize: '0.85em' }}>
-              {ADULTS_OPEN
-                ? 'Solo cambian las preguntas de «¿Quién es más probable que…?». El resto del juego es igual.'
-                : 'El modo +18 estará disponible más adelante.'}
-            </p>
+            <div role="group" aria-label="¿Con quién juegas?" className="choice">
+              <b>¿Con quién juegas?</b>
+              <div className="choice-row">
+                {([['familia', '👨‍👩‍👧‍👦 Familia'], ['amigos', '🎉 Amigos']] as const).map(([id, label]) => (
+                  <button key={id} className={'pick' + (mode === id ? ' on' : '')} aria-pressed={mode === id} onClick={() => { setMode(id); document.documentElement.dataset.mode = id; }}>{label}</button>
+                ))}
+              </div>
+              {mode === 'amigos' && (
+                <button className={'pick' + (adults ? ' on' : '')} aria-pressed={adults} disabled={!ADULTS_OPEN} onClick={() => setAdults(!adults)}>
+                  {ADULTS_OPEN ? 'Solo adultos (+18)' : '🔒 Solo adultos (+18) · En desarrollo'}
+                </button>
+              )}
+            </div>
+            <div role="group" aria-label="¿Qué nivel?" className="choice">
+              <b>¿Qué nivel?</b>
+              <div className="choice-row">
+                {DIFFICULTIES.map((d) => (
+                  <button key={d.id} className={'pick' + (difficulty === d.id ? ' on' : '')} aria-pressed={difficulty === d.id} onClick={() => setDifficulty(d.id)}>{d.es}</button>
+                ))}
+              </div>
+              <span className="muted" style={{ fontSize: '0.85em' }}>Cambian las preguntas de cultura general y de la gran final.</span>
+            </div>
+            <button className="btn" onClick={create} disabled={busy}>{busy ? 'Creando…' : 'Crear la partida'}</button>
           </>
         ) : (
           <p style={{ margin: 0 }}>Para llevar la partida desde el móvil, escanea el código «Mando del presentador» que sale en la tele.</p>

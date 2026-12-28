@@ -7,7 +7,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useLive, type Live } from '../../lib/live';
 import { useWakeLock } from '../../lib/wakeLock';
 import { phone, reasonText } from '../../lib/api';
-import { EMOJIS, roundCfg } from '../../config/rounds';
+import { boost, emojis, isFriends } from '../../lib/mode';
+import { roundCfg } from '../../config/rounds';
 import { ranking } from '../../logic/scoring';
 import type { Game, Item, Pair } from '../../logic/types';
 import { Knit, PairTag, Snow } from '../../components/common';
@@ -76,7 +77,7 @@ export default function Phone() {
 
   let body: React.ReactNode;
   if (IS_FAMILION && !ROOM) body = <RoomCode />;
-  else if (!g) body = <Center big="🎄" text="Conectando…" />;
+  else if (!g) body = <Center big={IS_FAMILION ? '📡' : '🎄'} text="Conectando…" />;
   else if (!token) body = IS_FAMILION
     ? <CreateTeam live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />
     : <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
@@ -116,7 +117,7 @@ export function Center({ big, text, sub }: { big: string; text: string; sub?: st
 /** Familion: one person per phone. Each player writes their name (it shows up in the votes) and picks an emoji. */
 function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState(EMOJIS[live.pairs.length % EMOJIS.length]);
+  const [emoji, setEmoji] = useState(emojis()[live.pairs.length % emojis().length]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [back, setBack] = useState(false);
@@ -146,7 +147,7 @@ function CreateTeam({ live, onToken }: { live: Live; onToken: (t: string) => voi
         <div>
           <b>Tu emoji <span className="sub" style={{ fontWeight: 400 }}>· Your emoji</span></b>
           <div className="emoji-grid" style={{ marginTop: '0.5em' }}>
-            {EMOJIS.map((x) => (
+            {emojis().map((x) => (
               <button type="button" key={x} className={x === emoji ? 'on' : ''} onClick={() => setEmoji(x)} aria-pressed={x === emoji}>{x}</button>
             ))}
           </div>
@@ -198,7 +199,7 @@ function Join({ live, onToken }: { live: Live; onToken: (t: string) => void }) {
 
 function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => void }) {
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState(EMOJIS[me.slot % EMOJIS.length]);
+  const [emoji, setEmoji] = useState(emojis()[me.slot % emojis().length]);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     await phone.setTeam(token, name.trim(), emoji);
@@ -216,7 +217,7 @@ function TeamSetup({ token, me, done }: { token: string; me: Pair; done: () => v
       <div>
         <h2 style={{ fontSize: '1.15em' }}>{T.pickEmoji}</h2>
         <div className="emoji-grid" style={{ marginTop: '0.5em' }}>
-          {EMOJIS.map((x) => (
+          {emojis().map((x) => (
             <button type="button" key={x} className={x === emoji ? 'on' : ''} onClick={() => setEmoji(x)} aria-pressed={x === emoji}>{x}</button>
           ))}
         </div>
@@ -251,7 +252,7 @@ function Main({ ctx }: { ctx: Ctx }) {
     // The TV reveals 3rd, 2nd and 1st one by one (winner at step 3, after a drumroll): show results on the phone from step 4.
     if (g.step < 4) return <Center big="🥁" text="Mira la tele" sub={SHOW_EN ? 'Se está desvelando el podio… · Watch the TV: the podium is being revealed' : 'Se está desvelando el podio…'} />;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
-    const end = <Center big={r?.place === 1 ? '🏆' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad · Thanks for playing! Merry Christmas' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
+    const end = <Center big={r?.place === 1 ? '🏆' : isFriends() ? '🎉' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={isFriends() ? '¡Gracias por jugar! · Thanks for playing!' : IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad · Thanks for playing! Merry Christmas' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
     return IS_FAMILION ? <>{end}<Feedback /><Support /></> : end;
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
@@ -270,7 +271,7 @@ function Intro({ ctx }: { ctx: Ctx }) {
   const used = me.turron_round;
   const use = async () => {
     const r = await phone.turron(token);
-    if (r.ok) { toast('¡Turrón dorado activado! ×2'); navigator.vibrate?.([60, 40, 60]); }
+    if (r.ok) { toast(`¡${boost().es} activado! ×2`); navigator.vibrate?.([60, 40, 60]); }
     else toast(reasonText(r.reason));
     refresh();
   };
@@ -284,13 +285,13 @@ function Intro({ ctx }: { ctx: Ctx }) {
       </div>
       {g.round <= 6 && (
         used === g.round ? (
-          <div className="turron" role="status"><span className="ico">🍯</span><span>¡Turrón dorado activado! Esta ronda vale el doble.</span></div>
+          <div className="turron" role="status"><span className="ico">{boost().icon}</span><span>¡{boost().es} activado! Esta ronda vale el doble.</span></div>
         ) : used ? (
-          <p className="muted">{IS_FAMILION ? 'Ya usaste' : 'Ya usasteis'} el turrón dorado en la ronda {used}.</p>
+          <p className="muted">{IS_FAMILION ? 'Ya usaste' : 'Ya usasteis'} {boost().el} en la ronda {used}.</p>
         ) : (
           <button className="turron" onClick={use}>
-            <span className="ico">🍯</span>
-            <span>Usar el turrón dorado en esta ronda<br /><span style={{ fontWeight: 400, fontSize: '0.85em' }}>Doble de puntos. Solo una vez en todo el juego.{SHOW_EN && <><br /><i>Golden nougat: double points this round. Once per game.</i></>}</span></span>
+            <span className="ico">{boost().icon}</span>
+            <span>Usar {boost().el} en esta ronda<br /><span style={{ fontWeight: 400, fontSize: '0.85em' }}>Doble de puntos. Solo una vez en todo el juego.{SHOW_EN && <><br /><i>{boost().en}: double points this round. Once per game.</i></>}</span></span>
           </button>
         )
       )}

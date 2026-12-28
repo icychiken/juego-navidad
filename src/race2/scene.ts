@@ -1,3 +1,4 @@
+import { isFriends } from '../lib/mode';
 import { Application, Assets, CanvasSource, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import { MotionBlurFilter, ZoomBlurFilter } from 'pixi-filters';
 import { DUST_LEVELS, createDustLayer, dustGeometries, dustTables, type DustLayer } from './dust';
@@ -189,6 +190,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   };
   const bgSky = new Container(), bgFar = new Container(), bgNear = new Container();
   app.stage.addChild(bgSky, bgFar, bgNear);
+  const friends = isFriends(); // no snow and no candy canes
   const sky = new Graphics();
   const bands = ['#06202b', '#0a2f3a', '#0e3f47', '#155552', '#1f6b5c'];
   bands.forEach((c, i) => sky.rect(0, (i * H * 0.45) / bands.length, W, H * 0.45 / bands.length + 1).fill(c));
@@ -212,7 +214,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
       for (let x = -W * 0.1; x < tw; x += W * (0.14 + r() * 0.1)) {
         const w = W * (0.18 + r() * 0.14), h = H * (0.12 + r() * 0.1), base = th;
         g.poly([x, base, x + w / 2, base - h, x + w, base]).fill('#24475a');
-        g.poly([x + w / 2 - w * 0.12, base - h + h * 0.24, x + w / 2, base - h, x + w / 2 + w * 0.12, base - h + h * 0.24, x + w / 2 + w * 0.04, base - h + h * 0.18, x + w / 2 - w * 0.03, base - h + h * 0.26]).fill('#e8f0f2');
+        g.poly([x + w / 2 - w * 0.12, base - h + h * 0.24, x + w / 2, base - h, x + w / 2 + w * 0.12, base - h + h * 0.24, x + w / 2 + w * 0.04, base - h + h * 0.18, x + w / 2 - w * 0.03, base - h + h * 0.26]).fill('#e8f0f2'); // high peaks keep their snow all year
       }
     }, tw, th), 0, FAR.mountains); // far away: barely moves, stays sharp
   }
@@ -226,7 +228,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
         for (let k = 0; k < 3; k++) {
           const y = base - h * 0.1 - k * h * 0.28, ww = w * (1 - k * 0.25);
           g.poly([x - ww / 2, y, x, y - h * 0.42, x + ww / 2, y]).fill(k % 2 ? '#0f3a2c' : '#134634');
-          g.poly([x - ww * 0.18, y - h * 0.3, x, y - h * 0.42, x + ww * 0.18, y - h * 0.3]).fill('#e8f0f2');
+          g.poly([x - ww * 0.18, y - h * 0.3, x, y - h * 0.42, x + ww * 0.18, y - h * 0.3]).fill(friends ? '#1d5a41' : '#e8f0f2');
         }
       }
     }, tw, th), y0 + H * 0.01, FAR.pines);
@@ -274,7 +276,7 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
   ground.rect(X0, TRACK_TOP - H * 0.02, XW, H).fill('#2c6b45');
   ground.rect(X0, TRACK_TOP, XW, TRACK_BOT - TRACK_TOP).fill('#b98a5c');
   for (let i = 0; i < 6; i++) ground.rect(X0, laneY(i) - 2, XW, 4).fill({ color: '#a57a4f', alpha: 0.6 });
-  ground.rect(X0, TRACK_BOT, XW, H * 0.02).fill('#e8f0f2');
+  ground.rect(X0, TRACK_BOT, XW, H * 0.02).fill(friends ? '#3a8257' : '#e8f0f2');
   groundLayer.addChild(ground);
   // Hoof-marked dirt, repeated along the whole track
   {
@@ -304,8 +306,8 @@ export async function createRaceScene(host: HTMLElement, opts: { horses: Horse[]
     for (let i = 0; i < 8; i++) {
       const x = i * step;
       g.rect(x, 0, H * 0.008, H * 0.04).fill('#fbf6ec');
-      g.rect(x, H * 0.01, H * 0.008, H * 0.007).fill('#c8323b');
-      g.rect(x, H * 0.027, H * 0.008, H * 0.007).fill('#c8323b');
+      g.rect(x, H * 0.01, H * 0.008, H * 0.007).fill(friends ? '#3b8fd9' : '#c8323b');
+      g.rect(x, H * 0.027, H * 0.008, H * 0.007).fill(friends ? '#3b8fd9' : '#c8323b');
     }
   }, Math.ceil(H * 0.09 * 8), Math.ceil(H * 0.04));
   const rail = (y: number) => { const t = new TilingSprite({ texture: railTex, width: XW, height: railTex.height }); t.position.set(X0, y - H * 0.035); return t; };

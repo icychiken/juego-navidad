@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { phone } from '../../lib/api';
-import { EMOJIS } from '../../config/rounds';
+import { emojis, isFriends } from '../../lib/mode';
 import { IS_FAMILION } from '../../config/edition';
 import { RIDERS_PER_HORSE } from '../../config/horses';
 import { freeHorses } from '../../logic/derive';
@@ -8,7 +8,8 @@ import type { RoundData } from '../../lib/hostData';
 import type { Game, HostPair } from '../../logic/types';
 
 const NAMES = ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Cava y Peladillas', IS_FAMILION ? 'Los Mantecados' : 'Caganers Pro', 'Bolas de Nieve', 'Elfos Cansados'];
-const QUIPS = ['Un calcetín usado', 'Una suscripción al gimnasio', 'Un pijama de reno', 'Otro jersey feo', 'Un karaoke a las 3 am', 'Un libro de autoayuda'];
+const FRIEND_NAMES = ['Los Trasnochadores', 'Resaca FC', 'Los Impuntuales', 'Sin Cobertura', 'Los del Fondo', 'Última Ronda', 'Modo Avión', 'Los Que Faltaban'];
+const QUIPS = ['Un calcetín usado', 'Una suscripción al gimnasio', 'Un pijama de leopardo', 'Otro jersey feo', 'Un karaoke a las 3 am', 'Un libro de autoayuda'];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
@@ -28,7 +29,7 @@ export function useBots(enabled: boolean, g: Game | null, pairs: HostPair[], dat
     for (const b of bots) {
       const t = b.token;
       if (!b.joined || !b.team_name) {
-        later(rnd(500, 4000), async () => { await phone.join(b.id, b.join_code); await phone.setTeam(t, pick(NAMES), EMOJIS[b.slot % EMOJIS.length]); });
+        later(rnd(500, 4000), async () => { await phone.join(b.id, b.join_code); await phone.setTeam(t, pick(isFriends() ? FRIEND_NAMES : NAMES), emojis()[b.slot % emojis().length]); });
         continue;
       }
       if (g.phase === 'intro' && g.round >= 1 && g.round <= 6 && !b.turron_round && Math.random() < 0.25) later(rnd(1000, 5000), () => phone.turron(t));

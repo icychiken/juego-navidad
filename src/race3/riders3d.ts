@@ -6,7 +6,7 @@ import { art } from './horse3d';
 
 const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
 
-/** The six Christmas jockeys, crouched over the withers. Same characters as the drawn heads. */
+/** The jockeys (six for Christmas, and the ones for friends), crouched over the withers. Same characters as the drawn heads. */
 export function riderGeometry(h: Horse): THREE.BufferGeometry {
   const k = new Kit(), kind: HeadKind = h.head;
   const body: Record<HeadKind, { torso: string; arm: string; leg: string; boot: string; hand: string }> = {
@@ -16,6 +16,11 @@ export function riderGeometry(h: Horse): THREE.BufferGeometry {
     caganer: { torso: '#fbf6ec', arm: '#fbf6ec', leg: '#23232b', boot: '#6b4a2f', hand: '#f1c27d' },
     penguin: { torso: '#1f2430', arm: '#1f2430', leg: '#1f2430', boot: '#f5a524', hand: '#1f2430' },
     ginger: { torso: '#b5651d', arm: '#b5651d', leg: '#b5651d', boot: '#b5651d', hand: '#b5651d' },
+    robot: { torso: '#aab7c6', arm: '#8794a5', leg: '#8794a5', boot: '#3a4452', hand: '#3a4452' },
+    cat: { torso: h.silk, arm: h.silk, leg: '#fbf6ec', boot: '#f0913a', hand: '#f0913a' },
+    frog: { torso: h.silk, arm: h.silk, leg: '#4fae4a', boot: '#3d8f3a', hand: '#4fae4a' },
+    alien: { torso: '#3a3f63', arm: '#3a3f63', leg: '#3a3f63', boot: h.silk, hand: '#9be36a' },
+    panda: { torso: h.silk, arm: '#23232b', leg: '#23232b', boot: '#23232b', hand: '#23232b' },
   };
   const c = body[kind];
   const hip = art(166, 62), chest = art(195, 41), head = art(209, 14);
@@ -80,6 +85,34 @@ export function riderGeometry(h: Horse): THREE.BufferGeometry {
     // ear muffs in the silk colour
     H.add(new THREE.TorusGeometry(0.25, 0.02, 6, 18, Math.PI), h.silk, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-0.02, 0.02, 0));
     for (const z of [1, -1]) H.ball(0.085, h.silk, V(-0.02, 0.01, z * 0.25), [1, 1, 0.55], 12);
+  } else if (kind === 'robot') {
+    H.box(0.42, 0.42, 0.44, '#b9c5d3', 0, 0, 0).box(0.05, 0.17, 0.35, '#1d2633', 0.2, 0.05, 0);
+    for (const z of [1, -1]) H.ball(0.046, '#5ee6ff', V(0.232, 0.05, z * 0.085), [0.5, 1, 1], 10).box(0.12, 0.16, 0.06, '#6d7a8c', 0, 0, z * 0.24);
+    for (let i = -2; i <= 2; i++) H.box(0.02, 0.07, 0.022, '#6d7a8c', 0.212, -0.12, i * 0.05);
+    H.limb(V(0, 0.2), V(0, 0.38), 0.018, 0.018, '#6d7a8c', 7).ball(0.055, h.silk, V(0, 0.41));
+  } else if (kind === 'cat') {
+    H.ball(R, '#f0913a', V(0, 0), [1, 0.95, 1.08]);
+    for (const z of [1, -1]) {
+      H.add(new THREE.ConeGeometry(0.095, 0.2, 4), '#f0913a', new THREE.Matrix4().makeRotationX(z * 0.3).setPosition(-0.02, 0.25, z * 0.15)).add(new THREE.ConeGeometry(0.055, 0.12, 4), '#f7b7a8', new THREE.Matrix4().makeRotationX(z * 0.3).setPosition(0.035, 0.235, z * 0.148));
+      H.ball(0.052, '#c9f07a', V(0.195, 0.045, z * 0.095), [0.5, 1.1, 1], 10).ball(0.03, '#1d1410', V(0.219, 0.045, z * 0.097), [0.4, 1.4, 0.5], 8).ball(0.066, '#fdf1e2', V(0.2, -0.075, z * 0.045), [0.8, 0.8, 1], 10);
+      for (const y of [-0.05, -0.09]) H.limb(V(0.215, y, z * 0.09), V(0.19, y + (y + 0.07) * 0.8, z * 0.3), 0.005, 0.004, '#fdf1e2', 5);
+    }
+    H.ball(0.026, '#e5708a', V(0.255, -0.035), [0.8, 0.8, 1.2], 8);
+    for (const z of [-0.06, 0, 0.06]) H.limb(V(0.12, 0.2, z), V(0.02, 0.235, z), 0.014, 0.014, '#c96a1c', 6);
+  } else if (kind === 'frog') {
+    H.ball(R, '#4fae4a', V(0, -0.02), [1.05, 0.85, 1.15]).ball(0.17, '#d8f0a8', V(0.09, -0.1), [1, 0.6, 1.1]);
+    for (const z of [1, -1]) H.ball(0.1, '#4fae4a', V(0.07, 0.17, z * 0.13)).ball(0.072, '#ffffff', V(0.125, 0.185, z * 0.135), [0.8, 1, 1], 12).ball(0.036, '#17210f', V(0.182, 0.185, z * 0.137), [0.5, 1, 1], 8);
+    smile(0.228, 0.03, '#1f5a24', 0.11);
+  } else if (kind === 'alien') {
+    H.ball(R * 1.08, '#9be36a', V(-0.02, 0.06), [1, 1.05, 1.05]).ball(0.155, '#9be36a', V(0.05, -0.13), [1, 0.9, 0.95]);
+    for (const z of [1, -1]) {
+      H.ball(0.085, '#16141f', V(0.19, 0.03, z * 0.105), [0.45, 0.75, 1.05], 12, new THREE.Euler(z * 0.55, 0, 0)).ball(0.018, '#ffffff', V(0.232, 0.065, z * 0.1), [0.5, 1, 1], 6);
+      H.limb(V(-0.02, 0.28, z * 0.08), V(-0.04, 0.44, z * 0.16), 0.014, 0.012, '#7cc94f', 6).ball(0.042, h.silk, V(-0.04, 0.46, z * 0.165), [1, 1, 1], 8);
+    }
+    smile(0.196, -0.12, '#3b7a22', 0.045);
+  } else if (kind === 'panda') {
+    H.ball(R * 1.05, '#fbfbfb', V(0, 0), [1, 0.96, 1.06]).ball(0.09, '#fbfbfb', V(0.185, -0.075), [0.9, 0.75, 1.1]).ball(0.034, '#23232b', V(0.265, -0.045), [0.7, 0.7, 1.2], 8);
+    for (const z of [1, -1]) H.ball(0.085, '#23232b', V(-0.03, 0.2, z * 0.18), [0.6, 1, 1], 10).ball(0.066, '#23232b', V(0.198, 0.04, z * 0.1), [0.45, 1.25, 0.95], 10, new THREE.Euler(z * 0.5, 0, 0)).ball(0.022, '#ffffff', V(0.232, 0.055, z * 0.095), [0.5, 1, 1], 6);
   } else {
     H.ball(R * 1.08, '#b5651d', V(0, 0), [0.8, 1, 1.02]);
     eyes(0.185, 0.045, 0.042, '#fbf6ec');

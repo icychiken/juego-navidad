@@ -17,6 +17,9 @@ export interface Game {
   survey_open: boolean;
   race: { order: number[]; seed: number; started_at: string } | null;
   updated_at: string;
+  /** Familion: chosen when the room is created. */
+  mode?: 'familia' | 'amigos';
+  difficulty?: string;
 }
 
 export interface Pair {

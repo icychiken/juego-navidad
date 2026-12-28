@@ -1,3 +1,4 @@
+import { boost } from '../../lib/mode';
 import { useEffect, useState } from 'react';
 import { host } from '../../lib/api';
 import type { Live } from '../../lib/live';
@@ -30,7 +31,7 @@ export function RoundHelper(props: P) {
           <Solution g={g} item={item} />
         </div>
       )}
-      {g.phase === 'intro' && <p className="muted">Explica las reglas y recuerda el turrón dorado. Pulsa “Empezar” cuando estéis listos.</p>}
+      {g.phase === 'intro' && <p className="muted">Explica las reglas y recuerda {boost().el}. Pulsa “Empezar” cuando estéis listos.</p>}
       {g.phase === 'scores' && <p className="muted">Comenta el marcador. Siguiente: la próxima ronda.</p>}
       {g.round === 1 && g.phase !== 'intro' && <H1 {...props} />}
       {g.round === 2 && (g.phase === 'play' || g.phase === 'reveal') && (item?.kind === 'hum' ? <HHum {...props} /> : <H2 {...props} />)}

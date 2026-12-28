@@ -4,6 +4,7 @@ import { FINISH_TIMES } from '../logic/race';
 import type { Stage } from '../logic/raceTimeline';
 import { LEGS, bodyMotion, hoofContacts, jockeyOffset } from '../race2/horseArt';
 import type { RaceScene, SceneFrame, createRaceScene } from '../race2/scene';
+import { isFriends } from '../lib/mode';
 import { rng } from './build';
 import { PART, PIVOT, POSE_GLSL, S, bakeHorse, prepareHorse } from './horse3d';
 import { TAG_Y, riderGeometry } from './riders3d';
@@ -81,7 +82,7 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
   const rim = new THREE.DirectionalLight('#ff9fc0', 1.3);
   scene.add(rim, rim.target);
 
-  const world = buildWorld(LB, uTime);
+  const world = buildWorld(LB, uTime, isFriends());
   scene.add(world.group);
 
   // ---- horses: one instanced mesh, posed in the shader ----
@@ -166,7 +167,7 @@ export const createRaceScene3D: typeof createRaceScene = async (host, opts): Pro
     fragmentShader: `varying float vA; void main() { float a = smoothstep(0.5, 0.2, length(gl_PointCoord - 0.5)); gl_FragColor = vec4(1.0, 0.98, 0.97, a * vA); }`,
   }));
   flakes.frustumCulled = false; flakes.renderOrder = 5;
-  scene.add(flakes);
+  if (!isFriends()) scene.add(flakes);
 
   // ---- dirt and snow kicked up by every hoof that leaves the ground ----
   const MAXP = 900, pp = new Float32Array(MAXP * 3), pv = new Float32Array(MAXP * 4), pb = new Float32Array(MAXP * 2).fill(-99);

@@ -1,3 +1,4 @@
+import { boost } from './mode';
 import { rpc } from './supabase';
 import { IS_FAMILION } from '../config/edition';
 import { ping } from './live';
@@ -71,7 +72,7 @@ export function reasonText(reason?: string): string {
     case 'closed': return 'Ahora no se puede responder';
     case 'already': return 'Ya habíais respondido';
     case 'drawer': return IS_FAMILION ? 'Ahora te toca a ti: no puedes contestar' : 'Vosotros estáis dibujando';
-    case 'used': return 'Ya usasteis el turrón dorado';
+    case 'used': return IS_FAMILION ? `Ya usaste ${boost().el}` : 'Ya usasteis el turrón dorado';
     case 'invalid': return 'Esa opción no vale';
     case 'unknown': return 'Ese código no es de este juego';
     case 'taken': return IS_FAMILION ? 'Ese caballo ya lo ha cogido otro jugador' : 'Ese caballo ya lo ha cogido otro equipo';

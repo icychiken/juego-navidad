@@ -1,3 +1,4 @@
+import { boost, isFriends } from '../../lib/mode';
 import { IS_FAMILION, SHOW_EN } from '../../config/edition';
 import { T } from '../../config/texts';
 import { useEffect, useMemo, useState } from 'react';
@@ -125,12 +126,12 @@ export function awards(live: Live): Award[] {
   const list: Award[] = [];
   const add = (icon: string, title: string, en: string, id: string | undefined, detail: string) => { const p = id ? pair(id) : undefined; if (p) list.push({ icon, title, en, pair: p, detail }); };
   const r1 = bestOf(1); if (r1 && r1.pts > 0) add('🧠', 'Cerebrito', 'Quiz whizz', r1.id, `${r1.pts} pts en el quiz`);
-  const r3 = bestOf(3); if (r3 && r3.pts > 0) add('👨‍👩‍👧‍👦', T.awardR3, IS_FAMILION ? 'Knows the table best' : 'Knows the family best', r3.id, `${r3.pts} pts en «${T.r3Name}»`);
+  const r3 = bestOf(3); if (r3 && r3.pts > 0) add(isFriends() ? '🗳️' : '👨‍👩‍👧‍👦', T.awardR3, IS_FAMILION ? 'Knows the table best' : 'Knows the family best', r3.id, `${r3.pts} pts en «${T.r3Name}»`);
   const r4 = bestOf(4); if (r4 && r4.pts > 0) add('🎨', 'Picasso', 'Picasso', r4.id, `${r4.pts} pts dibujando`);
   const r6 = bestOf(6); if (r6 && r6.pts > 0) add('🏇', 'Ojo de halcón', 'Eagle eye at the races', r6.id, `+${r6.pts} en la carrera`);
   const r6w = bestOf(6, true); if (r6w && r6w.pts < 0) add('🐴', 'Ruina hípica', 'Lost the shirt at the races', r6w.id, `${r6w.pts} en la carrera`);
   if (allIn) add('🎲', 'Todo o nada', 'All in', allIn.pair, `${allIn.pts > 0 ? '+' : ''}${allIn.pts} en una sola apuesta final`);
-  const t = [...turron.entries()].sort((a, b) => b[1] - a[1])[0]; if (t && t[1] > 0) add('🍯', 'Turrón de oro', 'Golden nougat', t[0], `+${t[1]} gracias al turrón`);
+  const t = [...turron.entries()].sort((a, b) => b[1] - a[1])[0]; if (t && t[1] > 0) add(boost().icon, boost().award, boost().en, t[0], `+${t[1]} ${boost().thanks}`);
   return list;
 }
 
@@ -157,8 +158,8 @@ export function Ceremony({ g, live }: { g: Game; live: Live }) {
       <div className="center fill" style={{ gap: '3vh' }}>
         <Fireworks />
         <motion.h1 className="tv-title" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}
-          style={{ fontSize: '4em' }}>¡Feliz Navidad!</motion.h1>
-        {SHOW_EN && <p style={{ fontSize: '1.3em' }}>{IS_FAMILION ? 'Merry Christmas' : 'Merry Christmas · Bon Nadal'}</p>}
+          style={{ fontSize: '4em' }}>{isFriends() ? '¡Menuda partida!' : '¡Feliz Navidad!'}</motion.h1>
+        {SHOW_EN && <p style={{ fontSize: '1.3em' }}>{isFriends() ? 'What a game!' : IS_FAMILION ? 'Merry Christmas' : 'Merry Christmas · Bon Nadal'}</p>}
         <div className="tag-cloud" style={{ justifyContent: 'center', maxWidth: '80vw' }}>
           {rows.map((r, i) => <motion.span key={r.pair.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.6 + i * 0.15 }}><PairTag pair={r.pair} /></motion.span>)}
         </div>

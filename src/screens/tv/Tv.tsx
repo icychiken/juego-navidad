@@ -12,6 +12,7 @@ import { useLive, type Live } from '../../lib/live';
 import { getPin, useRoundData, type RoundData } from '../../lib/hostData';
 import { useCountdown } from '../../lib/clock';
 import { isMuted, setMuted, sfx } from '../../lib/sound';
+import { boost, difficultyName, isFriends } from '../../lib/mode';
 import { roundCfg } from '../../config/rounds';
 import type { Game, Pair } from '../../logic/types';
 import { Curtain, Knit, PairTag, Snow, TimerRing, Tri } from '../../components/common';
@@ -87,7 +88,7 @@ export default function Tv() {
       </main>
       <footer className="tv-foot">
         {cfg && <span className="round-name">Ronda {g.round} · {cfg.name.es}</span>}
-        {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}</span>}
+        {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}{IS_FAMILION && g.mode ? ` · ${isFriends() ? 'Amigos' : 'Familia'} · ${difficultyName(g.difficulty)}` : ''}</span>}
         {g.round === 8 && <span className="round-name">¡Final!</span>}
         <span>{players.length} {IS_FAMILION ? 'jugadores' : 'parejas'} conectad{IS_FAMILION ? 'os' : 'as'}</span>
         {!live.online && <span style={{ color: 'var(--gold-2)' }}>Reconectando…</span>}
@@ -312,7 +313,7 @@ export function RoundIntro({ g, live }: { g: Game; live: Live }) {
       </ul>
       {g.round <= 6 && (
         <div style={{ marginTop: '3vh', display: 'flex', alignItems: 'center', gap: '0.8em', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <span className="gold">🍯 Turrón dorado: {IS_FAMILION ? 'actívalo' : 'activadlo'} ahora en el móvil para doblar los puntos de esta ronda.<span className="sub" style={{ display: 'block', fontSize: '0.8em', textAlign: 'center' }}>Golden nougat: use it now on your phone to double this round’s points.</span></span>
+          <span className="gold">{boost().icon} {boost().es}: {IS_FAMILION ? 'actívalo' : 'activadlo'} ahora en el móvil para doblar los puntos de esta ronda.<span className="sub" style={{ display: 'block', fontSize: '0.8em', textAlign: 'center' }}>{boost().en}: use it now on your phone to double this round’s points.</span></span>
           {turrons.map((p) => (
             <motion.span key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }}><PairTag pair={p} /></motion.span>
           ))}

@@ -55,6 +55,11 @@ button { cursor: pointer; }
   position: absolute; top: -2vh; color: var(--snow); opacity: 0.18;
   animation: fall linear infinite;
 }
+/* Familion con amigos: sin nieve y con la banda de punto en dorado y verde en vez de jersey navideño. */
+[data-mode='amigos'] .snow { display: none; }
+[data-mode='amigos'] .knit {
+  background: repeating-linear-gradient(120deg, var(--gold) 0 26px, var(--fir-3) 26px 52px, var(--snow) 52px 60px, var(--fir-3) 60px 86px);
+}
 @keyframes fall { to { transform: translate3d(var(--drift), 110vh, 0) rotate(240deg); } }
 
 /* ---------- Etiqueta de regalo (pareja) ---------- */
@@ -236,8 +241,8 @@ input.field:focus, textarea.field:focus { border-color: var(--gold); outline: no
 .chips { display: grid; gap: 0.5em; margin-top: 0.4em; }
 .chips .pick { text-align: center; padding: 0.7em 0.5em; font-size: 0.95em; background: var(--fir); }
 .chips .pick.on { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
-.emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4em; }
-.emoji-grid button { font-size: 1.7em; padding: 0.2em; border-radius: 12px; border: 2px solid transparent; background: var(--fir-2); }
+.emoji-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4em; }
+.emoji-grid button { font-size: 1.6em; padding: 0.2em 0; border-radius: 12px; border: 2px solid transparent; background: var(--fir-2); }
 .emoji-grid button.on { border-color: var(--gold); }
 .turron {
   border: 0; border-radius: 20px; padding: 1em; width: 100%;
@@ -320,3 +325,9 @@ button.chip { cursor: pointer; }
 .award .sub { color: #0e3a2caa; font-size: 0.7em; }
 .award .winner { margin: 1vh 0 0.6vh; display: flex; justify-content: center; }
 .award .detail { color: #0e3a2c; opacity: 0.75; font-size: 0.75em; }
+
+/* ---------- Familion: elegir con quién se juega y el nivel ---------- */
+.choice { align-self: stretch; display: flex; flex-direction: column; gap: 0.5em; }
+.choice-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5em; }
+.choice .pick { text-align: center; }
+.choice .pick:disabled { opacity: 0.6; cursor: not-allowed; }

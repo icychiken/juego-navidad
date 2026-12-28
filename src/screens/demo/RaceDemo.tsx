@@ -1,3 +1,5 @@
+import { IS_FAMILION } from '../../config/edition';
+import { applyMode, emojis, isFriends } from '../../lib/mode';
 import { useMemo, useState } from 'react';
 import type { Live } from '../../lib/live';
 import type { RoundData } from '../../lib/hostData';
@@ -7,14 +9,16 @@ import { R6, useRaceMode } from '../tv/race';
 
 /** Public preview of the race with made-up teams: no presenter PIN and no game data needed. */
 export default function RaceDemo() {
+  // Familion: #/demo-carrera?modo=amigos shows the race without Christmas.
+  if (IS_FAMILION) applyMode(new URLSearchParams(location.hash.split('?')[1] ?? '').get('modo') ?? undefined, true);
   const [k, setK] = useState(0);
   const [mode, toggle] = useRaceMode();
   const { g, live, data } = useMemo(() => {
     const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
     const skip = k === 0 ? Number(q.get('t') ?? 0) : 0; // ?t=50 starts the demo 50 s into the race
     const fixed = k === 0 ? q.get('seed') : null;
-    const pairs: Pair[] = ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Elfos Cansados'].map((n, i) => ({
-      id: `demo${i}`, slot: i, members: n, team_name: n, emoji: ['🎅', '🦌', '🍪', '🔔', '⭐'][i], joined: true, turron_round: null, is_bot: true,
+    const pairs: Pair[] = (isFriends() ? ['Ana', 'Marc', 'Laia', 'Pau', 'Bea'] : ['Los Polvorones', 'Renos Locos', 'Turrón Duro', 'Las Zambombas', 'Elfos Cansados']).map((n, i) => ({
+      id: `demo${i}`, slot: i, members: n, team_name: n, emoji: emojis()[i], joined: true, turron_round: null, is_bot: true,
     }));
     const order = fixed ? [2, 0, 5, 1, 4, 3] : [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
     const horses = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);

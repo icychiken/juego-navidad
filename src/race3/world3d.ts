@@ -8,7 +8,9 @@ const M4 = () => new THREE.Matrix4();
 
 export interface World { group: THREE.Group; update(o: { camX: number; clock: number; excite: number; cheer: number; finishing: boolean }): void }
 
-export function buildWorld(LB: number, uTime: { value: number }): World {
+export function buildWorld(LB: number, uTime: { value: number }, friends = false): World {
+  // Friends: the same track in summer. No snow, no candy canes, no Christmas tree.
+  const stripe = friends ? '#2f7fd0' : '#d8303c';
   const group = new THREE.Group();
   const lambert = new THREE.MeshLambertMaterial({ vertexColors: true });
   const toon = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -64,7 +66,7 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
   const far = ridge(-300, 92, 46, 21, '#6f6a9a', '#e9dcea'), near = ridge(-215, 46, 34, 33, '#4f5684', '#dfe0f2');
 
   // ---- ground ----
-  const snowTex = canvasTex(256, 256, (c) => { const r = rng(5); c.fillStyle = '#eef2fb'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 500; i++) { c.fillStyle = r() > 0.5 ? '#ffffff' : '#dbe3f4'; c.globalAlpha = 0.5; c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 14, 2 + r() * 5, 0, 0, 7); c.fill(); } c.globalAlpha = 1; });
+  const snowTex = canvasTex(256, 256, (c) => { const r = rng(5); c.fillStyle = friends ? '#5f9a52' : '#eef2fb'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 500; i++) { c.fillStyle = r() > 0.5 ? (friends ? '#6dab5c' : '#ffffff') : friends ? '#528a49' : '#dbe3f4'; c.globalAlpha = 0.5; c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 14, 2 + r() * 5, 0, 0, 7); c.fill(); } c.globalAlpha = 1; });
   snowTex.wrapS = snowTex.wrapT = THREE.RepeatWrapping; snowTex.repeat.set(50, 34);
   const snow = new THREE.Mesh(new THREE.PlaneGeometry(700, 476), new THREE.MeshLambertMaterial({ map: snowTex }));
   snow.rotation.x = -Math.PI / 2; snow.position.y = -0.03; snow.receiveShadow = true;
@@ -78,7 +80,7 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
     for (let i = 0; i < 5200; i++) { c.globalAlpha = 0.5; c.fillStyle = ['#8d5c38', '#d8a877', '#7d4f30', '#e6bd90'][Math.floor(r() * 4)]; c.fillRect(r() * 1024, r() * 1024, 1 + r() * 3, 1 + r() * 2); }
     for (let i = 0; i < 150; i++) { const x = r() * 1024, y = r() * 1024; c.globalAlpha = 0.5; c.strokeStyle = '#7b4c2c'; c.lineWidth = 4; wrap(x, 14, (q) => { c.beginPath(); c.arc(q, y, 7, 0.7, 5.6); c.stroke(); }); }
     // snow blown in from both edges, and faint lane lines
-    for (const y0 of [0, 1024]) for (let i = 0; i < 260; i++) { const d = Math.pow(r(), 2.4) * 120; c.globalAlpha = 0.6; c.fillStyle = '#f2f4fb'; const x = r() * 1024, w = 10 + r() * 46; wrap(x, w, (q) => { c.beginPath(); c.ellipse(q, Math.abs(y0 - d), w, 4 + r() * 6, 0, 0, 7); c.fill(); }); }
+    for (const y0 of [0, 1024]) for (let i = 0; i < 260; i++) { const d = Math.pow(r(), 2.4) * 120; c.globalAlpha = 0.6; c.fillStyle = friends ? '#5f9a52' : '#f2f4fb'; const x = r() * 1024, w = 10 + r() * 46; wrap(x, w, (q) => { c.beginPath(); c.ellipse(q, Math.abs(y0 - d), w, 4 + r() * 6, 0, 0, 7); c.fill(); }); }
     c.fillStyle = '#fff'; for (let i = 1; i < 6; i++) { c.globalAlpha = 0.13; c.fillRect(0, (i / 6) * 1024 - 3, 1024, 6); }
     c.globalAlpha = 1;
   });
@@ -97,13 +99,13 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
     for (let i = 0; i < 3; i++) {
       const y = h * (0.32 + i * 0.22), w = h * (0.27 - i * 0.065), hh = h * 0.36, ry = r() * 3;
       k.add(new THREE.ConeGeometry(w, hh, 7), ['#1d5a49', '#236853', '#2a765d'][i], M4().makeRotationY(ry).setPosition(x, y, z));
-      k.add(new THREE.ConeGeometry(w * 0.6, hh * 0.55, 7), '#f3f6ff', M4().makeRotationY(ry).setPosition(x, y + hh * 0.235, z));
+      k.add(new THREE.ConeGeometry(w * 0.6, hh * 0.55, 7), friends ? '#3a8f6c' : '#f3f6ff', M4().makeRotationY(ry).setPosition(x, y + hh * 0.235, z));
     }
   };
   const cabin = (k: Kit, g: Kit, x: number, z: number, s: number) => {
     const wall = ['#8a5236', '#a8433f', '#6f4a3c'][Math.floor(r() * 3)];
-    k.box(5 * s, 2.6 * s, 4 * s, wall, x, 1.3 * s, z).box(0.6 * s, 1.6 * s, 0.6 * s, '#7a4a3a', x + 1.4 * s, 4.1 * s, z - 0.6 * s).box(0.75 * s, 0.2 * s, 0.75 * s, '#ffffff', x + 1.4 * s, 4.95 * s, z - 0.6 * s);
-    for (const q of [1, -1]) k.add(new THREE.BoxGeometry(5.8 * s, 0.34 * s, 3.1 * s), '#fbfcff', M4().makeRotationX(q * 0.72).setPosition(x, 3.35 * s, z + q * 1.12 * s));
+    k.box(5 * s, 2.6 * s, 4 * s, wall, x, 1.3 * s, z).box(0.6 * s, 1.6 * s, 0.6 * s, '#7a4a3a', x + 1.4 * s, 4.1 * s, z - 0.6 * s).box(0.75 * s, 0.2 * s, 0.75 * s, friends ? '#5a3424' : '#ffffff', x + 1.4 * s, 4.95 * s, z - 0.6 * s);
+    for (const q of [1, -1]) k.add(new THREE.BoxGeometry(5.8 * s, 0.34 * s, 3.1 * s), friends ? '#b5533c' : '#fbfcff', M4().makeRotationX(q * 0.72).setPosition(x, 3.35 * s, z + q * 1.12 * s));
     k.add(new THREE.CylinderGeometry(0.01, 2.0 * s, 1.75 * s, 4), wall, M4().makeRotationY(Math.PI / 4).setPosition(x, 3.3 * s, z));
     for (const q of [-1.5, 1.5]) g.box(0.95 * s, 0.95 * s, 0.06, '#ffcf6b', x + q * s, 1.45 * s, z + 2.02 * s);
     g.box(0.8 * s, 1.7 * s, 0.05, '#ff9d4a', x, 0.85 * s, z + 2.02 * s);
@@ -117,11 +119,11 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
     for (let i = 0; i < 8; i++) pine(k, x0 + r() * CH, 26 + r() * 40, 5 + r() * 5);
     if (!standAt(cx)) for (let i = 0; i < 2; i++) cabin(k, g, x0 + 10 + i * 25 + r() * 8, -13 - r() * 4.5, 0.95 + r() * 0.25);
     // snow banks along both rails
-    for (let x = x0; x < x0 + CH; x += 2.4) for (const z of [-HALF - 1.5, HALF + 1.6]) k.add(new THREE.SphereGeometry(1, 8, 4), '#f4f7ff', M4().compose(new THREE.Vector3(x + r(), -0.05, z + (r() - 0.5) * 0.5), new THREE.Quaternion(), new THREE.Vector3(1.9 + r(), 0.28 + r() * 0.26, 0.8)));
+    for (let x = x0; x < x0 + CH; x += 2.4) for (const z of [-HALF - 1.5, HALF + 1.6]) k.add(new THREE.SphereGeometry(1, 8, 4), friends ? '#4a8a45' : '#f4f7ff', M4().compose(new THREE.Vector3(x + r(), -0.05, z + (r() - 0.5) * 0.5), new THREE.Quaternion(), new THREE.Vector3(1.9 + r(), 0.28 + r() * 0.26, 0.8)));
     // candy-cane rails
     for (const z of [-HALF - 0.25, HALF + 0.3]) {
       k.add(new THREE.CylinderGeometry(0.055, 0.055, CH, 8), '#ffffff', M4().makeRotationZ(Math.PI / 2).setPosition(cx, 1.08, z));
-      for (let x = x0; x < x0 + CH; x += 2.5) for (let i = 0; i < 5; i++) k.add(new THREE.CylinderGeometry(0.065, 0.065, 0.216, 7), i % 2 ? '#d8303c' : '#ffffff', M4().makeTranslation(x, 0.108 + i * 0.216, z));
+      for (let x = x0; x < x0 + CH; x += 2.5) for (let i = 0; i < 5; i++) k.add(new THREE.CylinderGeometry(0.065, 0.065, 0.216, 7), i % 2 ? stripe : '#ffffff', M4().makeTranslation(x, 0.108 + i * 0.216, z));
     }
     // lamp posts that carry the light garlands
     for (let x = x0 + 5; x < x0 + CH; x += 10) k.add(new THREE.CylinderGeometry(0.06, 0.09, 4.6, 7), '#394066', M4().makeTranslation(x, 2.3, -HALF - 1.1));
@@ -158,7 +160,7 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
     for (const z of [1, -1]) kb.add(new THREE.CylinderGeometry(0.06, 0.07, 0.5, 5), '#ffffff', M4().makeRotationZ(z * -0.7).setPosition(z * 0.34, 0.82, 0.05));
     const kh = new Kit().add(new THREE.SphereGeometry(0.2, 8, 6), '#ffffff', M4().makeTranslation(0, 0.92, 0));
     const khat = new Kit().add(new THREE.ConeGeometry(0.21, 0.36, 7), '#ffffff', M4().makeTranslation(0, 1.18, -0.02));
-    const shirts = ['#d8303c', '#f2c14e', '#2f9e6c', '#3e7ef0', '#fbf6ec', '#9a63d0', '#f0702a', '#e86a8a'], skins = ['#f1c9a0', '#e0a878', '#b97a50', '#8a5636', '#f7d9bd'], hats = ['#d8303c', '#d8303c', '#2f9e6c', '#fbf6ec', '#f2c14e'];
+    const shirts = ['#d8303c', '#f2c14e', '#2f9e6c', '#3e7ef0', '#fbf6ec', '#9a63d0', '#f0702a', '#e86a8a'], skins = ['#f1c9a0', '#e0a878', '#b97a50', '#8a5636', '#f7d9bd'], hats = friends ? ['#3e7ef0', '#f0702a', '#2f9e6c', '#fbf6ec', '#f2c14e'] : ['#d8303c', '#d8303c', '#2f9e6c', '#fbf6ec', '#f2c14e'];
     for (const [kit, cols] of [[kb, shirts], [kh, skins], [khat, hats]] as [Kit, string[]][]) {
       const geo = kit.build();
       // two halves (start and finish) so the far one is not even sent to the card
@@ -181,7 +183,7 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
   // The near post of the finish is a mesh of its own: it steps aside for the finish, or it would hide the photo.
   const kp = new Kit();
   const arch = (x: number) => {
-    for (const z of [-HALF - 0.9, HALF + 0.95]) for (let i = 0; i < 12; i++) (x === LB && z > 0 ? kp : kf).add(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 14), i % 2 ? '#d8303c' : '#ffffff', M4().makeTranslation(x, 0.25 + i * 0.5, z));
+    for (const z of [-HALF - 0.9, HALF + 0.95]) for (let i = 0; i < 12; i++) (x === LB && z > 0 ? kp : kf).add(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 14), i % 2 ? stripe : '#ffffff', M4().makeTranslation(x, 0.25 + i * 0.5, z));
     kf.box(0.5, 1.5, HALF * 2 + 2.4, '#d8303c', x, 6.6, 0).box(0.6, 0.25, HALF * 2 + 2.6, '#f8faff', x, 7.45, 0);
     for (let q = 0; q <= 26; q++) for (const [dx, y] of [[0.3, 5.95], [-0.3, 5.95], [0.3, 7.25], [-0.3, 7.25]]) bulb(x + dx, y, -HALF - 0.9 + (q / 26) * (HALF * 2 + 1.85), BC[0], 0.42);
   };
@@ -198,7 +200,7 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
   for (let i = 0; i < 2; i++) for (let j = 0; j < 24; j++) kf.box(0.5, 0.012, HALF / 12, (i + j) % 2 ? '#14181c' : '#ffffff', LB - 0.25 + i * 0.5, 0.012, -HALF + (j + 0.5) * (HALF / 12));
   kf.box(0.25, 0.012, HALF * 2, '#ffffff', 0, 0.012, 0);
   // the big Christmas tree beyond the finish
-  {
+  if (!friends) {
     const tx = LB + 24, tz = -19, Ht = 17;
     kf.add(new THREE.CylinderGeometry(0.6, 0.8, 2.4, 10), '#5a3622', M4().makeTranslation(tx, 1.2, tz));
     for (let i = 0; i < 6; i++) { const w = 5.6 - i * 0.86; kf.add(new THREE.ConeGeometry(w, 4.4, 14), i % 2 ? '#1c6a4e' : '#17573f', M4().makeRotationY(i).setPosition(tx, 3.4 + i * 2.25, tz)); }
@@ -208,7 +210,8 @@ export function buildWorld(LB: number, uTime: { value: number }): World {
     for (let i = 0; i < 9; i++) { const c = ['#d8303c', '#3e7ef0', '#f2c14e', '#9a63d0'][i % 4], s = 1 + r() * 0.9, x = tx - 6 + i * 1.6, z = tz + 6 + r() * 1.6; kf.box(s, s, s, c, x, s / 2, z, r()).box(s * 0.2, s * 1.02, s * 1.03, '#fff6df', x, s / 2, z, 0); }
   }
   const nearPost = new THREE.Mesh(kp.build(), lambert);
-  group.add(nearPost, new THREE.Mesh(kf.build(), lambert), new THREE.Mesh(gf.build(), glowMat));
+  group.add(nearPost, new THREE.Mesh(kf.build(), lambert));
+  if (!gf.empty) group.add(new THREE.Mesh(gf.build(), glowMat));
   const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(bcol, 3)); bg.setAttribute('aSize', new THREE.Float32BufferAttribute(bsize, 1));
   const uH = { value: 720 };

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ROOM } from './room';
 import { supabase } from './supabase';
 import { serverNow, syncClock } from './clock';
+import { applyMode } from './mode';
 import { metric } from './metrics';
 import type { Game, Pair, ScoreEvent } from '../logic/types';
 import { totals } from '../logic/scoring';
@@ -74,6 +75,7 @@ export function useLive(opts: LiveOptions = {}): Live {
     let lastCount = 0, lastScoreId = 0, gameNow: Game | null = null;
     const ctx = () => ({ round: gameNow?.round, phase: gameNow?.phase });
     const take = (g: Game, via: Via) => {
+      applyMode(g.mode);
       if (g.updated_at && !seenGame.has(g.updated_at)) {
         seenGame.add(g.updated_at);
         if (via !== 'load') metric('game', serverNow() - Date.parse(g.updated_at), { round: g.round, phase: g.phase, meta: { via, step: g.step } });

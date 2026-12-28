@@ -1,5 +1,7 @@
 /** Drawn jockey heads (24×24 SVG markup), so they look the same on every device and in the race textures. */
-export type HeadKind = 'reindeer' | 'elf' | 'snowman' | 'caganer' | 'penguin' | 'ginger';
+export type HeadKind = 'reindeer' | 'elf' | 'snowman' | 'caganer' | 'penguin' | 'ginger'
+  // Familion with friends
+  | 'robot' | 'cat' | 'frog' | 'alien' | 'panda';
 
 const EYES = (y = 13.5, c = '#2b1d14') => `<circle cx="9.3" cy="${y}" r="1.15" fill="${c}"/><circle cx="14.7" cy="${y}" r="1.15" fill="${c}"/><circle cx="9.7" cy="${y - 0.4}" r="0.35" fill="#fff"/><circle cx="15.1" cy="${y - 0.4}" r="0.35" fill="#fff"/>`;
 const SMILE = (y = 17, c = '#2b1d14') => `<path d="M9.4 ${y} Q12 ${y + 2.4} 14.6 ${y}" stroke="${c}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
@@ -32,4 +34,29 @@ export const HEADS: Record<HeadKind, string> = {
   ginger:
     '<circle cx="12" cy="12" r="9.5" fill="#b5651d"/><path d="M4.4 9 Q12 6.2 19.6 9" stroke="#fbf6ec" stroke-width="1" fill="none" stroke-dasharray="1.4 1.2"/>'
     + '<circle cx="8.8" cy="11" r="1.3" fill="#fbf6ec"/><circle cx="15.2" cy="11" r="1.3" fill="#fbf6ec"/><path d="M7.5 14.6 Q12 19 16.5 14.6" stroke="#fbf6ec" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="4.6" r="1" fill="#e5484d"/>',
+  robot:
+    '<path d="M12 5 L12 1.8" stroke="#6d7a8c" stroke-width="1.4"/><circle cx="12" cy="1.9" r="1.5" fill="#e5484d"/>'
+    + '<rect x="1.8" y="10.4" width="3" height="6" rx="1.2" fill="#6d7a8c"/><rect x="19.2" y="10.4" width="3" height="6" rx="1.2" fill="#6d7a8c"/>'
+    + '<rect x="4" y="5" width="16" height="16.4" rx="4" fill="#b9c5d3"/><rect x="6" y="8.4" width="12" height="6.4" rx="2.6" fill="#1d2633"/>'
+    + '<circle cx="9.4" cy="11.6" r="1.6" fill="#5ee6ff"/><circle cx="14.6" cy="11.6" r="1.6" fill="#5ee6ff"/>'
+    + '<path d="M8.6 18 H15.4 M10.3 17 V19 M12 17 V19 M13.7 17 V19" stroke="#6d7a8c" stroke-width="1" stroke-linecap="round"/>',
+  cat:
+    '<path d="M4.6 12 L4.4 2.8 L10.4 6.6Z M19.4 12 L19.6 2.8 L13.6 6.6Z" fill="#f0913a"/><path d="M6 9 L5.8 5 L8.8 7Z M18 9 L18.2 5 L15.2 7Z" fill="#f7b7a8"/>'
+    + '<ellipse cx="12" cy="13.8" rx="8.2" ry="7.4" fill="#f0913a"/><path d="M12 6.6 V9.6 M9.4 7 L9.8 9.2 M14.6 7 L14.2 9.2" stroke="#c96a1c" stroke-width="1.2" stroke-linecap="round"/>'
+    + '<ellipse cx="12" cy="17.2" rx="4" ry="2.9" fill="#fdf1e2"/><ellipse cx="8.8" cy="13" rx="1.6" ry="1.9" fill="#c9f07a"/><ellipse cx="15.2" cy="13" rx="1.6" ry="1.9" fill="#c9f07a"/><ellipse cx="8.8" cy="13" rx="0.6" ry="1.6" fill="#1d1410"/><ellipse cx="15.2" cy="13" rx="0.6" ry="1.6" fill="#1d1410"/>'
+    + '<path d="M10.9 15.4 H13.1 L12 16.7Z" fill="#e5708a"/><path d="M12 16.7 Q11 18.6 9.6 17.8 M12 16.7 Q13 18.6 14.4 17.8" stroke="#7a3d12" stroke-width="0.8" fill="none" stroke-linecap="round"/>'
+    + '<path d="M6.8 16.4 L2.2 15.6 M6.8 17.6 L2.6 18.6 M17.2 16.4 L21.8 15.6 M17.2 17.6 L21.4 18.6" stroke="#fdf1e2" stroke-width="0.6" stroke-linecap="round"/>',
+  frog:
+    '<circle cx="6.8" cy="7" r="4" fill="#4fae4a"/><circle cx="17.2" cy="7" r="4" fill="#4fae4a"/><ellipse cx="12" cy="14.2" rx="9.4" ry="7.4" fill="#4fae4a"/><ellipse cx="12" cy="18" rx="6.4" ry="3.4" fill="#d8f0a8"/>'
+    + '<circle cx="6.8" cy="6.8" r="2.6" fill="#fff"/><circle cx="17.2" cy="6.8" r="2.6" fill="#fff"/><circle cx="7.2" cy="7" r="1.3" fill="#17210f"/><circle cx="16.8" cy="7" r="1.3" fill="#17210f"/>'
+    + '<path d="M5 14.2 Q12 19.4 19 14.2" stroke="#1f5a24" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="10.8" cy="12.2" r="0.5" fill="#1f5a24"/><circle cx="13.2" cy="12.2" r="0.5" fill="#1f5a24"/>',
+  alien:
+    '<path d="M8.6 5 L6.6 1.6 M15.4 5 L17.4 1.6" stroke="#7cc94f" stroke-width="1.2" stroke-linecap="round"/><circle cx="6.5" cy="1.8" r="1.3" fill="#f5b83d"/><circle cx="17.5" cy="1.8" r="1.3" fill="#f5b83d"/>'
+    + '<path d="M12 3.6 C19 3.6 21 8.4 20 12.6 C19 17 15 22 12 22 C9 22 5 17 4 12.6 C3 8.4 5 3.6 12 3.6Z" fill="#9be36a"/>'
+    + '<ellipse cx="8.4" cy="12.2" rx="3" ry="2.1" fill="#16141f" transform="rotate(32 8.4 12.2)"/><ellipse cx="15.6" cy="12.2" rx="3" ry="2.1" fill="#16141f" transform="rotate(-32 15.6 12.2)"/>'
+    + '<circle cx="7.6" cy="11.2" r="0.6" fill="#fff"/><circle cx="14.8" cy="11.6" r="0.6" fill="#fff"/><path d="M10.2 18.2 Q12 19.6 13.8 18.2" stroke="#3b7a22" stroke-width="1" fill="none" stroke-linecap="round"/>',
+  panda:
+    '<circle cx="5" cy="5.6" r="3.4" fill="#23232b"/><circle cx="19" cy="5.6" r="3.4" fill="#23232b"/><ellipse cx="12" cy="13" rx="9" ry="8.4" fill="#fbfbfb"/>'
+    + '<ellipse cx="8.2" cy="12.4" rx="2.4" ry="3" fill="#23232b" transform="rotate(28 8.2 12.4)"/><ellipse cx="15.8" cy="12.4" rx="2.4" ry="3" fill="#23232b" transform="rotate(-28 15.8 12.4)"/>'
+    + '<circle cx="8.8" cy="12" r="1" fill="#fff"/><circle cx="15.2" cy="12" r="1" fill="#fff"/><ellipse cx="12" cy="15.8" rx="1.4" ry="1" fill="#23232b"/>' + SMILE(17.6),
 };

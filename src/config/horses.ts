@@ -13,6 +13,16 @@ export const HORSES: Horse[] = [
   { n: 5, name: 'Holly Days', jockey: 'Galleta de jengibre', silk: '#f76b15', coat: '#8c5a3c', mane: '#5a3420', head: 'ginger', emoji: '🍪' },
 ];
 
+/** Familion with friends: same horses, riders that have nothing to do with Christmas. */
+export const FRIEND_HORSES: Pick<Horse, 'name' | 'jockey' | 'head' | 'emoji'>[] = [
+  { name: 'Rudi Mentario', jockey: 'Robot', head: 'robot', emoji: '🤖' },
+  { name: 'Elsa Capuntas', jockey: 'Gata', head: 'cat', emoji: '🐱' },
+  { name: 'Susana Oria', jockey: 'Rana', head: 'frog', emoji: '🐸' },
+  { name: 'Aitor Menta', jockey: 'Extraterrestre', head: 'alien', emoji: '👽' },
+  { name: 'Justin Time', jockey: 'Pingüino', head: 'penguin', emoji: '🐧' },
+  { name: 'Armando Bronca', jockey: 'Panda', head: 'panda', emoji: '🐼' },
+];
+
 /** Payout multiplier of the bet by finishing place (index 0 = winner). */
 export const RACE_PAYOUT = [3, 1, 0, -1, -1, -1];
 export const RACE_SECONDS = 60;
