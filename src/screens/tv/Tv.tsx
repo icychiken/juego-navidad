@@ -21,6 +21,7 @@ import { R1, R2, R3, R4, R5, R7 } from './rounds';
 import { LittleNotice } from './little';
 import { LITTLE_STEP } from '../../logic/flow';
 import { R6 } from './race';
+import { markSeen } from '../../logic/seen';
 import { noPresenter } from '../../logic/players';
 import { Director, ReadyRow } from './director';
 import { Ceremony, ScoresReveal, useThinkingMusic } from './show';
@@ -65,6 +66,9 @@ export default function Tv() {
   const slowTv = useSlowDisplay();
   useTvSounds(g);
   useThinkingMusic(g);
+  // Familion: remember what has been on screen, so the next game on this TV gets other questions.
+  const shown = g && (g.phase === 'play' || g.phase === 'reveal') ? data.items.find((i) => i.round === g.round && i.idx === g.item)?.meta?.ref : undefined;
+  useEffect(() => { if (IS_FAMILION) markSeen(localStorage, shown); }, [shown]);
 
   if (!pin) return IS_FAMILION ? <HostGate route="tv" onOk={setPinS} /> : <PinGate title="Pantalla de la TV" onOk={setPinS} />;
   if (!g) return <div className="tv center"><Snow /><p className="display" style={{ fontSize: '2em' }}>Conectando…</p></div>;

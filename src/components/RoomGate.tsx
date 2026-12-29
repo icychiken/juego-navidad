@@ -5,6 +5,7 @@ import { setPin } from '../lib/hostData';
 import { KEY_IN_URL, ROOM, goToRoom } from '../lib/room';
 import { BRAND, SLOGAN } from '../config/edition';
 import { DIFFICULTIES, type Difficulty, type Mode } from '../lib/mode';
+import { readSeen } from '../logic/seen';
 import { Knit, Snow } from './common';
 
 /** Familion, phones: type the 4-letter code shown on the TV. */
@@ -58,6 +59,7 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
     try {
       const r = await rpc<{ code: string; key: string }>('create_room', {
         p_level: mode === 'amigos' && adults && ADULTS_OPEN ? 'adultos' : 'familia', p_mode: mode, p_difficulty: difficulty,
+        p_seen: readSeen(localStorage),
       });
       if (!presenter) await host.setPresenter(r.key, false);
       localStorage.setItem(`familion-key-${r.code}`, r.key);
@@ -94,7 +96,7 @@ export function HostGate({ route, onOk }: { route: 'tv' | 'panel'; onOk: (key: s
                   <button key={d.id} className={'pick' + (difficulty === d.id ? ' on' : '')} aria-pressed={difficulty === d.id} onClick={() => setDifficulty(d.id)}>{d.es}</button>
                 ))}
               </div>
-              <span className="muted" style={{ fontSize: '0.85em' }}>Cambian las preguntas de cultura general y de la gran final.</span>
+              <span className="muted" style={{ fontSize: '0.85em' }}>Cambia la dificultad de cultura general y de la gran final. En cada partida salen preguntas distintas.</span>
             </div>
             <div role="group" aria-label="¿Quién lleva la partida?" className="choice">
               <b>¿Quién lleva la partida?</b>

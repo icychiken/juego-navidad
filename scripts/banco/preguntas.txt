@@ -1,0 +1,359 @@
+# Preguntas que se añaden al banco de Familion (supabase/familion/016). Lo lee scripts/banco/generar.mjs.
+# Español~Inglés; sin «~» el inglés es igual. En @quiz la primera opción es la correcta: al generar se barajan.
+
+@quiz facil
+¿Cuál es el planeta más grande del sistema solar?~What is the biggest planet in the solar system?|Júpiter~Jupiter|Saturno~Saturn|Neptuno~Neptune|La Tierra~Earth
+¿Cuál es el animal más grande del mundo?~What is the largest animal in the world?|La ballena azul~The blue whale|El elefante africano~The African elephant|El tiburón ballena~The whale shark|La jirafa~The giraffe
+¿Con cuántos jugadores empieza un partido cada equipo de fútbol?~How many players does each football team start a match with?|11|9|10|12
+¿Cuál es la capital de Italia?~What is the capital of Italy?|Roma~Rome|Milán~Milan|Venecia~Venice|Nápoles~Naples
+¿Qué gas del aire necesitamos respirar para vivir?~Which gas in the air do we need to breathe to live?|Oxígeno~Oxygen|Hidrógeno~Hydrogen|Helio~Helium|Metano~Methane
+¿En qué país están las pirámides de Guiza?~In which country are the pyramids of Giza?|Egipto~Egypt|México~Mexico|Marruecos~Morocco|Turquía~Turkey
+¿Cuántos lados tiene un hexágono?~How many sides does a hexagon have?|6|5|7|8
+¿Qué color sale al mezclar pintura azul y amarilla?~What colour do you get by mixing blue and yellow paint?|Verde~Green|Naranja~Orange|Morado~Purple|Marrón~Brown
+¿Quién pintó la «Mona Lisa»?~Who painted the “Mona Lisa”?|Leonardo da Vinci|Miguel Ángel~Michelangelo|Rafael~Raphael|Botticelli
+¿Qué río pasa por Sevilla?~Which river runs through Seville?|Guadalquivir|Ebro|Tajo~Tagus|Duero~Douro
+¿Cuántos minutos dura un partido de fútbol, sin contar el descuento ni la prórroga?~How many minutes does a football match last, without added or extra time?|90|80|100|120
+¿Qué instrumento suele tener 88 teclas?~Which instrument usually has 88 keys?|El piano~The piano|El acordeón~The accordion|El xilófono~The xylophone|El arpa~The harp
+¿De qué país es típico el sushi?~Which country is sushi typical of?|Japón~Japan|China|Tailandia~Thailand|Vietnam
+¿Qué órgano bombea la sangre?~Which organ pumps blood?|El corazón~The heart|Los pulmones~The lungs|El hígado~The liver|El cerebro~The brain
+¿Cuál es el continente más grande?~What is the largest continent?|Asia|África~Africa|América~The Americas|Europa~Europe
+¿En qué ciudad está la Torre Eiffel?~In which city is the Eiffel Tower?|París~Paris|Londres~London|Bruselas~Brussels|Roma~Rome
+¿Cuántos días tiene un año bisiesto?~How many days are there in a leap year?|366|364|365|367
+¿Qué animal sale en el logo de Ferrari?~Which animal is on the Ferrari logo?|Un caballo~A horse|Un toro~A bull|Un jaguar~A jaguar|Un león~A lion
+¿Cómo se llama el vaquero de «Toy Story»?~What is the cowboy in “Toy Story” called?|Woody|Buzz|Rex|Andy
+¿Con qué fruta se hace el vino?~Which fruit is wine made from?|La uva~Grapes|La manzana~Apples|La cereza~Cherries|La ciruela~Plums
+¿En qué ciudad está la Sagrada Familia?~In which city is the Sagrada Família?|Barcelona|Madrid|Valencia|Sevilla~Seville
+¿A qué planeta se le llama «el planeta rojo»?~Which planet is known as the red planet?|Marte~Mars|Venus|Mercurio~Mercury|Saturno~Saturn
+¿Qué insecto hace la miel?~Which insect makes honey?|La abeja~The bee|La avispa~The wasp|La hormiga~The ant|La mariposa~The butterfly
+¿Quién escribió «Romeo y Julieta»?~Who wrote “Romeo and Juliet”?|William Shakespeare|Charles Dickens|Oscar Wilde|Victor Hugo
+¿Cuántos dientes tiene un adulto con todas las muelas del juicio?~How many teeth does an adult with all their wisdom teeth have?|32|28|30|36
+¿Qué idioma se habla en Brasil?~Which language is spoken in Brazil?|Portugués~Portuguese|Español~Spanish|Inglés~English|Francés~French
+¿Cuál de estos metales atrae un imán?~Which of these metals does a magnet attract?|El hierro~Iron|El oro~Gold|La plata~Silver|El cobre~Copper
+¿A qué deporte se juega en Roland Garros?~Which sport is played at Roland Garros?|Tenis~Tennis|Golf|Rugby|Baloncesto~Basketball
+¿Cuál es el hueso más largo del cuerpo?~What is the longest bone in the body?|El fémur~The femur|La tibia~The tibia|El húmero~The humerus|El radio~The radius
+¿Cuál es la capital de Portugal?~What is the capital of Portugal?|Lisboa~Lisbon|Oporto~Porto|Faro|Coímbra~Coimbra
+
+@quiz intermedio
+¿Cuál es la capital de Turquía?~What is the capital of Turkey?|Ankara|Estambul~Istanbul|Esmirna~Izmir|Antalya
+¿Cuál es el desierto cálido más grande del mundo?~What is the largest hot desert in the world?|El Sáhara~The Sahara|El Gobi~The Gobi|El Kalahari~The Kalahari|El Atacama~The Atacama
+¿Quién pintó «Las meninas»?~Who painted “Las Meninas”?|Velázquez|Goya|Murillo|El Greco
+¿Cuál es el país más pequeño del mundo?~What is the smallest country in the world?|Ciudad del Vaticano~Vatican City|Mónaco~Monaco|San Marino|Liechtenstein
+¿Qué invento patentó Alexander Graham Bell en 1876?~Which invention did Alexander Graham Bell patent in 1876?|El teléfono~The telephone|La radio~The radio|La bombilla~The light bulb|El cine~Cinema
+¿En qué año empezó la Segunda Guerra Mundial?~In what year did the Second World War begin?|1939|1936|1941|1945
+¿Quién formuló la teoría de la relatividad?~Who came up with the theory of relativity?|Albert Einstein|Isaac Newton|Galileo Galilei|Stephen Hawking
+¿Cuántas cuerdas tiene un violín?~How many strings does a violin have?|4|3|5|6
+¿Cuál es el ave más grande del mundo?~What is the largest bird in the world?|El avestruz~The ostrich|El cóndor~The condor|El emú~The emu|El águila real~The golden eagle
+¿En qué ciudad nació Mozart?~In which city was Mozart born?|Salzburgo~Salzburg|Viena~Vienna|Praga~Prague|Múnich~Munich
+¿Cuál es el símbolo químico del hierro?~What is the chemical symbol for iron?|Fe|Hi|Ir|H
+¿Qué océano baña la costa de Kenia?~Which ocean lies off the coast of Kenya?|El Índico~The Indian Ocean|El Atlántico~The Atlantic|El Pacífico~The Pacific|El Antártico~The Southern Ocean
+¿Quién dirigió «El laberinto del fauno»?~Who directed “Pan’s Labyrinth”?|Guillermo del Toro|Pedro Almodóvar|Alfonso Cuarón|Alejandro Amenábar
+¿En qué país se celebraron los primeros Juegos Olímpicos modernos, en 1896?~Which country hosted the first modern Olympic Games, in 1896?|Grecia~Greece|Francia~France|Reino Unido~United Kingdom|Italia~Italy
+¿Cuántos planetas tiene el sistema solar?~How many planets are there in the solar system?|8|7|9|10
+¿Quién escribió «La casa de Bernarda Alba»?~Who wrote “The House of Bernarda Alba”?|Federico García Lorca|Antonio Machado|Rafael Alberti|Ramón María del Valle-Inclán
+¿Cuál es la montaña más alta de África?~What is the highest mountain in Africa?|Kilimanjaro|Monte Kenia~Mount Kenya|Toubkal|Ras Dashen
+¿Qué dinastía construyó los palacios de la Alhambra?~Which dynasty built the palaces of the Alhambra?|Los nazaríes~The Nasrids|Los omeyas~The Umayyads|Los almohades~The Almohads|Los Borbones~The Bourbons
+¿Cuál es la moneda de Suiza?~What is the currency of Switzerland?|El franco suizo~The Swiss franc|El euro~The euro|La corona suiza~The Swiss krone|El marco~The mark
+¿Qué grupo canta «Bohemian Rhapsody»?~Which band sings “Bohemian Rhapsody”?|Queen|The Rolling Stones|Pink Floyd|Led Zeppelin
+¿Cuál es el órgano más grande del cuerpo humano?~What is the largest organ of the human body?|La piel~The skin|El hígado~The liver|El pulmón~The lung|El cerebro~The brain
+¿Qué país de la Unión Europea tiene más habitantes?~Which European Union country has the most people?|Alemania~Germany|Francia~France|Italia~Italy|España~Spain
+¿Qué filósofo fue maestro de Alejandro Magno?~Which philosopher taught Alexander the Great?|Aristóteles~Aristotle|Platón~Plato|Sócrates~Socrates|Pitágoras~Pythagoras
+¿Cuál de estos mamíferos pone huevos?~Which of these mammals lays eggs?|El ornitorrinco~The platypus|El canguro~The kangaroo|El murciélago~The bat|El koala~The koala
+¿Cuántos grados suman los ángulos de un triángulo?~How many degrees do the angles of a triangle add up to?|180|90|270|360
+¿En qué año murió Francisco Franco?~In what year did Francisco Franco die?|1975|1973|1977|1978
+¿Quién marcó el gol de la final del Mundial de 2010?~Who scored the goal in the 2010 World Cup final?|Andrés Iniesta|David Villa|Xavi Hernández|Fernando Torres
+¿En qué país está Casablanca?~In which country is Casablanca?|Marruecos~Morocco|Túnez~Tunisia|Argelia~Algeria|Egipto~Egypt
+¿Quién es el dios griego del mar?~Who is the Greek god of the sea?|Poseidón~Poseidon|Zeus|Hades|Apolo~Apollo
+¿A qué velocidad viaja la luz, más o menos?~Roughly how fast does light travel?|300.000 km/s~300,000 km/s|3.000 km/s~3,000 km/s|30.000 km/s~30,000 km/s|3.000.000 km/s~3,000,000 km/s
+
+@quiz dificil
+¿Cuál es la capital de Nueva Zelanda?~What is the capital of New Zealand?|Wellington|Auckland|Christchurch|Queenstown
+¿Quién pintó «La joven de la perla»?~Who painted “Girl with a Pearl Earring”?|Vermeer|Rembrandt|Rubens|Van Dyck
+¿Qué tratado de 1494 repartió el nuevo mundo entre Castilla y Portugal?~Which treaty of 1494 divided the New World between Castile and Portugal?|Tordesillas|Utrecht|Versalles~Versailles|Alcáçovas
+¿Cuál es el metal más abundante en la corteza terrestre?~What is the most abundant metal in the Earth’s crust?|Aluminio~Aluminium|Hierro~Iron|Calcio~Calcium|Cobre~Copper
+¿Quién descubrió la penicilina?~Who discovered penicillin?|Alexander Fleming|Louis Pasteur|Robert Koch|Edward Jenner
+¿Quién escribió «Crimen y castigo»?~Who wrote “Crime and Punishment”?|Dostoyevski~Dostoevsky|Tolstói~Tolstoy|Chéjov~Chekhov|Gógol~Gogol
+¿En qué año entró España en la Comunidad Económica Europea?~In what year did Spain join the European Economic Community?|1986|1978|1982|1992
+¿Cuál es el río más caudaloso del mundo?~Which river carries the most water in the world?|Amazonas~Amazon|Nilo~Nile|Congo|Yangtsé~Yangtze
+¿En qué país está Tombuctú?~In which country is Timbuktu?|Malí~Mali|Níger~Niger|Chad|Mauritania
+¿Quién compuso «Las cuatro estaciones»?~Who composed “The Four Seasons”?|Vivaldi|Bach|Händel~Handel|Haydn
+¿Qué emperador romano mandó levantar un muro en el norte de Britania hacia el año 122?~Which Roman emperor ordered a wall across northern Britain around the year 122?|Adriano~Hadrian|Nerón~Nero|Augusto~Augustus|Calígula~Caligula
+¿La falta de qué vitamina causa el escorbuto?~A lack of which vitamin causes scurvy?|Vitamina C~Vitamin C|Vitamina A~Vitamin A|Vitamina B12~Vitamin B12|Vitamina K~Vitamin K
+¿Qué planeta tarda más en dar una vuelta sobre sí mismo?~Which planet takes the longest to spin once on its axis?|Venus|Júpiter~Jupiter|Marte~Mars|Mercurio~Mercury
+¿Quién dirigió «2001: una odisea del espacio»?~Who directed “2001: A Space Odyssey”?|Stanley Kubrick|Steven Spielberg|Ridley Scott|George Lucas
+¿Qué país tiene más islas?~Which country has the most islands?|Suecia~Sweden|Filipinas~Philippines|Indonesia|Grecia~Greece
+¿Quién fue la primera mujer en viajar al espacio?~Who was the first woman in space?|Valentina Tereshkova|Sally Ride|Svetlana Savítskaya~Svetlana Savitskaya|Mae Jemison
+¿Qué ciudad fue la capital imperial de Japón durante más de mil años, antes de Tokio?~Which city was Japan’s imperial capital for over a thousand years, before Tokyo?|Kioto~Kyoto|Osaka|Nara|Hiroshima
+¿Cuántas vértebras tiene el cuello de una jirafa?~How many bones are there in a giraffe’s neck?|7|14|21|28
+¿Qué batalla naval de 1571 ganó la Liga Santa a los otomanos?~Which naval battle of 1571 did the Holy League win against the Ottomans?|Lepanto|Trafalgar|Gravelinas~Gravelines|Accio~Actium
+¿Quién esculpió «El pensador»?~Who sculpted “The Thinker”?|Rodin|Miguel Ángel~Michelangelo|Bernini|Donatello
+¿Qué elemento químico tiene el símbolo K?~Which chemical element has the symbol K?|Potasio~Potassium|Kriptón~Krypton|Calcio~Calcium|Fósforo~Phosphorus
+¿Qué idioma tiene más hablantes nativos?~Which language has the most native speakers?|Chino mandarín~Mandarin Chinese|Español~Spanish|Inglés~English|Hindi
+¿Cuántas veces ganó Rafa Nadal Roland Garros?~How many times did Rafa Nadal win the French Open?|14|12|13|15
+¿Quién escribió «El nombre de la rosa»?~Who wrote “The Name of the Rose”?|Umberto Eco|Italo Calvino|Ken Follett|Dan Brown
+¿Cuál es la segunda montaña más alta del mundo?~What is the second-highest mountain in the world?|K2|Kangchenjunga|Lhotse|Annapurna
+¿Qué tumba de un faraón encontró Howard Carter en 1922?~Which pharaoh’s tomb did Howard Carter find in 1922?|Tutankamón~Tutankhamun|Ramsés II~Ramesses II|Keops~Khufu|Akenatón~Akhenaten
+¿En qué ciudad está el Museo del Hermitage?~In which city is the Hermitage Museum?|San Petersburgo~Saint Petersburg|Moscú~Moscow|Viena~Vienna|Kiev~Kyiv
+¿Qué aparato mide la presión atmosférica?~Which device measures atmospheric pressure?|El barómetro~The barometer|El termómetro~The thermometer|El higrómetro~The hygrometer|El anemómetro~The anemometer
+¿Quién diseñó la estructura interior de la Estatua de la Libertad?~Who designed the inner framework of the Statue of Liberty?|Gustave Eiffel|Antoni Gaudí|Le Corbusier|Frank Lloyd Wright
+¿En qué año se proclamó la Segunda República española?~In what year was the Second Spanish Republic proclaimed?|1931|1923|1929|1936
+
+@quiz extremo
+¿Cuál es la capital de Bután?~What is the capital of Bhutan?|Timbu~Thimphu|Katmandú~Kathmandu|Daca~Dhaka|Vientián~Vientiane
+¿Cuál es la capital de Eritrea?~What is the capital of Eritrea?|Asmara|Yibuti~Djibouti|Adís Abeba~Addis Ababa|Jartum~Khartoum
+¿En qué año fue la batalla de las Navas de Tolosa?~In what year was the Battle of Las Navas de Tolosa?|1212|1085|1238|1340
+¿Quién pintó «El matrimonio Arnolfini»?~Who painted “The Arnolfini Portrait”?|Jan van Eyck|Rogier van der Weyden|Hans Memling|Robert Campin
+¿Qué elemento químico tiene el símbolo W?~Which chemical element has the symbol W?|Wolframio~Tungsten|Vanadio~Vanadium|Circonio~Zirconium|Bismuto~Bismuth
+¿Quién escribió «La montaña mágica»?~Who wrote “The Magic Mountain”?|Thomas Mann|Hermann Hesse|Robert Musil|Stefan Zweig
+¿Qué rey visigodo fue derrotado en la batalla de Guadalete, en 711?~Which Visigothic king was defeated at the Battle of Guadalete in 711?|Rodrigo~Roderic|Recaredo~Reccared|Leovigildo~Liuvigild|Wamba
+¿Cuál es la luna más grande del sistema solar?~What is the largest moon in the solar system?|Ganímedes~Ganymede|Titán~Titan|Calisto~Callisto|Europa
+¿Quién compuso «La mer»?~Who composed “La mer”?|Debussy|Ravel|Satie|Fauré
+¿Cuál es el estado menos poblado de Estados Unidos?~Which is the least populated US state?|Wyoming|Alaska|Vermont|Montana
+¿Quién demostró el último teorema de Fermat?~Who proved Fermat’s Last Theorem?|Andrew Wiles|Grigori Perelman|Kurt Gödel|Terence Tao
+¿Qué partícula descubrió J. J. Thomson en 1897?~Which particle did J. J. Thomson discover in 1897?|El electrón~The electron|El protón~The proton|El neutrón~The neutron|El positrón~The positron
+¿En qué año destruyó Lisboa un gran terremoto?~In what year did a great earthquake destroy Lisbon?|1755|1655|1703|1805
+¿Qué mar no toca ninguna costa?~Which sea touches no coast?|El de los Sargazos~The Sargasso Sea|El de Coral~The Coral Sea|El de Barents~The Barents Sea|El de Arabia~The Arabian Sea
+¿Quién fue la primera mujer en ganar el Nobel de Literatura?~Who was the first woman to win the Nobel Prize in Literature?|Selma Lagerlöf|Gabriela Mistral|Pearl S. Buck|Grazia Deledda
+¿Qué presidente de Estados Unidos compró Luisiana a Francia en 1803?~Which US president bought Louisiana from France in 1803?|Thomas Jefferson|George Washington|John Adams|James Madison
+¿Quién dirigió «El séptimo sello»?~Who directed “The Seventh Seal”?|Ingmar Bergman|Carl Theodor Dreyer|Andréi Tarkovski~Andrei Tarkovsky|Federico Fellini
+¿Cuál de estos huesos está en la muñeca?~Which of these bones is in the wrist?|El semilunar~The lunate|El astrágalo~The talus|El cuboides~The cuboid|El peroné~The fibula
+¿Cuál es la moneda de Vietnam?~What is the currency of Vietnam?|El dong~The dong|El baht~The baht|El kip~The kip|El riel~The riel
+¿Quién escribió el «Tractatus logico-philosophicus»?~Who wrote the “Tractatus Logico-Philosophicus”?|Ludwig Wittgenstein|Bertrand Russell|Gottlob Frege|Karl Popper
+¿Con qué país tiene Francia su frontera terrestre más larga?~With which country does France share its longest land border?|Brasil~Brazil|España~Spain|Bélgica~Belgium|Alemania~Germany
+¿Quién dejó inacabada la ópera «Turandot»?~Who left the opera “Turandot” unfinished?|Puccini|Verdi|Bellini|Donizetti
+¿En qué año se fundó Roma, según la tradición?~In what year was Rome founded, according to tradition?|753 a. C.~753 BC|1184 a. C.~1184 BC|509 a. C.~509 BC|27 a. C.~27 BC
+¿Quién detectó el primer púlsar en 1967, cuando aún era estudiante?~Who detected the first pulsar in 1967, while still a student?|Jocelyn Bell Burnell|Vera Rubin|Cecilia Payne|Henrietta Leavitt
+¿Qué animal hace las cacas en forma de cubo?~Which animal does cube-shaped poos?|El uómbat~The wombat|El koala~The koala|El capibara~The capybara|El tapir~The tapir
+¿Quién ganó el primer Tour de Francia, en 1903?~Who won the first Tour de France, in 1903?|Maurice Garin|Henri Desgrange|Lucien Petit-Breton|Octave Lapize
+¿Qué arquitecto diseñó la Ópera de Sídney?~Which architect designed the Sydney Opera House?|Jørn Utzon|Alvar Aalto|Arne Jacobsen|Oscar Niemeyer
+¿En qué ciudad se firmó en 1957 el tratado que creó la CEE?~In which city was the treaty that created the EEC signed in 1957?|Roma~Rome|París~Paris|Bruselas~Brussels|Maastricht
+¿Quién escribió «El maestro y Margarita»?~Who wrote “The Master and Margarita”?|Mijaíl Bulgákov~Mikhail Bulgakov|Vladimir Nabokov|Borís Pasternak~Boris Pasternak|Aleksandr Solzhenitsyn
+¿Cuánto vale el número áureo, redondeando?~What is the golden ratio, rounded?|1,618~1.618|1,414~1.414|2,718~2.718|3,142~3.142
+
+# Final: categoría | pregunta | respuesta en pantalla | respuestas aceptadas (;). Si la respuesta es un año, es de «quien más se acerque».
+@final facil
+Cine~Film|¿Cómo se llama el cachorro protagonista de «El rey león»?~What is the cub who stars in “The Lion King” called?|Simba|simba
+Geografía~Geography|¿Cuál es la capital de Alemania?~What is the capital of Germany?|Berlín~Berlin|berlin
+Animales~Animals|¿Cuál es el animal más alto del mundo?~What is the tallest animal in the world?|La jirafa~The giraffe|jirafa;girafa;giraffe
+Música~Music|¿Qué cantante colombiana canta «Hips Don’t Lie»?~Which Colombian singer sings “Hips Don’t Lie”?|Shakira|shakira;chakira
+Deporte~Sport|¿A qué deporte jugaba Michael Jordan?~Which sport did Michael Jordan play?|Baloncesto~Basketball|baloncesto;basket;basquet;basketball
+Comida~Food|¿Cuál es el ingrediente principal del guacamole?~What is the main ingredient of guacamole?|El aguacate~Avocado|aguacate;avocado;palta
+Ciencia~Science|¿Cuál es la estrella más cercana a la Tierra?~What is the closest star to the Earth?|El Sol~The Sun|sol;el sol;sun;the sun
+Literatura~Literature|¿Quién escribió los libros de Harry Potter?~Who wrote the Harry Potter books?|J. K. Rowling|rowling;rowlin;rouling;roling
+Geografía~Geography|¿En qué país está la Gran Muralla?~In which country is the Great Wall?|China|china
+Historia~History|¿Quién fue el primer presidente de Estados Unidos?~Who was the first president of the United States?|George Washington|washington;george washington;wasington;washinton
+Televisión~Television|¿De qué color es la piel de los Simpson?~What colour is the Simpsons’ skin?|Amarilla~Yellow|amarilla;amarillo;yellow
+Cuerpo humano~Human body|¿Cuántos dedos tenemos en total, sumando manos y pies?~How many fingers and toes do we have in total?|20|20;veinte;twenty
+Deporte~Sport|¿En qué año ganó España su primer Mundial de fútbol masculino?~In what year did Spain win its first men’s football World Cup?|2010
+Historia~History|¿En qué año se declaró en España el primer estado de alarma por el covid?~In what year did Spain declare its first covid state of alarm?|2020
+Economía~Economy|¿En qué año empezamos a pagar con monedas y billetes de euro?~In what year did people start paying with euro coins and notes?|2002
+Cine~Film|¿En qué año se estrenó la primera película de «Toy Story» en Estados Unidos?~In what year was the first “Toy Story” film released in the United States?|1995
+Tecnología~Technology|¿En qué año nació Facebook?~In what year was Facebook launched?|2004
+Historia~History|¿En qué año se aprobó la actual Constitución española?~In what year was the current Spanish Constitution approved?|1978
+
+@final intermedio
+Cine~Film|¿Qué actor interpreta a Jack Sparrow en «Piratas del Caribe»?~Which actor plays Jack Sparrow in “Pirates of the Caribbean”?|Johnny Depp|johnny depp;depp;jonny deep;johnny deep
+Geografía~Geography|¿De qué país es capital Nairobi?~Nairobi is the capital of which country?|Kenia~Kenya|kenia;kenya
+Geografía~Geography|¿Cuál es la capital de Suecia?~What is the capital of Sweden?|Estocolmo~Stockholm|estocolmo;stockholm
+Literatura~Literature|¿Quién escribió «El principito»?~Who wrote “The Little Prince”?|Antoine de Saint-Exupéry|exupery;exuperi;exuperry
+Arte~Art|¿Qué pintor se cortó una oreja en 1888?~Which painter cut off his ear in 1888?|Vincent van Gogh|van gogh;gogh;van gog;van goh
+Naturaleza~Nature|¿Cómo se llama el proceso por el que una oruga se convierte en mariposa?~What is the process by which a caterpillar becomes a butterfly called?|Metamorfosis~Metamorphosis|metamorfosis;metamorphosis
+Historia~History|¿Quién fue la última reina del antiguo Egipto?~Who was the last queen of ancient Egypt?|Cleopatra|cleopatra
+Deporte~Sport|¿Qué piloto español ha ganado dos Mundiales de Fórmula 1?~Which Spanish driver has won two Formula 1 world titles?|Fernando Alonso|alonso;fernando alonso
+Música~Music|¿Qué instrumento tocaba Paco de Lucía?~Which instrument did Paco de Lucía play?|La guitarra~The guitar|guitarra;guitar
+Comida~Food|¿Cuál es la especia más cara del mundo?~What is the most expensive spice in the world?|El azafrán~Saffron|azafran;saffron
+Mitología~Mythology|¿Qué héroe griego tenía su punto débil en el talón?~Which Greek hero had his weak spot in his heel?|Aquiles~Achilles|aquiles;achilles
+Ciencia~Science|¿Cuál es el planeta más cercano al Sol?~Which planet is closest to the Sun?|Mercurio~Mercury|mercurio;mercury
+Historia~History|¿En qué año se celebró la Expo de Sevilla?~In what year was the Seville Expo held?|1992
+Historia~History|¿En qué año empezó la Primera Guerra Mundial?~In what year did the First World War begin?|1914
+Historia~History|¿En qué año empezó la Revolución francesa?~In what year did the French Revolution begin?|1789
+Música~Music|¿En qué año murió Freddie Mercury?~In what year did Freddie Mercury die?|1991
+Tecnología~Technology|¿En qué año nació WhatsApp?~In what year was WhatsApp created?|2009
+Cine~Film|¿En qué año se estrenó la primera película de «Star Wars»?~In what year was the first “Star Wars” film released?|1977
+
+@final dificil
+Cine~Film|¿Qué actor protagoniza «Taxi Driver»?~Which actor stars in “Taxi Driver”?|Robert De Niro|de niro;deniro;robert de niro
+Geografía~Geography|¿Cuál es la capital de Islandia?~What is the capital of Iceland?|Reikiavik~Reykjavik|reikiavik;reykjavik;reikjavik;reykiavik;reikiavic;reikiabik
+Geografía~Geography|¿A qué país pertenece la isla de Zanzíbar?~Which country does the island of Zanzibar belong to?|Tanzania|tanzania
+Literatura~Literature|¿Quién escribió la novela «1984»?~Who wrote the novel “1984”?|George Orwell|orwell;george orwell;orwel
+Ciencia~Science|¿Qué astrónomo alemán formuló las tres leyes del movimiento de los planetas?~Which German astronomer formulated the three laws of planetary motion?|Johannes Kepler|kepler;keppler;quepler
+Historia~History|¿Qué ciudad romana, la más famosa de todas, sepultó el Vesubio en el año 79?~Which Roman city, the most famous of them all, did Vesuvius bury in the year 79?|Pompeya~Pompeii|pompeya;pompeii;pompei
+Arte~Art|¿Qué pintor austriaco pintó «El beso»?~Which Austrian painter painted “The Kiss”?|Gustav Klimt|klimt;klim;gustav klimt
+Música~Music|¿Quién compuso la sinfonía del «Himno a la alegría»?~Who composed the symphony with the “Ode to Joy”?|Ludwig van Beethoven|beethoven;bethoven;betoven;beethoben;bethoben
+Deporte~Sport|¿Qué gimnasta logró el primer 10 en unos Juegos Olímpicos, en 1976?~Which gymnast scored the first perfect 10 at an Olympic Games, in 1976?|Nadia Comăneci|comaneci;nadia;comanechi;komaneci
+Mitología~Mythology|¿Cómo se llama el perro de tres cabezas que guarda el inframundo griego?~What is the three-headed dog guarding the Greek underworld called?|Cerbero~Cerberus|cerbero;cancerbero;cerberus
+Cuerpo humano~Human body|¿Qué glándula con forma de mariposa tenemos en el cuello?~Which butterfly-shaped gland is in our neck?|La tiroides~The thyroid|tiroides;thyroid;tiroide
+Geografía~Geography|¿Qué cordillera separa Europa de Asia, de norte a sur, en Rusia?~Which mountain range in Russia separates Europe from Asia, running north to south?|Los Urales~The Urals|urales;ural;urals
+Historia~History|¿En qué año voló por primera vez el avión de los hermanos Wright?~In what year did the Wright brothers’ plane first fly?|1903
+Historia~History|¿En qué año fue la Revolución rusa?~In what year was the Russian Revolution?|1917
+Arquitectura~Architecture|¿En qué año se inauguró la Torre Eiffel?~In what year did the Eiffel Tower open?|1889
+Historia~History|¿En qué año fue el accidente nuclear de Chernóbil?~In what year was the Chernobyl nuclear accident?|1986
+Historia~History|¿En qué año asesinaron a John F. Kennedy?~In what year was John F. Kennedy assassinated?|1963
+Historia~History|¿En qué año declaró su independencia Estados Unidos?~In what year did the United States declare independence?|1776
+
+@final extremo
+Geografía~Geography|¿Cuál es la capital de Madagascar?~What is the capital of Madagascar?|Antananarivo|antananarivo;tananarive;antananaribo;antanarivo
+Geografía~Geography|¿Cuál es el único país de Sudamérica cuyo idioma oficial es el inglés?~Which is the only South American country whose official language is English?|Guyana|guyana;guayana
+Literatura~Literature|¿Quién escribió «Pedro Páramo»?~Who wrote “Pedro Páramo”?|Juan Rulfo|rulfo;juan rulfo
+Arte~Art|¿Quién pintó «El nacimiento de Venus», hacia 1485?~Who painted “The Birth of Venus”, around 1485?|Sandro Botticelli|botticelli;boticelli;boticeli;botticeli
+Cine~Film|¿Quién dirigió «Los siete samuráis»?~Who directed “Seven Samurai”?|Akira Kurosawa|kurosawa;kurosaua;curosawa
+Ciencia~Science|¿Qué físico formuló el principio de incertidumbre en 1927?~Which physicist formulated the uncertainty principle in 1927?|Werner Heisenberg|heisenberg;eisenberg;heissenberg;heisemberg;eisemberg
+Historia~History|¿Qué navegante portugués llegó por mar a la India en 1498?~Which Portuguese navigator reached India by sea in 1498?|Vasco da Gama|vasco da gama;vasco de gama
+Música~Music|¿Quién compuso la ópera «Carmen»?~Who composed the opera “Carmen”?|Georges Bizet|bizet;biset;vizet
+Filosofía~Philosophy|¿Quién escribió «Leviatán», publicado en 1651?~Who wrote “Leviathan”, published in 1651?|Thomas Hobbes|hobbes;hobbs;hobes
+Ciencia~Science|¿Qué elemento químico tiene el número atómico 92?~Which chemical element has atomic number 92?|Uranio~Uranium|uranio;uranium
+Deporte~Sport|¿Qué ajedrecista ganó el Mundial a Spassky en 1972?~Which chess player beat Spassky to the world title in 1972?|Bobby Fischer|fischer;fisher;ficher;bobby fischer
+Mitología~Mythology|¿Cómo se llama el martillo de Thor?~What is Thor’s hammer called?|Mjölnir~Mjölnir|mjolnir;mjolner;miolnir;mjolnil;miolnil
+Historia~History|¿En qué año se firmó la Carta Magna en Inglaterra?~In what year was Magna Carta sealed in England?|1215
+Historia~History|¿En qué año fue la batalla de Hastings?~In what year was the Battle of Hastings?|1066
+Historia~History|¿En qué año saquearon Roma las tropas de Carlos V?~In what year did the troops of Charles V sack Rome?|1527
+Ciencia~Science|¿En qué año publicó Darwin «El origen de las especies»?~In what year did Darwin publish “On the Origin of Species”?|1859
+Historia~History|¿En qué año cedió España Gibraltar por el Tratado de Utrecht?~In what year did Spain cede Gibraltar in the Treaty of Utrecht?|1713
+Naturaleza~Nature|¿En qué año fue la gran erupción del Krakatoa?~In what year was the great eruption of Krakatoa?|1883
+
+@encuesta familia
+¿Quién es más probable que se ponga a cantar villancicos sin que nadie se lo pida?~Who is most likely to start singing carols without being asked?
+¿Quién es más probable que repita postre tres veces?~Who is most likely to have three helpings of dessert?
+¿Quién es más probable que pregunte «¿cómo se juega?» cuando ya vamos por la mitad?~Who is most likely to ask “how do you play?” when we are already halfway through?
+¿Quién es más probable que se eche una siesta en plena sobremesa?~Who is most likely to take a nap while everyone is still at the table?
+¿Quién es más probable que cuente la misma anécdota todos los años?~Who is most likely to tell the same story every year?
+¿Quién es más probable que se queme la lengua por no esperar a que se enfríe la sopa?~Who is most likely to burn their tongue because they couldn’t wait for the soup to cool?
+¿Quién es más probable que haga trampas en un juego de mesa?~Who is most likely to cheat at a board game?
+¿Quién es más probable que busque las gafas llevándolas puestas?~Who is most likely to look for their glasses while wearing them?
+¿Quién es más probable que hable con las plantas?~Who is most likely to talk to the plants?
+¿Quién es más probable que se vaya a casa con más táperes que nadie?~Who is most likely to go home with the most leftovers?
+¿Quién es más probable que mande un audio de más de cinco minutos?~Who is most likely to send a voice message over five minutes long?
+¿Quién es más probable que abra un regalo antes de tiempo?~Who is most likely to open a present early?
+¿Quién es más probable que tenga un ataque de risa en el peor momento?~Who is most likely to get the giggles at the worst moment?
+¿Quién es más probable que discuta con el GPS?~Who is most likely to argue with the satnav?
+¿Quién es más probable que vaya tarde con las uvas en Nochevieja?~Who is most likely to fall behind with the twelve grapes on New Year’s Eve?
+¿Quién es más probable que se apunte al gimnasio en enero y vaya un solo día?~Who is most likely to join the gym in January and go just once?
+¿Quién es más probable que diga «ya voy» y tarde media hora?~Who is most likely to say “coming!” and take half an hour?
+¿Quién es más probable que guarde una bolsa llena de bolsas?~Who is most likely to keep a bag full of bags?
+
+@encuesta amigos
+¿Quién es más probable que diga «la última y nos vamos» y sea quien más aguante?~Who is most likely to say “one last drink” and then outlast everyone?
+¿Quién es más probable que organice un viaje y al final no vaya?~Who is most likely to plan a trip and end up not going?
+¿Quién es más probable que se enamore en la primera cita?~Who is most likely to fall in love on a first date?
+¿Quién es más probable que mande un mensaje de madrugada y se arrepienta al día siguiente?~Who is most likely to send a late-night message and regret it the next day?
+¿Quién es más probable que pida comida a domicilio tres veces en una semana?~Who is most likely to order takeaway three times in one week?
+¿Quién es más probable que diga «yo controlo» justo antes de liarla?~Who is most likely to say “I’ve got this” right before messing it up?
+¿Quién es más probable que se haga viral haciendo el ridículo?~Who is most likely to go viral for making a fool of themselves?
+¿Quién es más probable que aún no haya pagado su parte de la última cena?~Who is most likely to still owe their share of the last dinner?
+¿Quién es más probable que se cuele en una boda?~Who is most likely to crash a wedding?
+¿Quién es más probable que se tatúe algo por una apuesta?~Who is most likely to get a tattoo because of a bet?
+¿Quién es más probable que acabe llorando en un karaoke?~Who is most likely to end up crying at karaoke?
+¿Quién es más probable que acabe viviendo con cinco gatos?~Who is most likely to end up living with five cats?
+¿Quién es más probable que deje el trabajo para dar la vuelta al mundo?~Who is most likely to quit their job to travel the world?
+¿Quién es más probable que dure menos en una isla desierta?~Who is most likely to last the shortest time on a desert island?
+¿Quién es más probable que dé consejos de amor sin aplicarse ninguno?~Who is most likely to give love advice and never follow it?
+¿Quién es más probable que haya mirado el perfil de su ex esta semana?~Who is most likely to have checked their ex’s profile this week?
+¿Quién es más probable que haga amigos en la cola del baño?~Who is most likely to make friends in the queue for the toilets?
+¿Quién es más probable que gane un Óscar por sus excusas?~Who is most likely to win an Oscar for their excuses?
+
+@locas familia
+Lo primero que haría la abuela si le tocara la lotería~The first thing Grandma would do if she won the lottery
+El título del villancico que nadie se ha atrevido a cantar~The title of the carol nobody has dared to sing
+Lo que piensan los vecinos cuando nos oyen~What the neighbours think when they hear us
+El invento que salvaría las cenas familiares~The invention that would save family dinners
+La peor excusa para no fregar los platos~The worst excuse for not doing the dishes
+Lo que nunca hay que decir en una cena con la familia~What you should never say at a family dinner
+El plato que nunca debería volver a esta mesa~The dish that should never return to this table
+El titular del periódico si esta familia gobernara el país~The newspaper headline if this family ran the country
+La frase que más se repite en esta casa~The phrase you hear most in this house
+La nueva norma obligatoria para todas las comidas familiares~The new compulsory rule for every family meal
+Lo que pondrían los Reyes Magos en la reseña de esta casa~What the Three Wise Men would write in their review of this house
+El peor propósito de Año Nuevo~The worst New Year’s resolution
+
+@locas amigos
+El lema de este grupo si fuera un país~This group’s motto if it were a country
+Lo peor que puedes oír al despertarte en casa de un amigo~The worst thing to hear when you wake up at a friend’s place
+La peor frase para empezar una primera cita~The worst opening line on a first date
+El negocio que montaríamos juntos y quebraría en una semana~The business we would start together that would go bust in a week
+Lo que nos diría el camarero si pudiera ser sincero~What the waiter would tell us if they could be honest
+El peor sitio para una primera cita~The worst place for a first date
+El titular del periódico después de nuestra próxima salida~The newspaper headline after our next night out
+Lo que nunca debes escribir en el chat del trabajo~What you should never write in the work chat
+El superpoder más inútil del mundo~The most useless superpower in the world
+La peor forma de dejar a alguien~The worst way to break up with someone
+El nombre del cóctel inspirado en este grupo~The name of the cocktail inspired by this group
+La primera norma si viviéramos todos juntos~Rule number one if we all lived together
+
+# Canciones: título | artista | año | otros títulos aceptados (;) | otros nombres del artista (;)
+@canciones
+We Will Rock You|Queen|1977|will rock you;rock you|queen
+Dancing Queen|ABBA|1976||abba
+Billie Jean|Michael Jackson|1982|billy jean;bili jean|jackson
+Eye of the Tiger|Survivor|1982|rocky;el ojo del tigre|survivor
+The Final Countdown|Europe|1986|final countdown;final count down|europe
+Happy|Pharrell Williams|2013|japi|pharrell;farrell;pharell
+Shape of You|Ed Sheeran|2017|shape of you|sheeran;ed sheran;sheran
+Yesterday|The Beatles|1965|yesterday|beatles;los beatles
+Let It Be|The Beatles|1970|let it be|beatles;los beatles
+Hey Jude|The Beatles|1968|hey jude;hey jud|beatles;los beatles
+My Heart Will Go On|Céline Dion|1997|titanic;my heart|celine dion;selin dion
+I Will Always Love You|Whitney Houston|1992|always love you;el guardaespaldas|whitney;witney houston;dolly parton
+Seven Nation Army|The White Stripes|2003|seven nation;7 nation army|white stripes
+Bamboléo|Gipsy Kings|1987|bamboleo|gipsy kings;gypsy kings
+Color esperanza|Diego Torres|2001|color esperanza|diego torres
+Corazón partío|Alejandro Sanz|1997|corazon partio;corazon partido|alejandro sanz;sanz
+Mediterráneo|Joan Manuel Serrat|1971|mediterraneo|serrat
+Libre|Nino Bravo|1972|libre|nino bravo
+Un beso y una flor|Nino Bravo|1972|un beso y una flor|nino bravo
+Como una ola|Rocío Jurado|1981|como una ola|rocio jurado;la jurado
+Mi gran noche|Raphael|1967|mi gran noche|raphael;rafael
+Eva María|Fórmula V|1973|eva maria se fue|formula v;formula 5
+Hijo de la luna|Mecano|1986|hijo de la luna|mecano;ana torroja
+Y viva España|Manolo Escobar|1973|viva espana|manolo escobar;escobar
+Volare (Nel blu dipinto di blu)|Domenico Modugno|1958|volare;nel blu|modugno;gipsy kings
+Danza Kuduro|Don Omar|2010|kuduro;danza kuduro|don omar;lucenzo
+Ai se eu te pego|Michel Teló|2011|ai se eu te pego;ai si eu te pego;nossa nossa;si te pego|michel telo;telo
+La bicicleta|Carlos Vives y Shakira|2016|bicicleta|carlos vives;shakira
+Stayin' Alive|Bee Gees|1977|staying alive;stayin alive|bee gees;bee gess;bee yees
+La Flaca|Jarabe de Palo|1996|flaca|jarabe de palo;pau dones
+Let It Go (Suéltalo)|Idina Menzel|2013|let it go;sueltalo;frozen|idina menzel;gisela;frozen;elsa
+Hakuna Matata|Elton John (El rey león)|1994|hakuna matata;acuna matata|elton john;rey leon;timon y pumba
+Ave María|David Bisbal|2002|ave maria|bisbal
+Rosas|La Oreja de Van Gogh|2003|rosas|oreja de van gogh;van gogh;amaia montero
+Sweet Caroline|Neil Diamond|1969|sweet caroline;caroline|neil diamond
+Viva la Vida|Coldplay|2008|viva la vida|coldplay;cold play
+
+# Dibujos: palabra | aceptadas (;) | pista
+@dibujos
+Volcán~Volcano|volcan;volcano|Cuando se enfada, echa fuego
+Pirata~Pirate|pirata;pirate;pata de palo|Busca tesoros y no paga billete de barco
+Submarino~Submarine|submarino;submarine|Un barco que se hunde a propósito
+Boda~Wedding|boda;casarse;casamiento;matrimonio;wedding|Dos dicen que sí y todos comen
+Semáforo~Traffic light|semaforo;traffic light|Manda en la calle sin decir una palabra
+Sirena~Mermaid|sirena;mermaid|Mitad y mitad, y vive en el mar
+Karaoke|karaoke|Da igual cantar mal
+Vampiro~Vampire|vampiro;vampira;dracula;vampire|No sale en los espejos
+Paella|paella|Domingo, arroz y discusión sobre qué lleva
+Castillo de arena~Sandcastle|castillo de arena;sandcastle|Se lo acaba llevando una ola
+Montaña rusa~Roller coaster|montana rusa;roller coaster;rollercoaster|Pagas por gritar
+Astronauta~Astronaut|astronauta;cosmonauta;astronaut|En su trabajo no pesa nada
+Cactus|cactus;cactu|Mejor no lo abraces
+Globo aerostático~Hot-air balloon|globo aerostatico;globo;hot air balloon;balloon|Vuela con aire caliente
+Momia~Mummy|momia;mummy|Va vendada y no es del hospital
+Tormenta~Storm|tormenta;rayos;relampago;tempestad;storm|Primero se ve y luego se oye
+Laberinto~Maze|laberinto;maze;labyrinth|Entrar es fácil
+Pesadilla~Nightmare|pesadilla;mal sueno;nightmare|Menos mal que te despiertas
+Barbacoa~Barbecue|barbacoa;parrillada;barbecue;bbq|Humo, amigos y chorizo
+Molino de viento~Windmill|molino de viento;molino;windmill|Don Quijote lo confundió con otra cosa
+Robot|robot|Funciona con pilas y obedece, de momento
+Peluquería~Hairdresser’s|peluqueria;peluquero;peluquera;barberia;hairdresser|Sales con menos de lo que entraste
+Canguro~Kangaroo|canguro;kangaroo|Lleva el bolsillo puesto
+Tobogán~Slide|tobogan;slide|Subes andando y bajas sentado
+Crucigrama~Crossword|crucigrama;crossword|Se rellena en horizontal y en vertical
+Buzón~Postbox|buzon;postbox;mailbox;letterbox|Come cartas
+Dentista~Dentist|dentista;dentist|Te pide que abras y luego te hace preguntas
+Examen~Exam|examen;exam;selectividad|Ojalá hubieras estudiado más
+Cremallera~Zip|cremallera;zipper;zip;cierre|Sube y baja, y a veces se atasca
+Espantapájaros~Scarecrow|espantapajaros;scarecrow|Trabaja en el campo sin moverse
+Telaraña~Spiderweb|telarana;tela de arana;spiderweb;spider web;cobweb|Una trampa muy fina
+Paraguas~Umbrella|paraguas;umbrella|Siempre se queda olvidado en algún sitio
+Fantasma~Ghost|fantasma;ghost|Atraviesa las paredes
+Iceberg|iceberg;aisberg|Lo gordo está debajo
+Acampada~Camping|acampada;camping;acampar;tienda de campana|Dormir peor que en casa, pero con estrellas
+Brújula~Compass|brujula;compass|Siempre sabe dónde está el norte
+Medusa~Jellyfish|medusa;jellyfish|Nadie quiere tocarla en la playa
+Náufrago~Castaway|naufrago;naufraga;naufragio;castaway;isla desierta|Escribe mensajes y los mete en una botella
