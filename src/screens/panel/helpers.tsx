@@ -49,7 +49,7 @@ function Solution({ g, item }: { g: Game; item: any }) {
   if (!s) return null;
   let text = '';
   if (g.round === 1) text = `${SHAPES[s.index]} ${item.options?.[s.index]?.es ?? ''}`;
-  if (g.round === 4) text = [s.word?.ca, s.word?.es].filter(Boolean).join(' / ') + (item.meta?.pista?.es ? ` · pista: ${item.meta.pista.es}` : '');
+  if (g.round === 4) text = [s.word?.ca, s.word?.es].filter(Boolean).join(' / ');
   if (g.round === 2 && s.song) text = `${s.song.title} · ${s.song.artist} · ${s.song.year}`;
   if (g.round === 7) text = s.display?.es ?? s.accept?.[0] ?? String(s.year ?? '');
   if (g.round === 3) text = (s.board ?? []).map((b: any) => `${b.text.es} (${b.count})`).join(' · ');

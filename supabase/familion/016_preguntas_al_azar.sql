@@ -3,6 +3,7 @@
 --     más reciente). Primero salen las que no ha visto; si faltan, las que hace más tiempo que salieron.
 --   * Cada pregunta copiada lleva en meta.ref su número del banco: así la tele puede recordarla.
 --   * Reiniciar una partida ya empezada también cambia las preguntas (y borra la encuesta, que era de las otras).
+--   * Los dibujos se quedan sin pista (lo pidió Lucas).
 -- Las páginas abiertas con la versión anterior siguen creando salas. Se puede ejecutar más de una vez.
 begin;
 
@@ -75,6 +76,9 @@ begin
   update game set round = 0, phase = 'intro', item = 0, step = 0, item_started_at = null, timer_ends_at = null,
     scoreboard_hidden = false, drawer_pair = null, lobby_stage = 'qr', race = null, updated_at = now() where id = 1;
 end $$;
+
+-- Los dibujos ya no llevan pista.
+update public.items set meta = meta - 'pista' where room = 'BANK' and round = 4;
 
 notify pgrst, 'reload schema';
 commit;

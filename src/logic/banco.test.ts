@@ -38,6 +38,9 @@ describe('banco de preguntas nuevas', () => {
     for (const i of of(7)) for (const a of [i.solution.display.es, i.solution.display.en]) if (a) expect(matches(a, i.solution.accept, true), a).toBe(true);
     for (const i of of(4)) for (const a of [i.solution.word.es, i.solution.word.en]) expect(matches(a, i.solution.accept, true), a).toBe(true);
   });
+  it('los dibujos no llevan pista', () => {
+    for (const i of of(4)) expect(i.meta).toEqual({});
+  });
   it('en Amigos no hay Navidad', () => {
     for (const i of items.filter((x) => x.meta.level === 'amigos' || x.round === 2 || x.round === 4)) {
       expect(JSON.stringify(i)).not.toMatch(/navid|villancic|reyes magos|nochevieja|nochebuena|turr[oó]n|pavo|christmas/i);

@@ -158,7 +158,7 @@ const FAMILION_ROUNDS: RoundCfg[] = [
     tagline: { es: 'Uno dibuja, los demás adivinan', en: 'One draws, the rest guess' },
     rules: [
       { es: 'Por turnos, uno dibuja en su móvil y el resto adivina. 1.º 150, los demás 75.', en: 'In turns, one draws on the phone, the rest guess. 1st 150, others 75.' },
-      { es: 'A mitad de tiempo sale una pista. Quien dibuja gana 25 por cada uno que acierta.', en: 'Halfway through a hint appears. The drawer gets 25 per right guess.' },
+      { es: 'Quien dibuja gana 25 por cada uno que acierta.', en: 'The drawer gets 25 per right guess.' },
     ],
     seconds: 60, usesPhone: true, color: '#f2c14e', icon: '🎨',
   },

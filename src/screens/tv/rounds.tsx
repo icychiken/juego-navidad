@@ -361,9 +361,6 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
   const guesses = r4Guesses(item, data.answers).filter((x) => x.correct).sort((a, b) => a.at.localeCompare(b.at));
   const reveal = g.phase === 'reveal';
   const word = item?.solution?.word;
-  const left = useCountdown(g.timer_ends_at);
-  const pista: string | undefined = item?.meta?.pista?.es;
-  const showPista = !!pista && (reveal || (left !== null && left <= (cfg.seconds ?? 60) / 2));
   return (
     <div className="fill" style={{ display: 'flex', gap: '3vw', alignItems: 'center' }}>
       <div className="canvas-frame"><canvas ref={cv} aria-label="Dibujo en directo" /></div>
@@ -383,14 +380,6 @@ export function R4({ g, live, data, demoStrokes }: P & { demoStrokes?: Stroke[] 
             <Timer g={g} total={cfg.seconds!} />
           </>
         )}
-        <AnimatePresence>
-          {showPista && !reveal && (
-            <motion.div key="pista" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-              style={{ background: 'var(--gold)', color: 'var(--fir)', borderRadius: 14, padding: '0.4em 0.8em', fontSize: '0.95em' }}>
-              <b>Pista:</b> {pista}
-            </motion.div>
-          )}
-        </AnimatePresence>
         <div>
           <div className="muted" style={{ fontSize: '0.8em', marginBottom: '0.5em' }}>{IS_FAMILION ? 'Lo han adivinado · Guessed it' : 'Ho han endevinat · Lo han adivinado'}</div>
           <div style={{ display: 'flex', flexDirection: IS_FAMILION ? 'row' : 'column', flexWrap: 'wrap', gap: '0.5em', fontSize: IS_FAMILION ? '0.8em' : undefined }}>

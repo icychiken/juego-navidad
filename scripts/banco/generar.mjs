@@ -39,7 +39,7 @@ export function leer(texto = readFileSync(here('preguntas.txt'), 'utf8')) {
       out.push({ round: 2, idx: 14 + n, kind: 'hum', prompt: {}, options: null, solution: { song: { title: f[0], artist: f[1], year: Number(f[2]) }, accept_title: list(f[3]), accept_artist: list(f[4]) }, meta: {} });
     } else if (sec === 'dibujos') {
       const word = tri(f[0]);
-      out.push({ round: 4, idx: 12 + n, kind: 'draw', prompt: {}, options: null, solution: { word: { en: word.es, ...word }, accept: list(f[1]) }, meta: { pista: { es: f[2] } } });
+      out.push({ round: 4, idx: 12 + n, kind: 'draw', prompt: {}, options: null, solution: { word: { en: word.es, ...word }, accept: list(f[1]) }, meta: {} });
     } else throw new Error(`Sección desconocida: ${sec}`);
     n++;
   }

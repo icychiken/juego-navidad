@@ -317,43 +317,43 @@ Rosas|La Oreja de Van Gogh|2003|rosas|oreja de van gogh;van gogh;amaia montero
 Sweet Caroline|Neil Diamond|1969|sweet caroline;caroline|neil diamond
 Viva la Vida|Coldplay|2008|viva la vida|coldplay;cold play
 
-# Dibujos: palabra | aceptadas (;) | pista
+# Dibujos: palabra | aceptadas (;). Sin pista: Lucas no las quiere (29 dic 2026).
 @dibujos
-Volcán~Volcano|volcan;volcano|Cuando se enfada, echa fuego
-Pirata~Pirate|pirata;pirate;pata de palo|Busca tesoros y no paga billete de barco
-Submarino~Submarine|submarino;submarine|Un barco que se hunde a propósito
-Boda~Wedding|boda;casarse;casamiento;matrimonio;wedding|Dos dicen que sí y todos comen
-Semáforo~Traffic light|semaforo;traffic light|Manda en la calle sin decir una palabra
-Sirena~Mermaid|sirena;mermaid|Mitad y mitad, y vive en el mar
-Karaoke|karaoke|Da igual cantar mal
-Vampiro~Vampire|vampiro;vampira;dracula;vampire|No sale en los espejos
-Paella|paella|Domingo, arroz y discusión sobre qué lleva
-Castillo de arena~Sandcastle|castillo de arena;sandcastle|Se lo acaba llevando una ola
-Montaña rusa~Roller coaster|montana rusa;roller coaster;rollercoaster|Pagas por gritar
-Astronauta~Astronaut|astronauta;cosmonauta;astronaut|En su trabajo no pesa nada
-Cactus|cactus;cactu|Mejor no lo abraces
-Globo aerostático~Hot-air balloon|globo aerostatico;globo;hot air balloon;balloon|Vuela con aire caliente
-Momia~Mummy|momia;mummy|Va vendada y no es del hospital
-Tormenta~Storm|tormenta;rayos;relampago;tempestad;storm|Primero se ve y luego se oye
-Laberinto~Maze|laberinto;maze;labyrinth|Entrar es fácil
-Pesadilla~Nightmare|pesadilla;mal sueno;nightmare|Menos mal que te despiertas
-Barbacoa~Barbecue|barbacoa;parrillada;barbecue;bbq|Humo, amigos y chorizo
-Molino de viento~Windmill|molino de viento;molino;windmill|Don Quijote lo confundió con otra cosa
-Robot|robot|Funciona con pilas y obedece, de momento
-Peluquería~Hairdresser’s|peluqueria;peluquero;peluquera;barberia;hairdresser|Sales con menos de lo que entraste
-Canguro~Kangaroo|canguro;kangaroo|Lleva el bolsillo puesto
-Tobogán~Slide|tobogan;slide|Subes andando y bajas sentado
-Crucigrama~Crossword|crucigrama;crossword|Se rellena en horizontal y en vertical
-Buzón~Postbox|buzon;postbox;mailbox;letterbox|Come cartas
-Dentista~Dentist|dentista;dentist|Te pide que abras y luego te hace preguntas
-Examen~Exam|examen;exam;selectividad|Ojalá hubieras estudiado más
-Cremallera~Zip|cremallera;zipper;zip;cierre|Sube y baja, y a veces se atasca
-Espantapájaros~Scarecrow|espantapajaros;scarecrow|Trabaja en el campo sin moverse
-Telaraña~Spiderweb|telarana;tela de arana;spiderweb;spider web;cobweb|Una trampa muy fina
-Paraguas~Umbrella|paraguas;umbrella|Siempre se queda olvidado en algún sitio
-Fantasma~Ghost|fantasma;ghost|Atraviesa las paredes
-Iceberg|iceberg;aisberg|Lo gordo está debajo
-Acampada~Camping|acampada;camping;acampar;tienda de campana|Dormir peor que en casa, pero con estrellas
-Brújula~Compass|brujula;compass|Siempre sabe dónde está el norte
-Medusa~Jellyfish|medusa;jellyfish|Nadie quiere tocarla en la playa
-Náufrago~Castaway|naufrago;naufraga;naufragio;castaway;isla desierta|Escribe mensajes y los mete en una botella
+Volcán~Volcano|volcan;volcano
+Pirata~Pirate|pirata;pirate;pata de palo
+Submarino~Submarine|submarino;submarine
+Boda~Wedding|boda;casarse;casamiento;matrimonio;wedding
+Semáforo~Traffic light|semaforo;traffic light
+Sirena~Mermaid|sirena;mermaid
+Karaoke|karaoke
+Vampiro~Vampire|vampiro;vampira;dracula;vampire
+Paella|paella
+Castillo de arena~Sandcastle|castillo de arena;sandcastle
+Montaña rusa~Roller coaster|montana rusa;roller coaster;rollercoaster
+Astronauta~Astronaut|astronauta;cosmonauta;astronaut
+Cactus|cactus;cactu
+Globo aerostático~Hot-air balloon|globo aerostatico;globo;hot air balloon;balloon
+Momia~Mummy|momia;mummy
+Tormenta~Storm|tormenta;rayos;relampago;tempestad;storm
+Laberinto~Maze|laberinto;maze;labyrinth
+Pesadilla~Nightmare|pesadilla;mal sueno;nightmare
+Barbacoa~Barbecue|barbacoa;parrillada;barbecue;bbq
+Molino de viento~Windmill|molino de viento;molino;windmill
+Robot|robot
+Peluquería~Hairdresser’s|peluqueria;peluquero;peluquera;barberia;hairdresser
+Canguro~Kangaroo|canguro;kangaroo
+Tobogán~Slide|tobogan;slide
+Crucigrama~Crossword|crucigrama;crossword
+Buzón~Postbox|buzon;postbox;mailbox;letterbox
+Dentista~Dentist|dentista;dentist
+Examen~Exam|examen;exam;selectividad
+Cremallera~Zip|cremallera;zipper;zip;cierre
+Espantapájaros~Scarecrow|espantapajaros;scarecrow
+Telaraña~Spiderweb|telarana;tela de arana;spiderweb;spider web;cobweb
+Paraguas~Umbrella|paraguas;umbrella
+Fantasma~Ghost|fantasma;ghost
+Iceberg|iceberg;aisberg
+Acampada~Camping|acampada;camping;acampar;tienda de campana
+Brújula~Compass|brujula;compass
+Medusa~Jellyfish|medusa;jellyfish
+Náufrago~Castaway|naufrago;naufraga;naufragio;castaway;isla desierta

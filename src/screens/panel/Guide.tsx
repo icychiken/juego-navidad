@@ -10,7 +10,7 @@ const ROUNDS: [string, string][] = [
   ['Cultura general', 'Lee la pregunta en voz alta. Al acabar el tiempo, pulsa Revelar.'],
   ['Tararea y adivina', 'Al que le toca tararear le sale la canción en el móvil. Que no diga la letra. Si alguien acierta antes, pulsa Revelar sin esperar.'],
   ['Lo que votó la mesa', 'Sale de la encuesta del principio. Dale emoción antes de revelar quién salió más votado.'],
-  ['¡Dibújalo!', 'A quien dibuja le sale la palabra en el móvil. A mitad de tiempo sale una pista sola en la tele.'],
+  ['¡Dibújalo!', 'A quien dibuja le sale la palabra en el móvil. Si alguien acierta, sale en la tele.'],
   ['Respuestas locas', 'Lee las respuestas en voz alta antes de votar: es donde más se ríe la gente.'],
   ['La gran carrera', 'Cada uno elige caballo y apuesta (mínimo 100). Pulsa ¡Salida! y deja que la tele haga el resto.'],
   ['La gran final', 'Primero sale el tema y apuestan; luego la pregunta. Quien tenga menos de 100 no apuesta y gana 200 por acierto.'],

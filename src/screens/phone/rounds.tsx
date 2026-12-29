@@ -252,13 +252,6 @@ function Q4({ ctx }: { ctx: Ctx }) {
   return <Guesser ctx={ctx} />;
 }
 
-function Pista({ ctx }: { ctx: Ctx }) {
-  const left = useCountdown(ctx.g.timer_ends_at);
-  const pista: string | undefined = ctx.item?.meta?.pista?.es;
-  if (!pista || left === null || left > 30) return null;
-  return <p className="card" style={{ margin: 0, background: 'var(--gold)', color: 'var(--fir)' }}><b>Pista:</b> {pista}</p>;
-}
-
 const INKS = ['#102a20', '#c8323b', '#1f7a4d', '#2a62c9', '#e0a21b'];
 
 function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?: string } | null }) {
@@ -309,7 +302,6 @@ function Drawer({ ctx, word }: { ctx: Ctx; word: { ca?: string; es: string; en?:
         <div className="display gold" style={{ fontSize: '2em' }}>{(IS_FAMILION ? word?.es : word?.ca ?? word?.es) ?? '…'}</div>
         {word && !IS_FAMILION && <div className="sub">{[word.es, word.en].filter(Boolean).join(' · ')}</div>}
         <div className="muted" style={{ fontSize: '0.8em', marginTop: '0.4em' }}>{SHOW_EN ? 'Sin letras ni números · No letters or numbers' : 'Sin letras ni números'}</div>
-        {ctx.item?.meta?.pista?.es && <div className="muted" style={{ fontSize: '0.8em' }}>A los 30 s los demás verán la pista: {ctx.item.meta.pista.es}</div>}
       </div>
       <div className="draw-pad">
         <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Lienzo para dibujar" />
@@ -333,7 +325,6 @@ function Guesser({ ctx }: { ctx: Ctx }) {
     <>
       <div className="rowx" style={{ justifyContent: 'space-between' }}><span className="muted">{IS_FAMILION ? '¿Qué es?' : 'Què és? · ¿Qué es?'}</span><Clock endsAt={g.timer_ends_at} /></div>
       <h2>{IS_FAMILION ? 'Mira el dibujo en la tele y escribe qué es' : 'Mirad el dibujo en la tele y escribid qué es'}</h2>
-      <Pista ctx={ctx} />
       {!IS_FAMILION && <p className="gold" style={{ margin: 0 }}>En català: +25 punts!</p>}
       <form className="rowx" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { send(ctx, { text: v.trim() }, 'Enviado'); setV(''); } }}>
         <input className="field" style={{ flex: 1 }} value={v} onChange={(e) => setV(e.target.value)} maxLength={40} disabled={over}
