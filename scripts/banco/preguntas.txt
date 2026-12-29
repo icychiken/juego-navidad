@@ -24,7 +24,7 @@
 ¿Con qué fruta se hace el vino?~Which fruit is wine made from?|La uva~Grapes|La manzana~Apples|La cereza~Cherries|La ciruela~Plums
 ¿En qué ciudad está la Sagrada Familia?~In which city is the Sagrada Família?|Barcelona|Madrid|Valencia|Sevilla~Seville
 ¿A qué planeta se le llama «el planeta rojo»?~Which planet is known as the red planet?|Marte~Mars|Venus|Mercurio~Mercury|Saturno~Saturn
-¿Qué insecto hace la miel?~Which insect makes honey?|La abeja~The bee|La avispa~The wasp|La hormiga~The ant|La mariposa~The butterfly
+¿Qué insecto hace la miel?~Which insect makes honey?|La abeja~The bee|La mosca~The fly|El grillo~The cricket|La mariposa~The butterfly
 ¿Quién escribió «Romeo y Julieta»?~Who wrote “Romeo and Juliet”?|William Shakespeare|Charles Dickens|Oscar Wilde|Victor Hugo
 ¿Cuántos dientes tiene un adulto con todas las muelas del juicio?~How many teeth does an adult with all their wisdom teeth have?|32|28|30|36
 ¿Qué idioma se habla en Brasil?~Which language is spoken in Brazil?|Portugués~Portuguese|Español~Spanish|Inglés~English|Francés~French
@@ -311,7 +311,7 @@ La bicicleta|Carlos Vives y Shakira|2016|bicicleta|carlos vives;shakira
 Stayin' Alive|Bee Gees|1977|staying alive;stayin alive|bee gees;bee gess;bee yees
 La Flaca|Jarabe de Palo|1996|flaca|jarabe de palo;pau dones
 Let It Go (Suéltalo)|Idina Menzel|2013|let it go;sueltalo;frozen|idina menzel;gisela;frozen;elsa
-Hakuna Matata|Elton John (El rey león)|1994|hakuna matata;acuna matata|elton john;rey leon;timon y pumba
+Hakuna Matata|El rey león (música de Elton John)|1994|hakuna matata;acuna matata|elton john;rey leon;timon y pumba
 Ave María|David Bisbal|2002|ave maria|bisbal
 Rosas|La Oreja de Van Gogh|2003|rosas|oreja de van gogh;van gogh;amaia montero
 Sweet Caroline|Neil Diamond|1969|sweet caroline;caroline|neil diamond
