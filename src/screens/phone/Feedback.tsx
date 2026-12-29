@@ -1,17 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rpc } from '../../lib/supabase';
 import { ROOM } from '../../lib/room';
-
-const KEY = 'familion-respondent';
-const respondent = () => {
-  let id = '';
-  try { id = localStorage.getItem(KEY) ?? ''; } catch { /* sin almacenamiento */ }
-  if (!id) {
-    id = crypto.randomUUID();
-    try { localStorage.setItem(KEY, id); } catch { /* sin almacenamiento */ }
-  }
-  return id;
-};
+import { respondentFor } from '../../logic/respondent';
 
 type Pay = 'no' | 'quizas' | 'si';
 const PAY: [Pay, string][] = [['si', 'Sí · Yes'], ['quizas', 'Quizás · Maybe'], ['no', 'No']];
@@ -25,7 +15,7 @@ const reasons: Record<string, string> = {
 
 /** Familion only: short opinion form at the end of the game, plus an opt-in email for news. */
 export default function Feedback() {
-  const [id] = useState(respondent);
+  const [id] = useState(() => respondentFor(ROOM));
   const [liked, setLiked] = useState('');
   const [change, setChange] = useState('');
   const [pay, setPay] = useState<Pay | null>(null);
