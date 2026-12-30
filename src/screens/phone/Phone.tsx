@@ -269,10 +269,13 @@ function Main({ ctx }: { ctx: Ctx }) {
   }
   if (g.round === 8) {
     // The TV reveals 3rd, 2nd and 1st one by one (winner at step 3, after a drumroll): show results on the phone from step 4.
-    if (g.step < 4) return <Center big="🥁" text="Mira la tele" sub={SHOW_EN ? 'Se está desvelando el podio… · Watch the TV: the podium is being revealed' : 'Se está desvelando el podio…'} />;
+    const drum = <Center big="🥁" text="Mira la tele" sub={SHOW_EN ? 'Se está desvelando el podio… · Watch the TV: the podium is being revealed' : 'Se está desvelando el podio…'} />;
+    // Families only see the podium. In Familion the opinion form is there from the first screen of the podium,
+    // so it is not lost if the game stops before the prizes; same place in the tree, so what is typed stays.
+    if (g.step < 4 && !IS_FAMILION) return drum;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
     const end = <Center big={r?.place === 1 ? '🏆' : isFriends() ? '🎉' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={isFriends() ? '¡Gracias por jugar! · Thanks for playing!' : IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad · Thanks for playing! Merry Christmas' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
-    return IS_FAMILION ? <>{end}<Feedback /><Support /></> : end;
+    return IS_FAMILION ? <>{g.step < 4 ? drum : end}<Feedback />{g.step >= 4 && <Support />}</> : end;
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
   if (g.phase === 'scores') {
