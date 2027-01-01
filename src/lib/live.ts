@@ -179,6 +179,8 @@ export function useLive(opts: LiveOptions = {}): Live {
       const now = Date.now();
       if (document.visibilityState === 'hidden' || now - lastSafety < (up ? SAFETY_MS.online : SAFETY_MS.offline) - 100) return;
       lastSafety = now;
+      // Waiting for players (after «Volver a jugar» they arrive within the first seconds, while this page is still connecting).
+      if (ROOM && gameNow?.round === 0) fetchPairs();
       fetchGame('safety'); fetchCounts('safety'); if (++tick % 2 === 0) fetchScores('safety');
     }, 1000);
     const resync = setInterval(() => syncClock(3), 4 * 60_000);

@@ -14,7 +14,7 @@ const reasons: Record<string, string> = {
 };
 
 /** Familion only: short opinion form at the end of the game, plus an opt-in email for news. */
-export default function Feedback() {
+export default function Feedback({ onDraft }: { onDraft?: (unsent: boolean) => void }) {
   const [id] = useState(() => respondentFor(ROOM));
   const [liked, setLiked] = useState('');
   const [change, setChange] = useState('');
@@ -32,6 +32,11 @@ export default function Feedback() {
       setEmail(f.email ?? ''); setNotify(!!f.notify);
     }).catch(() => {});
   }, [id]);
+
+  // Something written and not sent yet: the phone waits before moving on to another game.
+  const [touched, setTouched] = useState(false);
+  const unsent = touched && state !== 'sent';
+  useEffect(() => { onDraft?.(unsent); }, [unsent, onDraft]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,13 +56,13 @@ export default function Feedback() {
     <div className="card" role="status">
       <h2 style={{ margin: 0, fontSize: '1.15em' }}>¡Gracias! 🎁 <span className="sub">Thank you!</span></h2>
       <p style={{ margin: '0.4em 0 0' }}>{email.trim() ? 'Te escribiremos cuando haya novedades. Puedes darte de baja cuando quieras. · We\'ll email you when there\'s news. You can unsubscribe any time.' : 'Lo leeremos todo. · We\'ll read every word.'}</p>
-      <button className="btn ghost" style={{ color: 'var(--snow)', marginTop: '0.6em' }} onClick={() => setState('idle')}>Cambiar mi respuesta · Change my answer</button>
+      <button className="btn ghost" style={{ color: 'var(--snow)', marginTop: '0.6em' }} onClick={() => { setTouched(false); setState('idle'); }}>Cambiar mi respuesta · Change my answer</button>
     </div>
   );
 
   const chip = (on: boolean) => 'pick' + (on ? ' on' : '');
   return (
-    <form className="card" onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: '0.9em', textAlign: 'left' }}>
+    <form className="card" onSubmit={send} onInput={() => setTouched(true)} style={{ display: 'flex', flexDirection: 'column', gap: '0.9em', textAlign: 'left' }}>
       <div>
         <h2 style={{ margin: 0, fontSize: '1.15em' }}>¿Qué tal la partida?</h2>
         <p className="muted" style={{ margin: '0.2em 0 0', fontSize: '0.85em' }}>Tres preguntas rápidas. Todo es opcional. · How was the game? Three quick questions, all optional.</p>
@@ -73,14 +78,14 @@ export default function Feedback() {
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
         <legend><b>¿Pagarías por usarlo en tus fiestas?</b> <span className="sub">Would you pay to use it at your parties?</span></legend>
         <div className="chips" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-          {PAY.map(([v, l]) => <button type="button" key={v} className={chip(pay === v)} aria-pressed={pay === v} onClick={() => setPay(pay === v ? null : v)}>{l}</button>)}
+          {PAY.map(([v, l]) => <button type="button" key={v} className={chip(pay === v)} aria-pressed={pay === v} onClick={() => { setTouched(true); setPay(pay === v ? null : v); }}>{l}</button>)}
         </div>
       </fieldset>
       {pay && pay !== 'no' && (
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend><b>¿Cuánto por una noche de juego?</b> <span className="sub">How much for one game night?</span></legend>
           <div className="chips" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            {PRICES.map(([v, l]) => <button type="button" key={v} className={chip(price === v)} aria-pressed={price === v} onClick={() => setPrice(price === v ? null : v)}>{l}</button>)}
+            {PRICES.map(([v, l]) => <button type="button" key={v} className={chip(price === v)} aria-pressed={price === v} onClick={() => { setTouched(true); setPrice(price === v ? null : v); }}>{l}</button>)}
           </div>
         </fieldset>
       )}

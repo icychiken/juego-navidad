@@ -16,6 +16,7 @@ import { PhoneRound } from './rounds';
 import Feedback from './Feedback';
 import Support from './Support';
 import { TOKEN_KEY, useBeat } from '../../lib/beat';
+import { useFollowPlayer } from '../../lib/rematch';
 import { isPaused, noPresenter } from '../../logic/players';
 import { ReadyButton, RemoteBar } from './remote';
 
@@ -44,6 +45,8 @@ export interface Status { pair: Pair; score: number; answer: any; vote: number |
 export interface Ctx {
   g: Game; live: Live; token: string; me: Pair; status: Status | null; item: Item | null;
   refresh: () => void; toast: (s: string) => void;
+  /** An opinion half-written: do not leave this page yet. */
+  setDraft: (unsent: boolean) => void;
 }
 
 export default function Phone() {
@@ -61,6 +64,8 @@ export default function Phone() {
   useBeat(token, solo);
 
   const toast = useCallback((s: string) => { setMsg(s); setTimeout(() => setMsg(''), 2600); }, []);
+  const [draft, setDraft] = useState(false);
+  const moving = useFollowPlayer(g, token, draft);
   const refresh = useCallback(() => setK((x) => x + 1), []);
 
   useEffect(() => {
@@ -97,7 +102,7 @@ export default function Phone() {
     : <Join live={live} onToken={(t) => { localStorage.setItem(TOKEN_KEY, t); setToken(t); }} />;
   else if (!me) body = <Center big="⏳" text={IS_FAMILION ? 'Cargando…' : 'Cargando vuestra pareja…'} />;
   else if (!me.team_name) body = <TeamSetup token={token} me={me} done={refresh} />;
-  else body = <Main ctx={{ g, live, token, me, status, item, refresh, toast }} />;
+  else body = <Main ctx={{ g, live, token, me, status, item, refresh, toast, setDraft }} />;
 
   const hidden = g?.scoreboard_hidden;
   return (
@@ -112,6 +117,12 @@ export default function Phone() {
         </header>
       )}
       {reconnecting && g && <div className="net-banner" role="status">{reconnecting}</div>}
+      {moving && (
+        <div className="next-game" role="status">
+          {draft ? <><span><b>Ya empieza otra partida.</b> Envía tu opinión y te llevamos.</span><button className="btn small" onClick={() => setDraft(false)}>Pasar sin enviar</button></>
+            : <b>¡Otra partida! Vamos allá… · Next game!</b>}
+        </div>
+      )}
       <main className="phone-body">
         {paused && me && <Center big="⏸️" text="En pausa" sub="El reloj está parado · The clock is stopped" />}
         {/* Kept mounted while paused, so a half-written answer or a drawing is still there afterwards. */}
@@ -275,7 +286,7 @@ function Main({ ctx }: { ctx: Ctx }) {
     if (g.step < 4 && !IS_FAMILION) return drum;
     const r = ranking(live.pairs.filter((p) => p.joined), live.totals).find((x) => x.pair.id === me.id);
     const end = <Center big={r?.place === 1 ? '🏆' : isFriends() ? '🎉' : '🎄'} text={r ? (IS_FAMILION ? `Has quedado ${r.place}.º con ${r.total} puntos` : `Habéis quedado ${r.place}.º con ${r.total} puntos`) : 'Fin del juego'} sub={isFriends() ? '¡Gracias por jugar! · Thanks for playing!' : IS_FAMILION ? '¡Gracias por jugar! Feliz Navidad · Thanks for playing! Merry Christmas' : '¡Gracias por jugar! Feliz Navidad · Merry Christmas'} />;
-    return IS_FAMILION ? <>{g.step < 4 ? drum : end}<Feedback />{g.step >= 4 && <Support />}</> : end;
+    return IS_FAMILION ? <>{g.step < 4 ? drum : end}<Feedback onDraft={ctx.setDraft} />{g.step >= 4 && <Support />}</> : end;
   }
   if (g.phase === 'intro') return <Intro ctx={ctx} />;
   if (g.phase === 'scores') {

@@ -24,9 +24,11 @@ export interface Game {
   presenter?: boolean;
   controller?: string | null;
   /** The remote's last order, for the TV. Only valid on the screen it was given on. */
-  command?: { id: string; action: 'next' | 'skip'; expect: { round: number; phase: Phase; item: number; step: number } } | null;
+  command?: { id: string; action: 'next' | 'skip' | 'again'; expect: { round: number; phase: Phase; item: number; step: number } } | null;
   /** Clock stopped by the remote: seconds left, and the screen it belongs to. */
   paused?: { left: number; at: string; key: string } | null;
+  /** Familion: the room of the next game, once somebody asked to play again. */
+  next_room?: string | null;
 }
 
 export interface Pair {

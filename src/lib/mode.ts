@@ -18,7 +18,8 @@ export const DIFFICULTIES: { id: Difficulty; es: string; en: string }[] = [
 ];
 export const difficultyName = (d?: string) => DIFFICULTIES.find((x) => x.id === d)?.es ?? '';
 
-const KEY = `familion-modo-${ROOM}`;
+const modeKey = (room: string) => `familion-modo-${room}`;
+const KEY = modeKey(ROOM);
 let friends = false;
 
 /** True in a room created for friends: nothing on screen should mention Christmas. */
@@ -42,6 +43,11 @@ export function applyMode(mode?: string, demo = false) {
 
 // Reloads and phones that come back start with the right look, before the game row arrives.
 try { applyMode(localStorage.getItem(KEY) ?? undefined); } catch { /* private mode */ }
+
+/** The next room has the same mode: it opens with the right look from the first moment. */
+export function carryMode(room: string) {
+  if (friends) try { localStorage.setItem(modeKey(room), 'amigos'); } catch { /* private mode */ }
+}
 
 const XMAS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '🍪', '🔔', '⭐', '🧦', '🍫', '🐧'];
 const PARTY = ['😎', '🦄', '🐸', '🔥', '🍕', '🎸', '⚡', '🦊', '🐼', '🚀', '🌮', '👾'];

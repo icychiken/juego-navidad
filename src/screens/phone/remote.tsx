@@ -5,6 +5,7 @@ import { serverNow, useCountdown } from '../../lib/clock';
 import { broadcastGame, type Live } from '../../lib/live';
 import { ROOM } from '../../lib/room';
 import { expectOf, isPaused, isPreparing, readyKey, remoteLabel, screenKey } from '../../logic/players';
+import { gameOver } from '../../logic/rematch';
 import type { Game, Pair } from '../../logic/types';
 
 interface P { g: Game; live: Live; me: Pair; token: string; toast: (s: string) => void }
@@ -62,7 +63,7 @@ export function RemoteBar({ g, live, me, token, toast }: P) {
   }, [raceStart]);
 
   const send = async (action: RemoteAction, to?: string) => {
-    const order = action === 'next' || action === 'skip';
+    const order = action === 'next' || action === 'skip' || action === 'again';
     if (order) setWaiting(seen.current);
     try {
       const r = await phone.remote(token, action, expectOf(g), to);
@@ -71,8 +72,8 @@ export function RemoteBar({ g, live, me, token, toast }: P) {
     } catch { setWaiting(''); toast(reasonText()); }
   };
   /** Things that cannot be taken back ask for a second tap. */
-  const twice = (action: 'next' | 'skip', label: string) => (
-    <button className={'btn small ' + (sure === action ? 'red' : 'ghost')} disabled={!!waiting}
+  const twice = (action: 'next' | 'skip' | 'again', label: string, size = ' small') => (
+    <button className={`btn${size} ` + (sure === action ? 'red' : size ? 'ghost' : '')} disabled={!!waiting}
       onClick={() => { if (sure === action) { setSure(''); void send(action); } else setSure(action); }}>
       {sure === action ? '¿Seguro? Toca otra vez' : label}
     </button>
@@ -106,6 +107,8 @@ export function RemoteBar({ g, live, me, token, toast }: P) {
           {waiting ? 'Un momento…' : racing ? 'La carrera está en marcha…' : notReady ? `${main} (${notReady === 1 ? 'falta 1' : `faltan ${notReady}`})` : main}
         </button>
       )}
+      {/* It takes the place of «Despedida»: a second tap, so a double tap there does not start a game. */}
+      {gameOver(g) && !g.next_room && twice('again', waiting ? 'Un momento…' : '🔁 Volver a jugar', '')}
       {more === 'menu' && (
         <div className="remote-menu">
           {open && g.round !== 6 && twice('skip', 'Saltar esta pregunta')}

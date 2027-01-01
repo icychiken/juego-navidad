@@ -9,7 +9,7 @@ import type { SurveyResp } from '../logic/survey';
 import type { BoardSlot } from '../logic/scoring';
 import type { Answer, Game, HostPair, Item, Patch, ScoreEvent, Vote } from '../logic/types';
 
-export type RemoteAction = 'next' | 'skip' | 'pause' | 'resume' | 'more' | 'give';
+export type RemoteAction = 'next' | 'skip' | 'pause' | 'resume' | 'more' | 'give' | 'again';
 export type Result = { ok: boolean; reason?: string; [k: string]: any };
 
 /** Phone side: every call carries the pair token. */
@@ -34,6 +34,8 @@ export const phone = {
   remote: (t: string, action: RemoteAction, expect: Patch['expect'], to?: string) =>
     rpc<Result & { game?: Game }>('remote_command', { p_token: t, p_action: action, p_expect: expect ?? null, p_to: to ?? null }),
   remoteCodes: (t: string) => rpc<{ id: string; code: string }[]>('remote_codes', { p_token: t }),
+  /** Who this player is in the next room. Null if there is none; token null if they are not in it yet. */
+  rematch: (t: string) => rpc<{ room: string; token: string | null } | null>('my_rematch', { p_token: t }),
   racePicks: () => rpc<{ pair_id: string; horse: number; bet: boolean }[]>('race_picks'),
   qrNext: (t: string) => rpc<{ solved: number; total: number; done: boolean; next_hint: any }>('my_qr_next', { p_token: t }),
   scan: (t: string, code: string) => rpc<Result>('scan_qr', { p_token: t, p_code: code }),
@@ -55,6 +57,8 @@ export const host = {
   setGame: (p: string, patch: Patch) => rpc<Game & { stale?: boolean }>('host_set_game', { p, patch }),
   setPresenter: (p: string, on: boolean) => rpc<Game>('host_set_presenter', { p, p_on: on }),
   watchPlayers: (p: string) => rpc<{ away: string[]; game: Game }>('host_watch_players', { p }),
+  /** Same players, mode and level in a new room. Asking twice gives the same room. */
+  rematch: (p: string, seen: string[]) => rpc<Result & { game?: Game }>('host_rematch', { p, p_seen: seen }),
   pairs: (p: string) => rpc<HostPair[]>('host_pairs', { p }),
   savePairs: (p: string, list: { id?: string; members: string; slot: number; is_bot?: boolean }[]) =>
     andPing('pairs', rpc<HostPair[]>('host_save_pairs', { p, list })),

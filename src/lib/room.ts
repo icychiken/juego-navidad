@@ -30,5 +30,10 @@ export function goToRoom(code: string, route: string) {
   location.hash = `#/${route}?sala=${code}`;
   location.reload();
 }
+/** The TV, back to the start: choose mode and level for a new game. */
+export function newGame() {
+  location.hash = '#/tv';
+  location.reload();
+}
 export const roomLink = (route: string, extra = '') =>
   `${location.origin}${location.pathname}#/${route}?sala=${ROOM}${extra}`;

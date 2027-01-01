@@ -2,7 +2,7 @@ import { T } from '../../config/texts';
 import { phone } from '../../lib/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND, IS_FAMILION, SHOW_EN } from '../../config/edition';
-import { ROOM, roomLink } from '../../lib/room';
+import { ROOM, newGame, roomLink } from '../../lib/room';
 import { HostGate } from '../../components/RoomGate';
 import { MaterialsTv } from '../../components/Materials';
 import QRCode from 'qrcode';
@@ -21,6 +21,8 @@ import { R1, R2, R3, R4, R5, R7 } from './rounds';
 import { LittleNotice } from './little';
 import { LITTLE_STEP } from '../../logic/flow';
 import { R6 } from './race';
+import { useFollowHost, usePlayAgain } from '../../lib/rematch';
+import { gameOver } from '../../logic/rematch';
 import { markSeen } from '../../logic/seen';
 import { noPresenter } from '../../logic/players';
 import { Director, ReadyRow } from './director';
@@ -64,6 +66,7 @@ export default function Tv() {
   const data = useRoundData(pin, g?.round ?? 0, live.answersVersion);
   const [muted, setM] = useState(isMuted());
   const slowTv = useSlowDisplay();
+  const moving = useFollowHost(g, pin, 'tv');
   useTvSounds(g);
   useThinkingMusic(g);
   // Familion: remember what has been on screen, so the next game on this TV gets other questions.
@@ -94,6 +97,7 @@ export default function Tv() {
           </motion.div>
         </AnimatePresence>
       </main>
+      {IS_FAMILION && gameOver(g) && <EndButtons pin={pin} moving={moving} boss={boss} />}
       <footer className="tv-foot">
         {cfg && <span className="round-name">Ronda {g.round} · {cfg.name.es}</span>}
         {g.round === 0 && <span className="round-name">{BRAND}{ROOM ? ` · Código ${ROOM}` : ''}{IS_FAMILION && g.mode ? ` · ${isFriends() ? 'Amigos' : 'Familia'} · ${difficultyName(g.difficulty)}` : ''}</span>}
@@ -111,6 +115,24 @@ export default function Tv() {
       <Knit />
     </div>
     </MotionConfig>
+  );
+}
+
+/** After the goodbye: another game with the same people, or back to the start. */
+function EndButtons({ pin, moving, boss }: { pin: string; moving: boolean; boss?: Pair }) {
+  const { again, busy, err } = usePlayAgain(pin);
+  const wait = busy || moving;
+  return (
+    <div className="end-buttons">
+      <div className="rowx">
+        <button className="btn" onClick={again} disabled={wait}>{wait ? 'Preparando la partida…' : '🔁 Volver a jugar'}</button>
+        <button className="btn ghost" onClick={newGame} disabled={wait}>✨ Nueva partida</button>
+      </div>
+      <p className="muted" role="status">
+        {err || (moving ? 'Los móviles pasan solos a la nueva partida.'
+          : `«Volver a jugar»: los mismos jugadores, modo y nivel, con otras preguntas.${boss ? ` También desde el móvil de ${boss.team_name ?? boss.members}.` : ''}`)}
+      </p>
+    </div>
   );
 }
 

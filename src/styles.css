@@ -348,3 +348,10 @@ button.chip { cursor: pointer; }
 .round-card.with-ready { font-size: 0.78em; }
 .round-card.with-ready .round-num { font-size: 4.2em; }
 .ready-row { margin-top: 2.5vh; font-size: 1.15em; max-width: 86vw; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6em; }
+
+/* ---- Familion: after the goodbye, another game ---- */
+.end-buttons { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1.8vh; padding: 0 4vw 2vh; text-align: center; }
+.end-buttons .rowx { justify-content: center; }
+.end-buttons p { margin: 0; font-size: 0.8em; }
+.next-game { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 0.8em; padding: 0.7em 1.1em; background: var(--gold); color: var(--ink); }
+.next-game .btn { flex-shrink: 0; background: var(--fir); color: var(--snow); box-shadow: none; }

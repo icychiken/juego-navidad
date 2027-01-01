@@ -19,6 +19,8 @@ import { useAutoScore } from './autoscore';
 import { useBots } from './bots';
 import { RoundHelper } from './helpers';
 import { SurveyTab } from './survey';
+import { useFollowHost, usePlayAgain } from '../../lib/rematch';
+import { gameOver } from '../../logic/rematch';
 import { useShow } from './useShow';
 
 export default function Panel() {
@@ -29,6 +31,7 @@ export default function Panel() {
   const [hostPairs, reloadPairs] = useHostPairs(pin, live.pairs.map((p) => `${p.id}${p.joined}${p.team_name}${p.turron_round}`).join());
   const [tab, setTab] = useState<'live' | 'pairs' | 'survey' | 'settings' | 'guide'>('live');
   const [bots, setBots] = useState(false);
+  useFollowHost(g, pin, 'panel');
   const mine = !noPresenter(g); // without a presenter the TV runs the show, and nobody sees the answers here
   useAutoScore(mine ? pin : '', g, live, data);
   useBots(bots, g, hostPairs, data);
@@ -80,6 +83,7 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
   g: Game; live: Live; data: RoundData; pin: string; hostPairs: HostPair[]; bots: boolean; setBots: (b: boolean) => void;
 }) {
   const { ctx, set, next, busy, err, left, needsItems, joined } = useShow(g, live, data, pin);
+  const rematch = usePlayAgain(pin);
   const cfg = roundCfg(g.round);
   const phaseName = { intro: 'presentación', play: 'jugando', reveal: 'revelando', scores: 'marcador' }[g.phase];
 
@@ -104,6 +108,13 @@ function Live_({ g, live, data, pin, hostPairs, bots, setBots }: {
         <button className="btn next-btn" disabled={!next || busy || needsItems} onClick={() => next && set(next)}>
           {needsItems ? 'Cargando preguntas…' : nextLabel(g, ctx)}
         </button>
+        {IS_FAMILION && gameOver(g) && (
+          <>
+            <button className="btn" disabled={rematch.busy || !!g.next_room} onClick={rematch.again}>{rematch.busy || g.next_room ? 'Preparando la partida…' : '🔁 Volver a jugar'}</button>
+            <p className="muted" style={{ margin: 0 }}>Los mismos jugadores, modo y nivel, con otras preguntas. Para cambiar algo, pulsa «Nueva partida» en la tele.</p>
+            {rematch.err && <p role="alert" className="gold" style={{ margin: 0 }}>{rematch.err}</p>}
+          </>
+        )}
         {err && <p role="alert" className="gold" style={{ margin: 0 }}>{err}</p>}
         {g.round >= 1 && g.round <= 7 && g.phase === 'play' && (
           <div className="rowx">

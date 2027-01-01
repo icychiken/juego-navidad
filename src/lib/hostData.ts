@@ -4,7 +4,8 @@ import { ROOM } from './room';
 import { host } from './api';
 import type { Answer, HostPair, Item, Vote } from '../logic/types';
 
-const PIN_KEY = IS_FAMILION ? `familion-key-${ROOM}` : 'jn-host-pin';
+export const hostKey = (room: string) => (IS_FAMILION ? `familion-key-${room}` : 'jn-host-pin');
+const PIN_KEY = hostKey(ROOM);
 export const getPin = () => localStorage.getItem(PIN_KEY) ?? '';
 export const setPin = (p: string) => (p ? localStorage.setItem(PIN_KEY, p) : localStorage.removeItem(PIN_KEY));
 

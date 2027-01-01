@@ -11,6 +11,7 @@ import { sfx } from '../../lib/sound';
 import { finalRows, pointsWithout, r4Guesses } from '../../logic/derive';
 import { activeIds, expectOf, isPaused, isPreparing, pendingIds, readyKey, revealGoesOn, screenKey, secondsWhenAllIn, skipPatch } from '../../logic/players';
 import type { Game, Patch } from '../../logic/types';
+import { playAgain } from '../../lib/rematch';
 import { useAutoScore } from '../panel/autoscore';
 import { useShow } from '../panel/useShow';
 
@@ -69,6 +70,8 @@ export function Director({ g, live, data, pin }: { g: Game; live: Live; data: Ro
   ref.current = now;
   const gRef = useRef(g);
   gRef.current = g;
+  const pinRef = useRef(pin);
+  pinRef.current = pin;
 
   useEffect(() => {
     let busy = false, screen = '', since = 0, shortened = '', countdown: number | null = null, sent: { at: string; until: number } | null = null;
@@ -94,6 +97,11 @@ export function Director({ g, live, data, pin }: { g: Game; live: Live; data: Ro
 
       const order = g.command;
       if (order && order.id !== lastDone() && screenKey(order.expect) === screen) {
+        if (order.action === 'again') {
+          busy = true;
+          try { if (await playAgain(pinRef.current)) markDone(order.id); } finally { busy = false; }
+          return;
+        }
         if (await apply(order.action === 'skip' ? skipPatch(g, show.ctx) : show.next)) markDone(order.id);
         return;
       }

@@ -4,7 +4,8 @@ import { phone } from './api';
 import { ROOM } from './room';
 
 /** The player's token on this device (and room). */
-export const TOKEN_KEY = IS_FAMILION ? `familion-token-${ROOM}` : 'jn-token';
+export const tokenKey = (room: string) => (IS_FAMILION ? `familion-token-${room}` : 'jn-token');
+export const TOKEN_KEY = tokenKey(ROOM);
 
 const BEAT_MS = 10_000;
 
