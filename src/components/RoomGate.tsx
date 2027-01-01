@@ -33,8 +33,8 @@ export function RoomCode() {
   );
 }
 
-/** The +18 mode is closed for now (Lucas, 25 Dec 2026). Set to true to offer it again. */
-const ADULTS_OPEN: boolean = false;
+/** The +18 mode is open again (Lucas, 1 Jan 2027). Set to false to lock it. */
+const ADULTS_OPEN: boolean = true;
 
 /**
  * Familion, TV and presenter panel: the room's key instead of a PIN. The TV creates the game;
